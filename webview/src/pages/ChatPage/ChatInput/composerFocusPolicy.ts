@@ -1,3 +1,5 @@
+import { isMobile } from '@/config/environment';
+
 /**
  * Elements a click is meant for, so the composer must not take the focus away
  * from them. A dialog is included because it traps focus on its own.
@@ -22,6 +24,9 @@ const DIALOG_SELECTOR = '[role="dialog"], [aria-modal="true"]';
  *   window.
  * - the window regaining focus puts it back too, unless a selection exists or a
  *   mouse button is still down, since that press may be the start of a selection.
+ *
+ * On a phone a click takes nothing: a tap on the chat is for reading, and the focus would bring the keyboard up over
+ * half of what is being read.
  *
  * In both, only `body` holding the focus counts as "nothing else wants it", which
  * keeps the composer from stealing focus from a control or from the other JCEF
@@ -91,6 +96,7 @@ export class ComposerFocusPolicy {
   }
 
   private focusOnPlainClick(event: MouseEvent): void {
+    if (isMobile()) return;
     if (!this.nothingElseHoldsFocus()) return;
     if (this.hasSelection()) return;
     if (this.landedOnClaimedElement(event)) return;

@@ -216,3 +216,27 @@ describe('ComposerFocusPolicy when the IDE selects the tab (#621)', () => {
     expect(focusComposer).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ComposerFocusPolicy on a phone (#771)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('leaves a tap on the chat alone: the focus would bring the keyboard up over what is being read', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
+    newPolicy();
+
+    click(document.getElementById('text')!);
+
+    expect(focusComposer).not.toHaveBeenCalled();
+  });
+
+  it('still takes the focus for a click on the chat on a computer', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+    newPolicy();
+
+    click(document.getElementById('text')!);
+
+    expect(focusComposer).toHaveBeenCalledTimes(1);
+  });
+});
