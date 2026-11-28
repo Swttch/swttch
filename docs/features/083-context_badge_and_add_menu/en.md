@@ -49,8 +49,16 @@ When you open a chat you already had, the percentage would normally have to wait
 
 ### On a narrow panel
 
+In the **Classic** view:
+
 - Narrower than **640 px**: the number is dropped and only the ring stays. The tooltip still has everything.
 - Narrower than **440 px**: the badge is hidden.
+
+The Normal, Thinking and Verbose views have [their own message box](../112-next_gen_composer/en.md), where the ring and its number stay at every width.
+
+### On a phone or a touch screen
+
+A tap on the badge opens its box instead of compacting. **Compact now** in the box runs **/compact**; it is greyed out under 10% used and while Claude is replying.
 
 ## The + menu
 
@@ -63,6 +71,8 @@ The bottom-left of the message box has a single **+** button where the attach an
 | **Add files or photos** | Opens the system file picker. Everything you pick is attached **by path**, photos included, and Claude reads it from there. |
 | **Add folder** | Opens the folder picker and attaches the folder by path. |
 | **Slash commands** | Opens the slash command panel, the same as typing `/`. |
+
+In the Normal, Thinking and Verbose views the menu also holds [**While Claude is working**](../112-next_gen_composer/en.md#the--menu), the choice between queueing and steering.
 
 Photos you **paste or drop** into the message box still become inline image attachments, exactly as before. The command palette's **Attach file...** item also still opens the file picker directly.
 
