@@ -75,6 +75,7 @@ import { placeCompactCommand } from './placeCompactCommand';
 import { splitSectionsAtGap } from './windowGapSections';
 import { ENTRY_UUID_ATTRIBUTE, useScrollAnchor } from './useScrollAnchor';
 import { ReadBeforeCommit } from './ReadBeforeCommit';
+import { useKeepComposerCaret } from './useKeepComposerCaret';
 import { withoutSplitResults } from './withoutSplitResults';
 import { useManualScrollAnchoring } from './useManualScrollAnchoring';
 import { useChatWindowConfig } from '@/hooks/useChatWindowConfig';
@@ -84,6 +85,7 @@ import { AutoResumeProvider } from '@/contexts/AutoResumeContext';
 import { BacklinkedSessionsProvider } from '@/contexts/BacklinkedSessionsContext';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { ChatInput } from './ChatInput';
+import { NextGenChatInput } from './NextGenChatInput';
 import { AccountSwitchErrorBanner } from './AccountSwitchErrorBanner';
 import { SendIndex, SEND_INDEX_RAIL_WIDTH } from './SendIndex';
 import { ChatFollowContext } from './ChatFollowContext';
@@ -189,6 +191,9 @@ function ChatPageContent() {
   // The send index sits on the start edge in the transcript view modes, where user messages are on the end side,
   // drawn over the chat; the classic chat keeps it on the end edge, in the strip the chat reserves there.
   const railAtStart = transcriptViewMode !== null;
+  // The Transcript view modes draw their own composer; the classic chat keeps the one released so far (#771).
+  const Composer = transcriptViewMode === null ? ChatInput : NextGenChatInput;
+  const keepComposerCaret = useKeepComposerCaret(Composer);
   const { isTopBarDisplayed, topBarHeight } = useTopBar();
   const paneColumn = usePaneColumn();
   const paneColumnWidth = usePaneWidth(true);
@@ -719,6 +724,7 @@ function ChatPageContent() {
       */}
       <SendIndex sections={sections} sessionSends={sessionSends} side={railAtStart ? 'start' : 'end'} />
       <ReadBeforeCommit when={`${oldestLoadedUuid}|${windowGapKey}`} read={captureScrollAnchor} />
+      <ReadBeforeCommit when={transcriptViewMode === null ? 'classic' : 'next-gen'} read={keepComposerCaret} />
       <div
         ref={scrollContainerRef}
         data-chat-scroll
@@ -824,12 +830,12 @@ function ChatPageContent() {
                  taking the session over, ahead of every card, so that no state leaves the person without it. A question
                  card is in the conversation above and stays answerable there (the answer is handed to that backend). */
               <HeldElsewhereInputSlot sessionId={currentSessionId}>
-                <ChatInput />
+                <Composer />
               </HeldElsewhereInputSlot>
           ) : answerCard ? (
               /* The card is part of the conversation above, after the last message, and the composer stays (#673). */
               <div>
-                <ChatInput
+                <Composer
                   cardWaiting
                   onQuestionReplied={
                     pendingUserAnswer
@@ -871,7 +877,7 @@ function ChatPageContent() {
                    and the composer stays where it is: what is typed there is an ordinary message and does not
                    answer the card (#673). */
                 <div>
-                  <ChatInput cardWaiting />
+                  <Composer cardWaiting />
                 </div>
               ) : (
                 <PermissionBanner
@@ -888,7 +894,7 @@ function ChatPageContent() {
               <MissingFolderBar />
           ) : currentSessionId && isArchivedMark(currentSession?.sessionMark) ? (
               <ArchivedChatInputSlot sessionId={currentSessionId} focusNewSession={archivedWhileOpen}>
-                <ChatInput />
+                <Composer />
               </ArchivedChatInputSlot>
           ) : (
               /* The setup card is up, so there is nothing useful to type yet —
@@ -904,7 +910,7 @@ function ChatPageContent() {
                 className={onboarding.visible ? 'pointer-events-none opacity-40' : undefined}
                 aria-hidden={onboarding.visible || undefined}
               >
-                <ChatInput />
+                <Composer />
               </div>
           )}
         </div>

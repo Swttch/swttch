@@ -119,6 +119,7 @@ vi.mock('../ChatInput', () => ({
     return <div data-testid="composer" ref={textareaRef} contentEditable suppressContentEditableWarning tabIndex={0} />;
   },
 }));
+vi.mock('../NextGenChatInput', () => ({ NextGenChatInput: stub('composer-next-gen') }));
 vi.mock('../AccountSwitchErrorBanner', () => ({ AccountSwitchErrorBanner: stub('acct') }));
 vi.mock('../SettingsFileProblemBanner', () => ({ SettingsFileProblemBanner: stub('settings-file') }));
 // The chat released so far is `null`; a named view mode draws the transcript with its own code.
@@ -178,6 +179,27 @@ describe('ChatPage bottom strip layout', () => {
       const { container } = renderPage();
       expect(scrollerOf(container).style.paddingInlineEnd).toBe('');
       expect(footerOf(container).style.marginInlineEnd).toBe('');
+    } finally {
+      viewMode.current = null;
+    }
+  });
+});
+
+describe('ChatPage composer by view', () => {
+  it('draws the classic composer in the classic chat', () => {
+    renderPage();
+
+    expect(screen.getByTestId('composer')).toBeTruthy();
+    expect(screen.queryByTestId('composer-next-gen')).toBeNull();
+  });
+
+  it.each(['normal', 'thinking', 'verbose'])('draws the next-gen composer, and only it, in the %s view', (mode) => {
+    viewMode.current = mode;
+    try {
+      const { container } = renderPage();
+
+      expect(footerOf(container).contains(screen.getByTestId('composer-next-gen'))).toBe(true);
+      expect(screen.queryByTestId('composer')).toBeNull();
     } finally {
       viewMode.current = null;
     }
