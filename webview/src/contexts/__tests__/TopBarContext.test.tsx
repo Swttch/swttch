@@ -1,7 +1,8 @@
-import { describe, it, expect, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { TopBarProvider, useTopBar, TOP_BAR_HEIGHT } from '../TopBarContext';
+import { TopBarProvider, useTopBar, TOP_BAR_HEIGHT, NARROW_TOP_BAR_HEIGHT } from '../TopBarContext';
+import { BELOW_XS_QUERY } from '@/hooks/useBelowXs';
 import { SIDE_PANEL_HEADER_CLASS } from '@/components/AgentTranscriptModal/RunViewControls';
 
 afterEach(() => {
@@ -93,5 +94,31 @@ describe('TopBarProvider', () => {
 
   it('keeps the side panel header as high as the top bar, so the two bars read as one line across the window', () => {
     expect(SIDE_PANEL_HEADER_CLASS).toContain(`h-[${TOP_BAR_HEIGHT}px]`);
+  });
+});
+
+describe('TopBarProvider below xs (#771)', () => {
+  const original = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  it('is as tall as its two rows, and follows the window as it is resized', () => {
+    let narrow = true;
+    const listeners = new Set<() => void>();
+    window.matchMedia = vi.fn((query: string) => ({
+      get matches() { return query === BELOW_XS_QUERY && narrow; },
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    })) as unknown as typeof window.matchMedia;
+    const { result } = renderHook(() => useTopBar(), { wrapper: wrapperFor() });
+    expect(result.current.topBarHeight).toBe(NARROW_TOP_BAR_HEIGHT);
+
+    act(() => {
+      narrow = false;
+      listeners.forEach((listener) => listener());
+    });
+
+    expect(result.current.topBarHeight).toBe(TOP_BAR_HEIGHT);
   });
 });

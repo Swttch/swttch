@@ -9,7 +9,6 @@ import { WorkingDirToggle } from './WorkingDirToggle';
 import { WorkingDirMenu } from './WorkingDirMenu';
 import { MessageType } from '@/shared';
 import { useTranslation } from '@/i18n';
-import { isMobile } from '@/config/environment';
 import { useSettings } from '@/contexts/SettingsContext';
 import { SettingKey } from '@/types/settings';
 
@@ -87,10 +86,10 @@ export function WorkingDirDropdown() {
   const closeMenu = useCallback(() => setIsOpen(false), []);
   const onAddWorkingDir = useChooseFolder(closeMenu);
 
-  // On mobile the menu anchors to the viewport edges instead of this toggle, so
+  // Below `xs` the menu anchors to the viewport edges instead of this toggle, so
   // the positioning context has to be dropped — same as SessionDropdown.
   return (
-    <div className={isMobile() ? '' : 'relative'} ref={containerRef}>
+    <div className="relative max-xs:static" ref={containerRef}>
       <WorkingDirToggle
         isOpen={isOpen}
         disabled={isSessionActive}

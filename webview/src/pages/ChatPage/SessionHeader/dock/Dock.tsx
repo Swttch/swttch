@@ -1,3 +1,4 @@
+import type { DockItemId } from '@/types/settings';
 import { getDockItem } from './registry';
 import { useDockLayout } from './useDockLayout';
 
@@ -9,9 +10,10 @@ import { useDockLayout } from './useDockLayout';
  * the existing behaviour where an icon simply is not there until it has something
  * to say, and it is why this component holds no per-item logic.
  */
-export function Dock() {
+export function Dock({ without }: { /** An icon drawn somewhere else just now. */ without?: DockItemId } = {}) {
   const { layout } = useDockLayout();
   const visible = new Set(layout.visible);
+  if (without) visible.delete(without);
 
   return (
     <>

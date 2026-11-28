@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Tippy from '@tippyjs/react/headless';
 import toast from 'react-hot-toast';
 import { CheckIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
@@ -7,6 +8,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { useSessionContextOrNull } from '@/contexts/SessionContext';
 import { SettingKey, TRANSCRIPT_VIEW_MODES, type TranscriptViewMode } from '@/types/settings';
 import { useTranscriptViewMode } from '../../message-renderers/transcriptViewMode';
+import { useBelowXs } from '@/hooks/useBelowXs';
 import { setPendingTranscriptView } from '@/utils/pendingTranscriptView';
 
 const CLASSIC = 'classic';
@@ -33,6 +35,9 @@ export const TRANSCRIPT_VIEW_SUBMENU_ATTRIBUTE = 'data-transcript-view-submenu';
  * `<body>` so the ⋮ menu cannot clip it. It is `interactive`, so the pointer can
  * travel from the row onto the menu without closing it.
  *
+ * Below the `xs` breakpoint there is no room beside the menu, and no pointer to rest on the row: the views unfold
+ * under it on a press.
+ *
  * In a chat that has not sent anything yet there is no session to attach the
  * pick to: it waits in the page and the first message starts the session in it
  * (see pendingTranscriptView).
@@ -42,6 +47,8 @@ export function TranscriptViewMenuSection({ onPick }: { onPick: () => void }) {
   const { settings, updateSetting } = useSettings();
   const sessionId = useSessionContextOrNull()?.currentSessionId ?? null;
   const current = useTranscriptViewMode() ?? CLASSIC;
+  const narrow = useBelowXs();
+  const [unfolded, setUnfolded] = useState(false);
 
   const choices: Choice[] = [...TRANSCRIPT_VIEW_MODES, CLASSIC];
   const pick = (choice: Choice) => {
@@ -64,6 +71,72 @@ export function TranscriptViewMenuSection({ onPick }: { onPick: () => void }) {
     onPick();
   };
 
+  // The rows of the second menu, drawn beside the row or, below `xs`, under it.
+  const rows = (
+    <>
+      {choices.map((choice) => (
+        // Classic says what it is: it is not a view of the desktop app's, so its name alone does not.
+        <Tooltip key={choice} content={choice === CLASSIC ? t('sessionHeader.transcriptView.classicHint') : undefined} placement="left">
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={choice === current}
+            onClick={() => pick(choice)}
+            className="flex w-full items-center justify-between px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
+          >
+            <span>{t(`sessionHeader.transcriptView.${choice}`)}</span>
+            {choice === current && <CheckIcon className="w-4 h-4 text-text-secondary" />}
+          </button>
+        </Tooltip>
+      ))}
+      {current !== defaultChoice && (
+        // Only for a view that is not the default yet, as in the desktop app: the way to keep it for every session.
+        <>
+          <div className="my-1 border-t border-border-default" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={makeDefault}
+            className="flex w-full items-center px-3 py-1.5 text-start text-sm text-text-primary hover:bg-surface-hover"
+          >
+            {t('sessionHeader.transcriptView.setDefault', { mode: t(`sessionHeader.transcriptView.${current}`) })}
+          </button>
+        </>
+      )}
+    </>
+  );
+
+  const rowClass = 'flex w-full items-center justify-between px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover cursor-default';
+
+  // Below `xs` the ⋮ menu spans the window and there is no room beside it: a press unfolds the rows under the row.
+  if (narrow) {
+    return (
+      <div className="border-t border-border-default py-1">
+        <div
+          role="menuitem"
+          aria-haspopup="menu"
+          aria-expanded={unfolded}
+          tabIndex={0}
+          onClick={() => setUnfolded((v) => !v)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            setUnfolded((v) => !v);
+          }}
+          className={rowClass}
+        >
+          <span>{t('sessionHeader.transcriptView.title')}</span>
+          <ChevronRightIcon className={`w-4 h-4 text-text-secondary ${unfolded ? 'rotate-90' : 'rtl:rotate-180'}`} />
+        </div>
+        {unfolded && (
+          <div role="group" aria-label={t('sessionHeader.transcriptView.title')} className="ps-3">
+            {rows}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="border-t border-border-default py-1">
       <Tippy
@@ -84,35 +157,7 @@ export function TranscriptViewMenuSection({ onPick }: { onPick: () => void }) {
             className="min-w-[10rem] max-w-[16rem] bg-surface-raised border border-border-default rounded-md shadow-xl py-1 z-50"
             {...attrs}
           >
-            {choices.map((choice) => (
-              // Classic says what it is: it is not a view of the desktop app's, so its name alone does not.
-              <Tooltip key={choice} content={choice === CLASSIC ? t('sessionHeader.transcriptView.classicHint') : undefined} placement="left">
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={choice === current}
-                  onClick={() => pick(choice)}
-                  className="flex w-full items-center justify-between px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
-                >
-                  <span>{t(`sessionHeader.transcriptView.${choice}`)}</span>
-                  {choice === current && <CheckIcon className="w-4 h-4 text-text-secondary" />}
-                </button>
-              </Tooltip>
-            ))}
-            {current !== defaultChoice && (
-              // Only for a view that is not the default yet, as in the desktop app: the way to keep it for every session.
-              <>
-                <div className="my-1 border-t border-border-default" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={makeDefault}
-                  className="flex w-full items-center px-3 py-1.5 text-start text-sm text-text-primary hover:bg-surface-hover"
-                >
-                  {t('sessionHeader.transcriptView.setDefault', { mode: t(`sessionHeader.transcriptView.${current}`) })}
-                </button>
-              </>
-            )}
+            {rows}
           </div>
         )}
       >
@@ -120,7 +165,7 @@ export function TranscriptViewMenuSection({ onPick }: { onPick: () => void }) {
           role="menuitem"
           aria-haspopup="menu"
           tabIndex={0}
-          className="flex w-full items-center justify-between px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover cursor-default"
+          className={rowClass}
         >
           <span>{t('sessionHeader.transcriptView.title')}</span>
           <ChevronRightIcon className="w-4 h-4 text-text-secondary rtl:rotate-180" />

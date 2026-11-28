@@ -1695,11 +1695,11 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
         barEnd={<>
             {/* 모델 태그는 좁아지면 말줄임된다(min-w-0 — 프레임이 준다, issue #217). */}
             <ModelTag suffix={<EffortSuffix />} />
-            {/* On mobile the wrapper drops `relative` so the panel anchors to the whole composer (like the model
-                panel) and can span its full width; on desktop it stays a compact panel above the mode tag. */}
-            <div className={`ng-mode ${isMobile() ? '' : 'relative'} flex items-center`} ref={modePanelRef}>
+            {/* Below `xs` the wrapper drops `relative` so the panel anchors to the whole composer (like the model
+                panel) and can span its full width; wider, it stays a compact panel above the mode tag. */}
+            <div className="ng-mode relative max-xs:static flex items-center" ref={modePanelRef}>
               {showModePanel && (
-                <div className={`absolute bottom-full end-0 z-30 mb-2 ${isMobile() ? 'start-0' : ''}`}>
+                <div className="absolute bottom-full end-0 max-xs:start-0 z-30 mb-2">
                   <ModeSelectPanel
                     modes={modeMenuOrder(availableModes)}
                     defaultMode={resolveConfiguredInputMode(claudeSettings.permissions?.defaultMode)}

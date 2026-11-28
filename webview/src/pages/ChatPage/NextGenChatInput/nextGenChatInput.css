@@ -7,7 +7,7 @@
  */
 
 .ng-composer {
-  /* On a phone the mode menu spans the composer, so the composer is what it is placed against. */
+  /* In a narrow window the mode menu spans the composer, so the composer is what it is placed against. */
   position: relative;
   --composer-bg: var(--surface-raised);
   --composer-border: var(--border-default);
@@ -39,13 +39,20 @@
   border-color: var(--border-focus);
 }
 
-/* A narrow composer with something in it gives the editor the whole width, with the buttons in a row under it: beside
+/* Narrow is below the `xs` breakpoint, here as everywhere in this file.
+
+   A narrow composer with something in it gives the editor the whole width, with the buttons in a row under it: beside
    it they leave the text half the box. Empty it stays one line, except on a phone while it is being typed into (see
    useComposerInUse).
 
    The buttons stand in the box's lower corners in both shapes and only the editor's margins differ, so that the change
    between the two can be eased: a row that wraps would jump. */
-@media (max-width: 439px) {
+@media not all and (min-width: theme('screens.xs')) {
+  /* The send button stands at the end, where the thumb is, and the mic before it. */
+  .ng-composer .ng-box-end > .ng-mic {
+    order: -1;
+  }
+
   .ng-composer .ng-row {
     position: relative;
   }
@@ -88,13 +95,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ng-composer .ng-editor {
     transition: none;
-  }
-}
-
-/* There the send button stands at the end, where the thumb is, and the mic before it. */
-@media (max-width: 439px) {
-  .ng-composer .ng-box-end > .ng-mic {
-    order: -1;
   }
 }
 
@@ -274,18 +274,6 @@
   display: none;
 }
 
-/* On the narrowest phones the whole row does not fit. The model goes by its family name there ("Sonnet"), which says
-   more than a name cut in the middle, and leaves the mode its whole name. */
-@media (max-width: 359px) {
-  .ng-composer .ng-bar div:not(.ng-mode) > .composer-tag .composer-tag-full {
-    display: none;
-  }
-
-  .ng-composer .ng-bar div:not(.ng-mode) > .composer-tag .composer-tag-short {
-    display: block;
-  }
-}
-
 .ng-composer .ng-bar .context-donut {
   width: 1.0625rem;
   height: 1.0625rem;
@@ -315,9 +303,17 @@
   background: var(--composer-bg);
 }
 
-@media (min-width: 440px) {
+@media (min-width: theme('screens.xs')) {
   .ng-composer .mode-panel {
     min-width: 16.75rem;
+  }
+}
+
+@media not all and (min-width: theme('screens.xs')) {
+  /* It spans the composer. */
+  .ng-composer .mode-panel {
+    width: 100%;
+    min-width: 0;
   }
 }
 
