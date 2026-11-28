@@ -13,6 +13,7 @@
  * model's `supportedEffortLevels` (low/medium/high/xhigh/max), and `auto` is
  * only the label shown while the level is unset.
  */
+import { i18n } from '@/i18n';
 import { resolveModelInfo } from './models';
 import type { CliConfigControlResponse, ModelInfo } from './slashCommand';
 
@@ -25,11 +26,12 @@ export interface EffortLevelDef {
   totalDots: number;
 }
 
-// Display labels, matching the Cursor extension's map exactly
-// ({low:"Low",medium:"Medium",high:"High",xhigh:"Extra high",max:"Max"}).
+const NAMED_LEVELS: ReadonlySet<string> = new Set([EFFORT_AUTO, 'low', 'medium', 'high', 'xhigh', 'max']);
+
+// Display labels, read from the locale at the moment they are asked for. The languages the Claude desktop app has use
+// its own words; a level the locales do not name (one a newer CLI adds) is written as its key.
 function labelFor(key: string): string {
-  if (key === EFFORT_AUTO) return 'Auto';
-  if (key === 'xhigh') return 'Extra high';
+  if (NAMED_LEVELS.has(key)) return i18n.t(`common:effortLevel.${key}`);
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
 
@@ -56,12 +58,12 @@ export function getEffortDef(
   supported: string[],
 ): EffortLevelDef {
   if (!key || key === EFFORT_AUTO) {
-    return { key: EFFORT_AUTO, label: 'Auto', filledDots: 0, totalDots: supported.length };
+    return { key: EFFORT_AUTO, label: labelFor(EFFORT_AUTO), filledDots: 0, totalDots: supported.length };
   }
   const levels = buildEffortLevels(supported);
   return (
     levels.find((l) => l.key === key) ??
-    { key: EFFORT_AUTO, label: 'Auto', filledDots: 0, totalDots: supported.length }
+    { key: EFFORT_AUTO, label: labelFor(EFFORT_AUTO), filledDots: 0, totalDots: supported.length }
   );
 }
 

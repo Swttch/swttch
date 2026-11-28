@@ -96,6 +96,7 @@
       "pending": "上下文 {{used}} · 总大小将在下一次回复后显示",
       "remaining": "距自动压缩还剩 {{percent}}% 的上下文。",
       "clickToCompact": "点击立即压缩。",
+      "compactNow": "立即压缩",
       "displayLabel": "徽章显示",
       "displayPercent": "比例",
       "displayTokens": "令牌",
@@ -133,7 +134,8 @@
     },
     "modeSelectPanel": {
       "modes": "模式",
-      "toSwitch": "切换"
+      "toSwitch": "切换",
+      "default": "默认"
     },
     "modelTag": {
       "switchModel": "切换模型({{hint}})",
@@ -143,7 +145,11 @@
       "queueMessage": "排队发送下一条消息...",
       "hint": "@ 引用文件，/ 命令，!! 插入提示词，@@ 询问其他会话，{{send}} 发送",
       "steerMessage": "调整当前任务...",
-      "followUp": "{{send}} 发送，{{queue}} 加入队列稍后发送"
+      "followUp": "{{send}} 发送，{{queue}} 加入队列稍后发送",
+      "followUpWhenQueue": "{{send}} 加入队列稍后发送，{{queue}} 引导当前运行",
+      "hintShort": "@ 引用文件，/ 命令，!! 插入提示词，@@ 询问其他会话",
+      "queueKeyOnly": "{{key}} 加入队列稍后发送",
+      "steerKeyOnly": "{{key}} 引导当前运行"
     },
     "history": {
       "guard": "再按一次向上键浏览历史记录",

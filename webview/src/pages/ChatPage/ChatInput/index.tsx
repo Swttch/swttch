@@ -59,6 +59,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { displayShortcut } from '@/utils/shortcut';
 import type { PromptCategory, ScopedPrompt } from '@/types/prompt';
 import { useEffort } from '@/hooks/useEffort';
+import { followUpPlaceholder } from './followUpPlaceholder';
 import { useMention } from './hooks/useMention';
 import { usePromptLibrary } from './hooks/usePromptLibrary';
 import { useAgentMention, type AgentRecipient } from './hooks/useAgentMention';
@@ -88,7 +89,6 @@ import {
   composerBindings,
   composerKeyAction,
   sendKeyLabel,
-  invertKeyLabel,
   ComposerKeyAction,
 } from '@/utils/composerShortcut';
 import { FollowUpBehavior, SessionActivity, resolveFollowUpBehavior } from '@/shared';
@@ -228,13 +228,7 @@ export function ChatInput({ cardWaiting = false, onQuestionReplied }: ChatInputP
   // useCtrlEnterToSend + focusInputOnEditorContext migrated to the app settings.
   const { settings: appSettings } = useSettings();
   // While a turn runs, every view names both keys, as the desktop app does.
-  // The desktop app draws the Enter key as the return symbol ("↵", "⌘↵") rather than spelling it out.
-  const returnSymbol = (label: string) => label.replace(/Enter/g, '↵');
-  const queueKey = invertKeyLabel(appSettings);
-  const followUpKeys =
-    queueKey !== ''
-      ? t('chatInput.placeholder.followUp', { send: returnSymbol(sendKeyLabel(appSettings)), queue: returnSymbol(queueKey) })
-      : null;
+  const followUpKeys = followUpPlaceholder(t, appSettings)?.full ?? null;
 
   const { cycle: cycleEffort } = useEffort();
   const [showModelSwitch, setShowModelSwitch] = useState(false);

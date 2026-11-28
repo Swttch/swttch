@@ -96,6 +96,7 @@
       "pending": "コンテキスト {{used}} · 全体のサイズは次の応答のあとに表示されます",
       "remaining": "自動圧縮まで残り {{percent}}% のコンテキストがあります。",
       "clickToCompact": "クリックして今すぐ圧縮します。",
+      "compactNow": "今すぐ圧縮",
       "displayLabel": "バッジ表示",
       "displayPercent": "使用率",
       "displayTokens": "トークン",
@@ -133,7 +134,8 @@
     },
     "modeSelectPanel": {
       "modes": "モード",
-      "toSwitch": "で切り替え"
+      "toSwitch": "で切り替え",
+      "default": "デフォルト"
     },
     "modelTag": {
       "switchModel": "モデルを切り替え ({{hint}})",
@@ -143,7 +145,11 @@
       "queueMessage": "次のメッセージをキューに追加...",
       "hint": "@ ファイル参照、/ コマンド、!! プロンプト挿入、@@ 他のセッションに問い合わせ、{{send}} で送信",
       "steerMessage": "現在の作業を調整します...",
-      "followUp": "{{send}} で送信、{{queue}} でキューに追加して後で送信"
+      "followUp": "{{send}} で送信、{{queue}} でキューに追加して後で送信",
+      "followUpWhenQueue": "{{send}} でキューに追加して後で送信、{{queue}} で実行中の作業に今すぐ反映",
+      "hintShort": "@ ファイル参照、/ コマンド、!! プロンプト挿入、@@ 他のセッションに問い合わせ",
+      "queueKeyOnly": "{{key}} でキューに追加して後で送信",
+      "steerKeyOnly": "{{key}} で実行中の作業に今すぐ反映"
     },
     "history": {
       "guard": "もう一度↑で履歴を表示",

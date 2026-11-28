@@ -86,6 +86,7 @@ import { BacklinkedSessionsProvider } from '@/contexts/BacklinkedSessionsContext
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { ChatInput } from './ChatInput';
 import { NextGenChatInput } from './NextGenChatInput';
+import { NextGenScrollButton } from './NextGenScrollButton';
 import { AccountSwitchErrorBanner } from './AccountSwitchErrorBanner';
 import { SendIndex, SEND_INDEX_RAIL_WIDTH } from './SendIndex';
 import { ChatFollowContext } from './ChatFollowContext';
@@ -735,7 +736,9 @@ function ChatPageContent() {
           // How wide the chat column and the input may grow, and the side padding they take from the `sm` width up.
           // The transcript view modes use a wider column than the classic chat's 44rem; everything that sets a column
           // width reads these and falls back to its own.
-          ...(railAtStart ? ({ '--chat-column-max': '70rem', '--chat-column-px': '2rem' } as React.CSSProperties) : {}),
+          ...(railAtStart
+            ? ({ '--chat-column-max': '70rem', '--chat-column-px': '2rem', '--chat-input-px': '0.75rem', '--chat-input-pb': '0.5rem', '--chat-input-pt': '0px' } as React.CSSProperties)
+            : {}),
         }}
         className="flex flex-col flex-1 overflow-y-auto w-full h-screen pb-0 bg-surface-base z-0"
       >
@@ -799,8 +802,9 @@ function ChatPageContent() {
             collapse button first of all. Capping the footer at the scroll
             container lets each panel shrink its own middle and scroll there,
             with no height worked out by hand, at any zoom or window size. */}
-        {/* It stays in here so the transcript runs on behind it and shows around
-            it. What it must not do is give up the room the container reserves
+        {/* It stays in here so that the transcript runs on behind it. The classic chat shows it around the
+            input; the Transcript views paint the strip, so nothing shows through under or beside their composer,
+            as in the desktop app. What it must not do is give up the room the container reserves
             for the send index: the end margin takes that room back, and the
             strip, stretched across the container, ends up centred instead of
             sitting a rail's width off to the start side. No `w-full`: a fixed
@@ -808,20 +812,29 @@ function ChatPageContent() {
         <SendListContext.Provider value={sendList}>
         <div
           id={CHAT_FOOTER_ID}
-          className="sticky start-0 bottom-0 z-10 flex flex-col max-h-full"
+          className={`sticky start-0 bottom-0 z-10 flex flex-col max-h-full ${transcriptViewMode === null ? '' : 'bg-surface-base'}`}
           style={railAtStart ? undefined : { marginInlineEnd: -SEND_INDEX_RAIL_WIDTH }}
         >
-          {showScrollButton && (
+          {transcriptViewMode === null ? (
+            showScrollButton && (
               <button
-                  onClick={scrollToBottom}
-                  data-testid={inputNeeded ? 'scroll-to-input-needed' : undefined}
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-surface-raised border border-border-default rounded-full shadow-md text-xs text-text-primary hover:bg-surface-hover transition-colors"
+                onClick={scrollToBottom}
+                data-testid={inputNeeded ? 'scroll-to-input-needed' : undefined}
+                className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-surface-raised border border-border-default rounded-full shadow-md text-xs text-text-primary hover:bg-surface-hover transition-colors"
               >
                 {/* While a desktop-style card waits for an answer, the pill says so, as the desktop app does. */}
                 {inputNeeded && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-blue-500" />}
                 {inputNeeded ? t('chatPage.inputNeeded') : t('chatPage.scrollToBottom')}
                 <ChevronDownIcon className="w-3.5 h-3.5" />
               </button>
+            )
+          ) : (
+            <NextGenScrollButton
+              visible={showScrollButton}
+              isStreaming={isStreaming && !isAwaitingUser}
+              inputNeeded={inputNeeded}
+              onClick={scrollToBottom}
+            />
           )}
           {composerReplaced && <ListeningNotice />}
           {currentSessionId && heldElsewhere ? (

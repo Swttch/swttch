@@ -1,0 +1,418 @@
+/*
+ * The next-gen composer (#771), drawn after the desktop app's. The sizes were measured from the desktop app at 100%
+ * zoom: a 44px box around 28px buttons, 15px text on 21px lines, and a 24px row of 13px settings 8px under it.
+ *
+ * The parts inside are the classic composer's own, restyled here and only here, so the classic chat is untouched.
+ * Every selector starts at the next-gen frame.
+ */
+
+.ng-composer {
+  /* On a phone the mode menu spans the composer, so the composer is what it is placed against. */
+  position: relative;
+  --composer-bg: var(--surface-raised);
+  --composer-border: var(--border-default);
+  --composer-hover: color-mix(in srgb, var(--text-primary) 7.5%, transparent);
+  --composer-text: color-mix(in srgb, var(--text-primary) 92%, transparent);
+  --composer-icon: color-mix(in srgb, var(--text-primary) 82%, transparent);
+  --composer-placeholder: color-mix(in srgb, var(--text-primary) 40%, var(--composer-bg));
+  --composer-ring-track: color-mix(in srgb, var(--text-primary) 20%, var(--surface-base));
+  /* As the transcript above it is smoothed. */
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Mixed from the theme's own colours, so an IDE theme synced into the chat carries through. */
+.dark .ng-composer {
+  --composer-bg: color-mix(in srgb, var(--text-primary) 10%, var(--surface-base));
+  --composer-border: color-mix(in srgb, var(--text-primary) 17.5%, var(--surface-base));
+}
+
+/* ── The box ─────────────────────────────────────────────────────────────── */
+
+.ng-composer .ng-box {
+  border: 1px solid var(--composer-border);
+  border-radius: 12px;
+  background: var(--composer-bg);
+  padding: 7px;
+}
+
+.ng-composer .ng-box--drag-over {
+  border-color: var(--border-focus);
+}
+
+/* The editor: both of its layers take the same metrics, or the painted glyphs leave the caret. */
+.ng-composer .ng-editor {
+  padding: 3.5px 8px;
+}
+
+.ng-composer .ng-editor .richInputEditable,
+.ng-composer .ng-editor .richInputMirror {
+  padding: 0;
+  font-size: 0.9375rem;
+  line-height: 1.3125rem;
+  min-height: 1.3125rem;
+}
+
+.ng-composer .ng-editor .richInputMirror {
+  color: var(--composer-text);
+}
+
+/* One line, so that an empty composer is one line tall however narrow it is. The cut is made on the placeholder
+   itself: made on the editor, the ellipsis would take the editor's own colour, which is transparent. */
+.ng-composer .ng-editor .richInputEditable[data-placeholder]:empty::before {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--composer-placeholder);
+}
+
+/* The whole placeholder, laid out only to be measured (see useFittingPlaceholder): in the editor's own size, and cut
+   off to nothing so that it takes no place. */
+.ng-composer .ng-placeholder-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  font-size: 0.9375rem;
+}
+
+.ng-composer .ng-placeholder-measure > span {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* The history line above the editor lines up with the text under it. */
+.ng-composer .ng-editor [role='status'] {
+  padding-inline: 0;
+}
+
+/* ── The buttons beside the editor ───────────────────────────────────────── */
+
+.ng-composer .ng-box-end {
+  gap: 8px;
+}
+
+.ng-composer .ng-icon-button,
+.ng-composer .ng-add > button,
+.ng-composer .ng-mic button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  border-radius: 6px;
+  color: var(--composer-icon);
+}
+
+.ng-composer .ng-icon-button,
+.ng-composer .ng-add > button {
+  width: 1.75rem;
+}
+
+.ng-composer .ng-icon-button:enabled:hover,
+.ng-composer .ng-add > button:hover,
+.ng-composer .ng-add > button[aria-expanded='true'],
+.ng-composer .ng-mic button:enabled:hover {
+  background-color: var(--composer-hover);
+}
+
+.ng-composer .ng-add > button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-width: 1.6;
+}
+
+/* The mic button positions itself over the classic editor; here it stands in the row, its tooltip above it. */
+.ng-composer .ng-mic > div {
+  position: relative;
+  inset: auto;
+  transform: none;
+}
+
+.ng-composer .ng-mic button {
+  min-width: 1.75rem;
+}
+
+.ng-composer .ng-mic button svg {
+  width: 0.875rem;
+  height: 1rem;
+}
+
+.ng-composer .ng-mic > div > span[aria-hidden='true'] {
+  top: auto;
+  bottom: 100%;
+  margin-bottom: 6px;
+}
+
+/* ── The row under the box ───────────────────────────────────────────────── */
+
+.ng-composer .ng-bar {
+  gap: 8px;
+  padding: 8px 11px 0 7px;
+}
+
+.ng-composer .ng-bar .composer-tag {
+  height: 1.5rem;
+  gap: 0.5rem;
+  padding-block: 0;
+  padding-inline: 0.375rem;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--composer-text);
+}
+
+.ng-composer .ng-bar .composer-tag:disabled {
+  color: var(--text-secondary);
+}
+
+.ng-composer .ng-bar .composer-tag:enabled:hover {
+  background-color: var(--composer-hover);
+}
+
+.ng-composer .ng-bar .ng-effort {
+  color: var(--text-secondary);
+}
+
+/* The mode is named in words alone. */
+.ng-composer .ng-mode > .composer-tag > svg {
+  display: none;
+}
+
+/*
+ * The ring and its number stay at every width: the row under the box has the room the classic bar does not, so the
+ * names beside them are what give way (they end in an ellipsis).
+ */
+.ng-composer .ng-bar .context-badge {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.ng-composer .ng-bar .context-badge-text {
+  display: inline;
+}
+
+.ng-composer .ng-mode,
+.ng-composer .ng-bar .composer-tag span {
+  min-width: 0;
+}
+
+.ng-composer .ng-mode > .composer-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Names are written whole and end in an ellipsis only where the room runs out. The classic bar's short forms for a
+   narrow width are not used. */
+.ng-composer .ng-bar .composer-tag .composer-tag-full {
+  display: block;
+}
+
+.ng-composer .ng-bar .composer-tag .composer-tag-short {
+  display: none;
+}
+
+/* On the narrowest phones the whole row does not fit. The model goes by its family name there ("Sonnet"), which says
+   more than a name cut in the middle, and leaves the mode its whole name. */
+@media (max-width: 359px) {
+  .ng-composer .ng-bar div:not(.ng-mode) > .composer-tag .composer-tag-full {
+    display: none;
+  }
+
+  .ng-composer .ng-bar div:not(.ng-mode) > .composer-tag .composer-tag-short {
+    display: block;
+  }
+}
+
+.ng-composer .ng-bar .context-donut {
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+
+.ng-composer .ng-bar .context-donut circle {
+  stroke-width: 2.5;
+}
+
+.ng-composer .ng-bar .context-donut circle:not(.context-donut-fill) {
+  stroke: var(--composer-ring-track);
+  stroke-opacity: 1;
+}
+
+.ng-composer .ng-bar .context-donut-fill {
+  stroke: var(--text-link);
+}
+
+/* ── The permission mode menu ────────────────────────────────────────────── */
+
+/* At the desktop app's measure: 46px rows with nothing between them, under a one-line heading. */
+.ng-composer .mode-panel {
+  gap: 0;
+  padding: 5px;
+  border-color: var(--composer-border);
+  border-radius: 12px;
+  background: var(--composer-bg);
+}
+
+@media (min-width: 440px) {
+  .ng-composer .mode-panel {
+    min-width: 16.75rem;
+  }
+}
+
+.ng-composer .mode-panel-header {
+  padding: 4px 9px 3px;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+.ng-composer .mode-panel-header kbd {
+  padding: 0 4px;
+  font-size: 0.625rem;
+  line-height: 1rem;
+}
+
+.ng-composer .mode-panel-row {
+  gap: 0.5rem;
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+
+.ng-composer .mode-panel-row:hover,
+.ng-composer .mode-panel-row[data-selected] {
+  background: color-mix(in srgb, var(--text-primary) 13%, transparent);
+}
+
+.ng-composer .mode-panel-row svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ng-composer .mode-panel-title {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.ng-composer .mode-panel-desc {
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+/* The menu's grey text as the desktop app weighs it: a step brighter than the theme's faintest, which is hard to read
+   on the menu's raised ground. */
+.ng-composer .mode-panel-header,
+.ng-composer .mode-panel-header kbd,
+.ng-composer .mode-panel-desc {
+  color: var(--text-secondary);
+}
+
+.ng-composer .mode-panel-row:hover .mode-panel-desc,
+.ng-composer .mode-panel-row[data-selected] .mode-panel-desc {
+  color: color-mix(in srgb, var(--text-primary) 64%, var(--composer-bg));
+}
+
+.ng-composer .mode-panel-title {
+  color: var(--composer-text);
+}
+
+.ng-composer .mode-panel-title > span {
+  padding-block: 0;
+  line-height: 1.125rem;
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+/* ── The model panel ─────────────────────────────────────────────────────── */
+
+/* At the permission mode menu's measure, so that the two read as one family. */
+.ng-composer .model-panel {
+  --panel-bg: var(--composer-bg);
+  --panel-radius: 12px;
+  --divider-color: var(--composer-border);
+  /* It is placed inside the box's border; these put its edges and its gap where the mode menu's are. */
+  --panel-start: -1px;
+  --panel-width: calc(100% + 2px);
+  --panel-gap: calc(0.5rem + 1px);
+  padding: 5px;
+}
+
+.ng-composer .model-panel-header {
+  padding: 4px 9px 3px;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  color: var(--text-secondary);
+}
+
+.ng-composer .model-panel-header > div {
+  font-size: 0.75rem;
+}
+
+.ng-composer .model-panel-header kbd {
+  padding: 0 4px;
+  font-size: 0.625rem;
+  line-height: 1rem;
+}
+
+.ng-composer .model-panel-list {
+  padding: 0;
+}
+
+.ng-composer .model-panel-row {
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+
+/* The running model keeps a faint fill; the row under the pointer or the arrow keys gets the menu's highlight. */
+.ng-composer .model-panel-row[data-selected] {
+  background: var(--composer-hover);
+}
+
+.ng-composer .model-panel-row:hover,
+.ng-composer .model-panel-row[data-focused] {
+  background: color-mix(in srgb, var(--text-primary) 13%, transparent);
+}
+
+.ng-composer .model-panel-row > svg {
+  inset-inline-end: 9px;
+}
+
+.ng-composer .model-panel-title {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--composer-text);
+}
+
+.ng-composer .model-panel-desc {
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.ng-composer .model-panel-row:hover .model-panel-desc,
+.ng-composer .model-panel-row[data-focused] .model-panel-desc {
+  color: color-mix(in srgb, var(--text-primary) 64%, var(--composer-bg));
+}
+
+.ng-composer .model-panel-effort {
+  margin: 0;
+  padding-top: 5px;
+}
+
+.ng-composer .model-panel-effort > div {
+  gap: 0.5rem;
+  padding: 5px 9px;
+}
+
+.ng-composer .model-panel-effort > div > div {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.ng-composer .model-panel-effort > div > span svg {
+  width: 1rem;
+  height: 1rem;
+}

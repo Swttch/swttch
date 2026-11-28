@@ -406,5 +406,35 @@
       "emacsPageDown": "向下移动一屏",
       "emacsCenter": "滚动使光标位于中间"
     }
+  },
+  "permissionMode": {
+    "plan": {
+      "label": "计划",
+      "description": "在进行更改前先制定计划"
+    },
+    "auto": {
+      "label": "自动",
+      "description": "由 Claude 处理权限决策"
+    },
+    "bypass": {
+      "label": "绕过权限",
+      "description": "接受所有权限"
+    },
+    "ask_before_edit": {
+      "label": "手动",
+      "description": "进行更改前始终询问"
+    },
+    "auto_edit": {
+      "label": "接受编辑",
+      "description": "自动接受所有文件编辑"
+    }
+  },
+  "effortLevel": {
+    "auto": "自动",
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "xhigh": "超高",
+    "max": "最高"
   }
 }

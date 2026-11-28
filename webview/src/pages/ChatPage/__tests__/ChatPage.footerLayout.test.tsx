@@ -193,6 +193,22 @@ describe('ChatPage composer by view', () => {
     expect(screen.queryByTestId('composer-next-gen')).toBeNull();
   });
 
+  it('lets the transcript show around the classic composer, and not through the next-gen strip', () => {
+    const classic = renderPage();
+    expect(footerOf(classic.container).classList.contains('bg-surface-base')).toBe(false);
+    classic.unmount();
+
+    viewMode.current = 'normal';
+    try {
+      const { container } = renderPage();
+      expect(footerOf(container).classList.contains('bg-surface-base')).toBe(true);
+      // Painted from the box's top edge: no space over the box, or the strip would hide the transcript above it.
+      expect(scrollerOf(container).style.getPropertyValue('--chat-input-pt')).toBe('0px');
+    } finally {
+      viewMode.current = null;
+    }
+  });
+
   it.each(['normal', 'thinking', 'verbose'])('draws the next-gen composer, and only it, in the %s view', (mode) => {
     viewMode.current = mode;
     try {

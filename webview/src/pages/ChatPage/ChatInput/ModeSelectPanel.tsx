@@ -8,6 +8,8 @@ interface Props {
   modes: InputMode[];
   currentMode: InputMode;
   onSelect: (mode: InputMode) => void;
+  /** The mode to mark as the default: the one the settings open a new session in. None is marked without it. */
+  defaultMode?: InputMode | null;
 }
 
 /**
@@ -18,12 +20,12 @@ interface Props {
  * The effort slider now lives in the model panel (ModelSwitchOverlay): effort is a property of the model.
  */
 export function ModeSelectPanel(props: Props) {
-  const { modes, currentMode, onSelect } = props;
+  const { modes, currentMode, onSelect, defaultMode } = props;
   const { t } = useTranslation('chat');
 
   return (
-    <div className={`flex flex-col gap-0.5 rounded-lg border border-border-subtle bg-surface-raised py-1.5 shadow-lg ${isMobile() ? 'w-full min-w-0' : 'min-w-[320px]'}`}>
-      <div className="flex items-center justify-between px-3 py-1.5 text-[0.8461rem] text-text-tertiary">
+    <div className={`mode-panel flex flex-col gap-0.5 rounded-lg border border-border-subtle bg-surface-raised py-1.5 shadow-lg ${isMobile() ? 'w-full min-w-0' : 'min-w-[320px]'}`}>
+      <div className="mode-panel-header flex items-center justify-between px-3 py-1.5 text-[0.8461rem] text-text-tertiary">
         <span>{t('chatInput.modeSelectPanel.modes')}</span>
         <span className="flex items-center gap-1">
           <kbd className="rounded bg-surface-hover px-1.5 py-0.5 text-[0.7rem]">⇧</kbd>
@@ -41,7 +43,8 @@ export function ModeSelectPanel(props: Props) {
             key={m}
             type="button"
             onClick={() => onSelect(m)}
-            className={`mx-1 flex items-start gap-2.5 rounded-md px-2.5 py-2 text-start transition-colors ${
+            data-selected={selected || undefined}
+            className={`mode-panel-row mx-1 flex items-start gap-2.5 rounded-md px-2.5 py-2 text-start transition-colors ${
               selected ? 'bg-surface-hover' : 'hover:bg-surface-hover'
             }`}
           >
@@ -49,8 +52,15 @@ export function ModeSelectPanel(props: Props) {
               <ModeIcon mode={m} className="w-5 h-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[0.9rem] font-medium text-text-primary">{config.label}</div>
-              <div className="text-[0.8rem] text-text-tertiary">{config.description}</div>
+              <div className="mode-panel-title flex items-center gap-2 text-[0.9rem] font-medium text-text-primary">
+                {config.label}
+                {m === defaultMode && (
+                  <span className="rounded bg-surface-pressed px-1.5 py-px text-[0.7rem] font-normal text-text-secondary">
+                    {t('chatInput.modeSelectPanel.default')}
+                  </span>
+                )}
+              </div>
+              <div className="mode-panel-desc text-[0.8rem] text-text-tertiary">{config.description}</div>
             </div>
             {selected && <CheckIcon className="mt-0.5 h-4 w-4 flex-shrink-0 text-text-secondary" />}
           </button>

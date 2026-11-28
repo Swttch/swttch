@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import Tippy from '@tippyjs/react/headless';
+import type { Instance } from 'tippy.js';
 import { Tag } from '@/pages/ChatPage/ChatInput/Tag';
 import { useChatStreamContext } from '@/contexts/ChatStreamContext';
 import {
@@ -9,6 +11,7 @@ import {
 import { useContextWindowProbe } from '@/hooks/useContextWindowProbe';
 import { useTranslation } from '@/i18n';
 import { useSettings } from '@/contexts/SettingsContext';
+import { isMobile } from '@/config/environment';
 import { SettingKey, ContextBadgeDisplay } from '@/types/settings';
 
 interface Props {
@@ -25,9 +28,10 @@ function Donut({ percent }: { percent: number }) {
     // Sits in a slot one line tall (1lh), so the tag does not shrink to the ring's own height
     // when the number is hidden on narrow widths and stays as tall as the model tag.
     <span className="inline-flex items-center shrink-0 h-[1lh]">
-      <svg className="w-[18px] h-[18px] -rotate-90" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <svg className="context-donut w-[18px] h-[18px] -rotate-90" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <circle cx="10" cy="10" r={DONUT_RADIUS} stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
         <circle
+          className="context-donut-fill"
           cx="10"
           cy="10"
           r={DONUT_RADIUS}
@@ -89,11 +93,82 @@ function DisplayChoice({ current, onChange }: { current: ContextBadgeDisplay; on
   );
 }
 
+/**
+ * Whether a press on the badge only opens its box: on a phone, and under a finger or a pen anywhere else. There is no
+ * hover there, so pressing the ring is the only way to find out what it is, and such a press must not compact: that
+ * cannot be undone. The box offers a button instead. A mouse and the keyboard keep compacting on the press.
+ */
+function usePressOpensBox() {
+  const phone = isMobile();
+  const [byFinger, setByFinger] = useState(false);
+  // The click handler reads this one: it must know about the press that is making the click.
+  const latest = useRef(false);
+  const set = (value: boolean) => {
+    latest.current = value;
+    setByFinger(value);
+  };
+  const notePointer = (e: ReactPointerEvent) => set(e.pointerType === 'touch' || e.pointerType === 'pen');
+  // The box is opened by hand then: it must not hang on a browser making up a hover out of a tap.
+  const box = useRef<Instance | null>(null);
+  // A box opened by hand is not closed by tippy, and a finger leaves no pointer behind to move away: while the box
+  // shows, a press anywhere else closes it. A pointer event is what iOS Safari sends for a press on plain content.
+  const stopWatching = useRef<() => void>(() => {});
+  const watchOutside = (shown: Instance) => {
+    stopWatching.current();
+    const close = (e: Event) => {
+      const target = e.target as Node;
+      if (!shown.popper.contains(target) && !(shown.reference as Element).contains(target)) shown.hide();
+    };
+    document.addEventListener('pointerdown', close, true);
+    stopWatching.current = () => document.removeEventListener('pointerdown', close, true);
+  };
+  useEffect(() => () => stopWatching.current(), []);
+  return {
+    opensBox: phone || byFinger,
+    isOpeningClick: () => phone || latest.current,
+    closeBox: () => box.current?.hide(),
+    boxProps: {
+      onCreate: (created: Instance) => {
+        box.current = created;
+      },
+      onShow: watchOutside,
+      onHide: () => stopWatching.current(),
+    },
+    badgeProps: {
+      // iOS Safari sends a click only to what is marked as pressable, and a greyed-out badge lets the press through to
+      // this wrapper.
+      className: `context-badge flex items-center max-xs:hidden${phone ? ' cursor-pointer' : ''}`,
+      onPointerEnter: notePointer,
+      onPointerDown: notePointer,
+      onKeyDown: () => set(false),
+      onClick: () => {
+        if (phone || latest.current) box.current?.show();
+      },
+    },
+  };
+}
+
+/** The box's own way to compact, where a press on the badge does not. Greyed out when compacting is not offered. */
+function CompactButton({ onClick }: { onClick?: () => void }) {
+  const { t } = useTranslation('chat');
+  return (
+    <button
+      type="button"
+      disabled={!onClick}
+      onClick={onClick}
+      className="mt-2 w-full rounded-md bg-surface-hover px-2 py-1.5 text-xs text-text-primary transition-colors enabled:hover:bg-surface-pressed disabled:text-text-tertiary disabled:cursor-default"
+    >
+      {t('chatInput.contextWindow.compactNow')}
+    </button>
+  );
+}
+
 export function ContextWindowTag(props: Props) {
   const { onClick, disabled = false } = props;
   const { t } = useTranslation('chat');
   const { contextWindowUsage } = useChatStreamContext();
   useContextWindowProbe();
+  const press = usePressOpensBox();
   const { settings, updateSetting } = useSettings();
   const display = settings[SettingKey.CONTEXT_BADGE_DISPLAY] ?? ContextBadgeDisplay.PERCENT;
   const choice = (
@@ -124,19 +199,22 @@ export function ContextWindowTag(props: Props) {
         interactiveBorder={8}
         delay={[0, 100]}
         appendTo={() => document.body}
+        {...press.boxProps}
         render={(attrs) => (
           <div className={TOOLTIP_CLASS} {...attrs}>
             <div className={TOOLTIP_TEXT_CLASS}>
               <p>{t('chatInput.contextWindow.pending', { used: formatTokenCount(totalTokens) })}</p>
             </div>
+            {press.opensBox && <CompactButton />}
             {choice}
           </div>
         )}
       >
-        <div className="flex items-center max-xs:hidden">
-          <Tag disabled className="!px-[3px]">
+        <div {...press.badgeProps}>
+          {/* A disabled button swallows a tap; letting it through is what opens the box under a finger. */}
+          <Tag disabled className="!px-[3px] disabled:pointer-events-none">
             <Donut percent={0} />
-            {pendingText && <span className="max-sm:hidden pb-px">{pendingText}</span>}
+            {pendingText && <span className="context-badge-text max-sm:hidden pb-px">{pendingText}</span>}
           </Tag>
         </div>
       </Tippy>
@@ -163,6 +241,7 @@ export function ContextWindowTag(props: Props) {
       interactiveBorder={8}
       delay={[0, 100]}
       appendTo={() => document.body}
+      {...press.boxProps}
       render={(attrs) => (
         <div className={TOOLTIP_CLASS} {...attrs}>
           <div className={TOOLTIP_TEXT_CLASS}>
@@ -178,18 +257,27 @@ export function ContextWindowTag(props: Props) {
                 {t('chatInput.contextWindow.remaining', { percent: Math.max(remainingUntilCompact, 0) })}
               </p>
             )}
-            {isClickable && (
+            {isClickable && !press.opensBox && (
               <p className="text-text-secondary mt-1 text-[0.7692rem]">{t('chatInput.contextWindow.clickToCompact')}</p>
             )}
           </div>
+          {press.opensBox && (
+            <CompactButton
+              onClick={isClickable ? () => { press.closeBox(); onClick?.(); } : undefined}
+            />
+          )}
           {choice}
         </div>
       )}
     >
-      <div className="flex items-center max-xs:hidden">
-        <Tag onClick={isClickable ? onClick : undefined} disabled={!isClickable} className="!px-[3px]">
+      <div {...press.badgeProps}>
+        <Tag
+          onClick={isClickable ? () => { if (!press.isOpeningClick()) onClick?.(); } : undefined}
+          disabled={!isClickable}
+          className="!px-[3px] disabled:pointer-events-none"
+        >
           <Donut percent={percent} />
-          {badgeText && <span className="max-sm:hidden pb-px">{badgeText}</span>}
+          {badgeText && <span className="context-badge-text max-sm:hidden pb-px">{badgeText}</span>}
         </Tag>
       </div>
     </Tippy>

@@ -8,9 +8,13 @@ import { PanelSectionId, PanelItemType, CommandItem } from '@/types/commandPalet
 import { InputModeTag } from '../ChatInput/InputModeTag';
 import { ModeSelectPanel } from '../ChatInput/ModeSelectPanel';
 import { ScheduleSendPopover } from '../ChatInput/ScheduleSendPopover';
-import { ActionButtons } from '../ChatInput/ActionButtons';
-import { FollowUpMenu } from '../ChatInput/FollowUpMenu';
-import { InputFrame } from '../ChatInput/InputFrame';
+import { NextGenSendButton } from './NextGenSendButton';
+import { useFittingPlaceholder } from './useFittingPlaceholder';
+import { NextGenInputFrame } from './NextGenInputFrame';
+import { EffortSuffix } from './EffortSuffix';
+import { modeMenuOrder, nextModeInMenu } from './modeMenuOrder';
+import { resolveConfiguredInputMode } from '@/types/chatInput';
+import { NextGenMicIcon } from './NextGenMicIcon';
 import { InputColumn } from '../ChatInput/InputColumn';
 import { MicButton } from '../ChatInput/MicButton';
 import { useDictationContext } from '../ChatInput/DictationProvider';
@@ -59,6 +63,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { displayShortcut } from '@/utils/shortcut';
 import type { PromptCategory, ScopedPrompt } from '@/types/prompt';
 import { useEffort } from '@/hooks/useEffort';
+import { followUpPlaceholder, returnSymbol } from '../ChatInput/followUpPlaceholder';
 import { useMention } from '../ChatInput/hooks/useMention';
 import { usePromptLibrary } from '../ChatInput/hooks/usePromptLibrary';
 import { useAgentMention, type AgentRecipient } from '../ChatInput/hooks/useAgentMention';
@@ -88,7 +93,6 @@ import {
   composerBindings,
   composerKeyAction,
   sendKeyLabel,
-  invertKeyLabel,
   ComposerKeyAction,
 } from '@/utils/composerShortcut';
 import { FollowUpBehavior, SessionActivity, resolveFollowUpBehavior } from '@/shared';
@@ -153,10 +157,10 @@ interface ChatInputProps {
  * The composer of the next-gen chat: every view but Classic (see `useTranscriptViewMode`). The classic chat keeps
  * `ChatInput`.
  *
- * It starts as a copy of `ChatInput`, drawn and behaving the same, so that its look can move to the desktop app's
- * composer without touching the classic one (#771). The parts it draws and the hooks it runs are still `ChatInput`'s
- * own: a part gets a next-gen copy only when its look has to differ. Until the two are meant to differ, a change to
- * how one of them behaves belongs in both.
+ * It is `ChatInput` drawn after the desktop app's composer (#771): the same behaviour, a different look. The hooks it
+ * runs and most parts it draws are still `ChatInput`'s own, restyled by `nextGenChatInput.css`; only the frame, the
+ * send button and the effort beside the model's name are its own. A change to how the composer behaves belongs in
+ * both components.
  */
 export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: ChatInputProps = {}) {
   const { t } = useTranslation('chat');
@@ -164,7 +168,9 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
   // question must read the same here as it does inside the library.
   const { t: tCommon } = useTranslation('common');
   const { textareaRef } = useChatInputFocus();
-  const { currentSessionId, currentSession, sessionState, workingDirectory, inputMode: mode, cycleInputMode: cycleMode, setInputMode, availableModes, autoFallbackNotice, dismissAutoFallback } = useSessionContext();
+  const { currentSessionId, currentSession, sessionState, workingDirectory, inputMode: mode, setInputMode, availableModes, autoFallbackNotice, dismissAutoFallback } = useSessionContext();
+  // Shift+Tab goes through the modes in the order the menu lists them. A pick like any other, so it takes that path.
+  const cycleMode = useCallback(() => setInputMode(nextModeInMenu(mode, availableModes)), [setInputMode, mode, availableModes]);
   const chatStream = useChatStreamContext();
   const onboarding = useOnboarding();
   const { handleSubmit: onSubmit, isStreaming, stop: onStop, queuedMessages, cancelQueuedMessage, mergeQueuedMessages, moveQueuedMessage, steerQueuedMessage } = chatStream;
@@ -200,7 +206,6 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
 
   const bridge = useBridgeContext();
   const { subscribe } = bridge;
-  const [isFocused, setIsFocused] = useState(false);
   // Known path tokens (e.g. `src/file.ts#L10-L25`) inserted via Alt+K /
   // EDITOR_CONTEXT, highlighted as chips in the composer. Reset on submit and
   // session switch (where `value` returns to '').
@@ -237,13 +242,7 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
   // useCtrlEnterToSend + focusInputOnEditorContext migrated to the app settings.
   const { settings: appSettings } = useSettings();
   // While a turn runs, every view names both keys, as the desktop app does.
-  // The desktop app draws the Enter key as the return symbol ("↵", "⌘↵") rather than spelling it out.
-  const returnSymbol = (label: string) => label.replace(/Enter/g, '↵');
-  const queueKey = invertKeyLabel(appSettings);
-  const followUpKeys =
-    queueKey !== ''
-      ? t('chatInput.placeholder.followUp', { send: returnSymbol(sendKeyLabel(appSettings)), queue: returnSymbol(queueKey) })
-      : null;
+  const followUpKeys = followUpPlaceholder(t, appSettings);
 
   const { cycle: cycleEffort } = useEffort();
   const [showModelSwitch, setShowModelSwitch] = useState(false);
@@ -1291,6 +1290,20 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
   // Whatever is in the composer, even an upload still under way, puts a message together there: the wrap-up
   // box's key shortcut stands back for as long as that is so.
   const composerHasContent = hasValue || uploads.length > 0;
+
+  // While a turn runs, the placeholder names what this message will actually do. Saying "Queue another message" with
+  // steering on would describe the setting the user turned off.
+  const runningPlaceholder =
+    resolveFollowUpBehavior(appSettings) === FollowUpBehavior.Steer
+      ? t('chatInput.placeholder.steerMessage')
+      : t('chatInput.placeholder.queueMessage');
+  const { placeholder, roomRef: placeholderRoomRef, measure: placeholderMeasure } = useFittingPlaceholder(
+    isStreaming
+      ? followUpKeys?.full ?? runningPlaceholder
+      : t('chatInput.placeholder.hint', { send: sendKeyLabel(appSettings) }),
+    // A narrow composer leaves out what the Enter key does.
+    isStreaming ? followUpKeys?.otherKeyOnly ?? runningPlaceholder : t('chatInput.placeholder.hintShort'),
+  );
   useEffect(() => {
     setComposerHasContent(composerHasContent);
     return () => setComposerHasContent(false);
@@ -1438,13 +1451,9 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
         onMerge={mergeQueuedMessages}
         onMove={moveQueuedMessage}
       />
-      {/* 메인 인풋 컨테이너 — drag/drop은 window 레벨 리스너가 패널 전체에서 처리한다.
-          박스의 모양(테두리·포커스 링·구분선·하단 바)은 InputFrame이 쥐고 있고,
-          에이전트 뷰의 컴포저가 같은 것을 쓴다. 여기 있는 것은 전부 슬롯에 넣을
-          내용물이다. */}
-      <InputFrame
-        mode={mode}
-        isFocused={isFocused}
+      {/* The composer itself. Its shape is NextGenInputFrame's; what is here goes into its slots. Drag and drop is
+          taken by window-level listeners across the whole panel. */}
+      <NextGenInputFrame
         isDragOver={isDragOver}
         overlays={<>
         {/* Prompt library panel. Shares this slot with the mention dropdown and
@@ -1592,7 +1601,8 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
             />
           )}
           {/* A click puts the caret somewhere else, which stands the guard down too. */}
-          <div onMouseDown={disarmGuard}>
+          <div ref={placeholderRoomRef} onMouseDown={disarmGuard}>
+          {placeholderMeasure}
           <RichInput
             ref={textareaRef}
             ime={ime}
@@ -1603,23 +1613,9 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
             onKeyUp={(e) => {
               if (promptLibrary.isActive) promptLibrary.handleKeyUp(e);
             }}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => { setIsFocused(false); disarmGuard(); }}
+            onBlur={disarmGuard}
             onPaste={handleRichPaste}
-            placeholder={
-              // While a turn runs, the placeholder names what this message will
-              // actually do. Saying "Queue another message" with steering on
-              // would describe the setting the user turned off.
-              isStreaming
-                ? followUpKeys !== null
-                  ? followUpKeys
-                  : resolveFollowUpBehavior(appSettings) === FollowUpBehavior.Steer
-                    ? t('chatInput.placeholder.steerMessage')
-                    : t('chatInput.placeholder.queueMessage')
-                : t('chatInput.placeholder.hint', {
-                    send: sendKeyLabel(appSettings),
-                  })
-            }
+            placeholder={placeholder}
             disabled={disabled}
             ariaLabel={t('chatInput.ariaLabel')}
             highlightTokens={recipient ? [...pathTokens, recipient.token] : pathTokens}
@@ -1628,20 +1624,8 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
             ghostHint={renameGhost ? t('chatInput.renameSuggestion.hint') : null}
           />
           </div>
-          {voiceEnabled && (
-            <MicButton
-              state={dictation.state}
-              level={dictation.level}
-              micDenied={dictation.error?.micDenied}
-              unavailable={dictationUnavailable}
-              disabled={disabled}
-              shortcut={displayShortcut(voiceShortcut)}
-              onStart={() => void startDictation()}
-              onStop={() => void dictation.stop()}
-            />
-          )}
         </>}
-        belowEditor={<>
+        aboveEditor={<>
         {/* 첨부 미리보기 */}
         <AttachmentPreview
           attachments={attachments}
@@ -1663,21 +1647,57 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
           </div>
         )}
         </>}
-        barStart={<>
-            {/* Add menu (attach + slash commands), left of the permission mode tag */}
+        boxStart={
+          <div className="ng-add flex">
             <AttachMenu
+              followUp
               addFileAttachment={addFileAttachment}
               addFolderAttachment={addFolderAttachment}
               onSlashCommand={palette.handleSlashButtonClick}
             />
-            {/* On mobile the wrapper drops `relative` so the panel anchors to the
-                input box (like the model panel) and can span its full width;
-                on desktop it stays a compact panel above the mode tag. */}
-            <div className={`${isMobile() ? '' : 'relative'} flex items-center`} ref={modePanelRef}>
+          </div>
+        }
+        boxEnd={<>
+            <NextGenSendButton
+              isActive={isActive}
+              disabled={disabled}
+              hasValue={hasValue}
+              hasContent={composerHasContent}
+              sendKey={returnSymbol(sendKeyLabel(appSettings))}
+              onSubmit={() => submitComposer()}
+              onStop={onStop}
+            />
+            <div className="ng-mic flex">
+              {voiceEnabled && (
+                <MicButton
+                  icon={<NextGenMicIcon />}
+                  state={dictation.state}
+                  level={dictation.level}
+                  micDenied={dictation.error?.micDenied}
+                  unavailable={dictationUnavailable}
+                  disabled={disabled}
+                  shortcut={displayShortcut(voiceShortcut)}
+                  onStart={() => void startDictation()}
+                  onStop={() => void dictation.stop()}
+                />
+              )}
+            </div>
+        </>}
+        barStart={<>
+            {/* IDE 컨텍스트 태그: 현재 열린 파일/선택을 표시하고 포함 여부를 토글 */}
+            <IdeSelectionTag />
+        </>}
+        barEnd={<>
+            {/* 모델 태그는 좁아지면 말줄임된다(min-w-0 — 프레임이 준다, issue #217). */}
+            <ModelTag suffix={<EffortSuffix />} />
+            {/* On mobile the wrapper drops `relative` so the panel anchors to the whole composer (like the model
+                panel) and can span its full width; on desktop it stays a compact panel above the mode tag. */}
+            <div className={`ng-mode ${isMobile() ? '' : 'relative'} flex items-center`} ref={modePanelRef}>
               {showModePanel && (
-                <div className={`absolute bottom-full start-0 z-30 mb-2 ${isMobile() ? 'end-0' : ''}`}>
+                <div className={`absolute bottom-full end-0 z-30 mb-2 ${isMobile() ? 'start-0' : ''}`}>
                   <ModeSelectPanel
-                    modes={availableModes}
+                    modes={modeMenuOrder(availableModes)}
+                    defaultMode={resolveConfiguredInputMode(claudeSettings.permissions?.defaultMode)}
                     currentMode={mode}
                     onSelect={(m) => { setInputMode(m); setShowModePanel(false); }}
                   />
@@ -1685,25 +1705,7 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
               )}
               <InputModeTag mode={mode} onClick={() => setShowModePanel((v) => !v)} />
             </div>
-            {/* IDE 컨텍스트 태그: 현재 열린 파일/선택을 표시하고 포함 여부를 토글 */}
-            <IdeSelectionTag />
-        </>}
-        barEnd={<>
-            {/* 모델 태그는 좁아지면 말줄임되고(min-w-0 — 프레임이 준다), 액션
-                버튼은 항상 온전히 남아야 하므로 shrink-0으로 보호한다 (issue #217). */}
-            <ModelTag />
             <ContextWindowTag onClick={handleCompact} disabled={isStreaming} />
-            <div className="relative shrink-0 flex items-center gap-0.5">
-            <ActionButtons
-              mode={mode}
-              isActive={isActive}
-              disabled={disabled}
-              hasValue={hasValue}
-              onSubmit={() => submitComposer()}
-              onStop={onStop}
-            />
-            <FollowUpMenu />
-            </div>
         </>}
       />
       {/* 첫 마이크 클릭에서 한 번만 뜨는 질문. 렌더 트리 최상단에 두는 이유는

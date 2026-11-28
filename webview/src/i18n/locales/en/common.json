@@ -406,5 +406,35 @@
       "emacsPageDown": "Move down one screen",
       "emacsCenter": "Scroll to put the caret in the middle"
     }
+  },
+  "permissionMode": {
+    "plan": {
+      "label": "Plan mode",
+      "description": "Claude will explore the code and present a plan before editing"
+    },
+    "auto": {
+      "label": "Auto mode",
+      "description": "Claude will automatically choose the best permission mode for each task"
+    },
+    "bypass": {
+      "label": "Bypass permissions",
+      "description": "Claude will not ask for approval before running potentially dangerous commands"
+    },
+    "ask_before_edit": {
+      "label": "Ask before edits",
+      "description": "Claude will ask for approval before making each edit"
+    },
+    "auto_edit": {
+      "label": "Edit automatically",
+      "description": "Claude will edit your selected text or the whole file"
+    }
+  },
+  "effortLevel": {
+    "auto": "Auto",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "xhigh": "Extra high",
+    "max": "Max"
   }
 }

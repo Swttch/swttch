@@ -406,5 +406,35 @@
       "emacsPageDown": "向下移動一個畫面",
       "emacsCenter": "捲動畫面，讓游標位於中間"
     }
+  },
+  "permissionMode": {
+    "plan": {
+      "label": "計畫",
+      "description": "在進行變更前先建立計畫"
+    },
+    "auto": {
+      "label": "自動",
+      "description": "由 Claude 處理權限決策"
+    },
+    "bypass": {
+      "label": "略過權限",
+      "description": "接受所有權限"
+    },
+    "ask_before_edit": {
+      "label": "手動",
+      "description": "進行變更前一律詢問"
+    },
+    "auto_edit": {
+      "label": "接受編輯",
+      "description": "自動接受所有檔案編輯"
+    }
+  },
+  "effortLevel": {
+    "auto": "自動",
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "xhigh": "超高",
+    "max": "最高"
   }
 }

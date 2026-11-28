@@ -8,11 +8,14 @@ import { MessageType } from '@/shared';
 import { useTranslation } from '@/i18n';
 import claudeLogo from '@/assets/claude-logo.svg';
 import { useOpenSessionInDesktop } from '@/hooks/useOpenSessionInDesktop';
+import { FollowUpSubmenu } from './FollowUpSubmenu';
 
 interface Props {
   addFileAttachment: (absolutePath: string, fileName: string, size?: number) => void;
   addFolderAttachment: (absolutePath: string, folderName: string) => void;
   onSlashCommand: () => void;
+  /** Offers the follow-up behavior (queue or steer) here, as the next-gen composer does. */
+  followUp?: boolean;
 }
 
 const ICON_PROPS = {
@@ -93,7 +96,7 @@ function MenuItem({ icon, label, onClick, disabled }: ItemProps) {
  * or drop still become inline image attachments.
  */
 export function AttachMenu(props: Props) {
-  const { addFileAttachment, addFolderAttachment, onSlashCommand } = props;
+  const { addFileAttachment, addFolderAttachment, onSlashCommand, followUp = false } = props;
 
   const { t } = useTranslation('chat');
   const bridge = useBridgeContext();
@@ -164,6 +167,7 @@ export function AttachMenu(props: Props) {
             label={t('chatInput.attachMenu.slashCommands')}
             onClick={() => { hide(); onSlashCommand(); }}
           />
+          {followUp && <FollowUpSubmenu onChosen={hide} />}
           {/*
             This row, the Claude icon and the confirmation behind it are to move out of this menu when the composer is
             refactored: the Claude icon then sits to the left of the model chip and opens the session in the Claude
