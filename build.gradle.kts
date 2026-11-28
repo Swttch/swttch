@@ -195,76 +195,11 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
-            <h3>0.38.5 - Various bug fixes, including the message history in the chat input</h3>
+            <h3>0.39.0 - New chat input UI and a fix for long chats freezing</h3>
             <ul>
-                <li>Add an option to the new permission card to allow all edits for the session (#774, reported by @itachi-8733)</li>
-                <li>Improve the sent message history (#769)</li>
-                <li>Fix the draft being typed getting lost (#769, reported by @VijitCoder)</li>
-                <li>Fix messages sent while Claude was working, and picture-only messages, missing from the message history and the send index (#769)</li>
-                <li>Fix requests the CLI writes to Claude showing up as boxes in the chat (#769)</li>
-                <li>Fix cases where file links do not open (#773, reported by @tianguanlong)</li>
-                <li>Fix Windows asking which app to use when opening a link to a newly created file (#773)</li>
-                <li>Fix the send index not jumping, or jumping to the wrong place (#773, reported by @tianguanlong)</li>
-                <li>Fix the editor split divider not moving while a chat tab is open (#772, reported by @nadia-tarashkevich)</li>
-            </ul>
-            <h3>0.38.4 - Various bug fixes, big and small</h3>
-            <ul>
-                <li>Fix every message failing to send on Windows when the session manager MCP is installed (#756 by @LiMuhua)</li>
-                <li>Fix scrolling jumping or stalling in long conversations (#758, reported by @TobbeLino)</li>
-                <li>Fix the iPhone keyboard covering the chat input (#742 by @TobbeLino)</li>
-                <li>Fix dialogs and images running off screen when the UI zoom is not 100% (#744 by @TobbeLino)</li>
-                <li>Fix an error page when opened over plain HTTP on the same network (#743 by @TobbeLino)</li>
-                <li>Fix the remote tunnel not starting on Windows with more than one cloudflared installed (#745 by @TobbeLino)</li>
-                <li>Fix IDE commands such as Ctrl+Z and dropped files not arriving in split chat tabs (#767, reported by @ShiroeS45)</li>
-                <li>Fix line breaks being lost when pasting several lines (#757, reported by @ShiroeS45)</li>
-                <li>Fix pasting not working in text fields such as the session search box (#757, reported by @ShiroeS45)</li>
-                <li>Fix middle click pasting the clipboard instead of the selected text (#757, reported by @apastushenka)</li>
-                <li>Fix dropped files being attached with a path that does not exist in IntelliJ IDEA 2024.2 on macOS (#767)</li>
-                <li>Fix Control keys running twice per press in IntelliJ IDEA 2024.2 on macOS (#767)</li>
-                <li>Fix text overflowing the token usage tooltip (#765, reported by @deniskrizanovic)</li>
-                <li>Fix Docker MCP containers being left behind after the plugin backend exits (#762)</li>
-                <li>Fix one chat ending and removing another chat's Docker MCP containers (#764)</li>
-            </ul>
-            <h3>0.38.3 - Pick your chat fonts and scroll speed, and messages no longer get stuck between IDE windows</h3>
-            <ul>
-                <li>Add a setting to choose the chat and code font families (#733, reported by @Oubi256)</li>
-                <li>Add a scroll speed setting for the chat panel (#734, reported by @mkczuk)</li>
-                <li>Fix a message typed in another IDE window being refused for a session started by start_session, and add a take-over bar (#711, reported by @Wo-ogie)</li>
-                <li>Fix the Line Spacing slider only changing the chat in the Classic transcript view (#733, reported by @Oubi256)</li>
-                <li>Fix an opened session not showing the model and effort it ran at (#731, reported by @tianguanlong)</li>
-                <li>Fix the /compact and summary cards swapping places and the divider disappearing after reopening a session (#732, reported by @ShiningPluto)</li>
-                <li>Fix pasting outside the chat giving stale text after copying inside it (#728, reported by @ShiroeS45)</li>
-                <li>Fix transcript colors not following the IDE theme sync (#726, reported by @michael-meron)</li>
-                <li>Fix webview debug lines flooding idea.log (#725, reported by @EndiButler)</li>
-            </ul>
-            <h3>0.38.2 - Now, a sub-agent can open in its own window or tab</h3>
-            <ul>
-                <li>Add opening a sub-agent run in the side panel, the center window, a page or a new tab (#718, reported by @deniskrizanovic)</li>
-                <li>Add "Allow all this session" back to the new permission card (#712, reported by @itachi-8733)</li>
-                <li>Fix forking putting the stored markup in the composer instead of what was typed (#721 by @ShiningPluto, #724)</li>
-                <li>Fix the original conversation staying on screen after opening a fork (#724)</li>
-                <li>Fix messages sent with an IDE file or selection missing from the Up-arrow history and the send rail (#724)</li>
-            </ul>
-            <h3>0.38.1 - Various bug fixes and usability improvements</h3>
-            <ul>
-                <li>Add opening the current session in the Claude Desktop app (#710)</li>
-                <li>Stop truncating the title in the question card (#707, reported by @djmarland)</li>
-                <li>Fix a pinned send in a long chat unfolding earlier or later than its real position (#706 by @ShiningPluto)</li>
-                <li>Make the archived session bar cover the chat input and add a new-session button (#710)</li>
-                <li>Add a shortcut and a slash command to archive a session (#710)</li>
-                <li>Add smooth motion to streaming rendering (#710)</li>
-                <li>Improve the started-session card to follow its linked session live (#710)</li>
-            </ul>
-            <h3>0.38.0 - Long chats stay responsive, and streaming no longer jumps</h3>
-            <ul>
-                <li>Fix the chat panel freezing for seconds in long-lived sessions (#680, reported by @Zach0126)</li>
-                <li>Fix the view snapping back up while a reply streams (#702 by @ShiningPluto, #701)</li>
-                <li>Fix the chat jumping at every finished block while a reply with Edit cards streams (#700 by @ShiningPluto, #699)</li>
-                <li>Add cancelling a message that is waiting in the queue</li>
-                <li>Improve following session changes across all tabs at once (#696)</li>
-                <li>Fix a message sent mid-turn being drawn in a different place than after a reload (#693, #694)</li>
-                <li>Fix the working line missing right after sending a picture</li>
-                <li>Fix the message box not regaining focus after saving a reply comment</li>
+                <li>Add a new chat input UI to the next-gen view modes (#778)</li>
+                <li>Add the effort level next to the model name in the new chat input (#778, reported by @zergw)</li>
+                <li>Fix the chat freezing when selecting text in long conversations (#775, reported by @Zach0126)</li>
             </ul>
                 """.trimIndent()
     }
