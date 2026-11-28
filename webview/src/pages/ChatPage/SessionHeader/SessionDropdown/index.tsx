@@ -7,7 +7,6 @@ import { useSessionList } from '@/components/SessionList/useSessionList';
 import { useSessionListKeyboard } from '@/components/SessionList/useSessionListKeyboard';
 import { useChatInputFocus } from '@/contexts/ChatInputFocusContext';
 import { OPEN_SESSION_DROPDOWN_EVENT } from '@/commandPalette/sections/context/items';
-import { isMobile } from '@/config/environment';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -97,7 +96,7 @@ export function SessionDropdown() {
   }, [isOpen, setSearchQuery]);
 
   return (
-    <div className={`${isMobile() ? '' : 'relative'} min-w-0`} ref={dropdownRef}>
+    <div className="relative max-xs:static min-w-0" ref={dropdownRef}>
       <DropdownToggle
         sessionTitle={sessionTitle}
         titleArrivedAt={titleArrivedAt}

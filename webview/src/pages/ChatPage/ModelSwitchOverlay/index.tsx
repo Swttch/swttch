@@ -274,13 +274,15 @@ export function ModelSwitchOverlay({ onClose, autoSelectQuery }: ModelSwitchOver
       // Focusable by script only: the panel takes focus on open so the arrow keys land here.
       tabIndex={-1}
       onKeyDown={handleKeyDown}
+      // The `model-panel*` names are hooks for the next-gen composer's own styling (see nextGenChatInput.css).
+      className="model-panel"
       style={{
         outline: 'none',
         position: 'absolute',
         bottom: '100%',
-        left: '0',
-        marginBottom: '12px',
-        width: 'calc(100%)',
+        left: 'var(--panel-start, 0)',
+        marginBottom: 'var(--panel-gap, 12px)',
+        width: 'var(--panel-width, 100%)',
         // See MAX_PANEL_HEIGHT: capped to the room above the composer so a long
         // catalog scrolls inside the panel instead of running off the top of
         // the window (issue #314). Before the first measurement, fall back to
@@ -300,7 +302,7 @@ export function ModelSwitchOverlay({ onClose, autoSelectQuery }: ModelSwitchOver
     >
       {/* Header: the title, and the keys that work in this panel, in the order a user needs
           them. The arrows for effort are listed only when the model has effort levels. */}
-      <div className="flex-shrink-0 pt-1 pb-1.5 px-3 text-[0.9230rem] text-text-tertiary flex items-center justify-between gap-3">
+      <div className="model-panel-header flex-shrink-0 pt-1 pb-1.5 px-3 text-[0.9230rem] text-text-tertiary flex items-center justify-between gap-3">
         <span className="flex-shrink-0">{t('modelSwitch.selectModel')}</span>
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[0.7692rem]">
           <ShortcutHint keys={isMac ? '⌘⇧M' : 'Ctrl+Shift+M'} label={t('modelSwitch.hintOpen')} />
@@ -310,7 +312,7 @@ export function ModelSwitchOverlay({ onClose, autoSelectQuery }: ModelSwitchOver
       </div>
 
       {/* Model list */}
-      <div className="min-h-0 flex-1 overflow-y-auto pb-1.5 px-1">
+      <div className="model-panel-list min-h-0 flex-1 overflow-y-auto pb-1.5 px-1">
         {models.length === 0 ? (
           <div className="px-2 py-1 text-[0.9230rem] text-text-tertiary">{t('modelSwitch.loadingModels')}</div>
         ) : models.map((m, i) => {
@@ -336,6 +338,8 @@ export function ModelSwitchOverlay({ onClose, autoSelectQuery }: ModelSwitchOver
               // Rows never take focus, by Tab or by click: it stays on the panel so Enter
               // and the arrow keys always reach one handler.
               tabIndex={-1}
+              data-selected={selected || undefined}
+              data-focused={focused || undefined}
               onMouseDown={(e) => e.preventDefault()}
               onMouseMove={() => { if (!focused) setFocusedIndex(i); }}
               onClick={() => { setFocusedIndex(i); void handleSelect(m.value); }}
@@ -343,7 +347,7 @@ export function ModelSwitchOverlay({ onClose, autoSelectQuery }: ModelSwitchOver
               // highlight as the command palette's active row: --surface-selected is clearly
               // visible where --surface-hover differs from the panel by only 5 of 255. The running
               // model keeps its own fill and its check while the focus is elsewhere.
-              className={`w-full relative flex items-center justify-between px-2 py-1 rounded-md text-start transition-colors ${
+              className={`model-panel-row w-full relative flex items-center justify-between px-2 py-1 rounded-md text-start transition-colors ${
                 focused
                   ? 'bg-[var(--surface-selected)]'
                   : selected ? 'bg-surface-pressed' : 'hover:bg-[var(--surface-selected)]'
@@ -351,11 +355,11 @@ export function ModelSwitchOverlay({ onClose, autoSelectQuery }: ModelSwitchOver
             >
               <span className="flex flex-col min-w-0">
                 <span className="flex items-center gap-1.5 min-w-0">
-                  <span className={`leading-tight text-[1rem] truncate ${focused ? 'text-[var(--text-on-selected)]' : 'text-text-primary'}`}>
+                  <span className={`model-panel-title leading-tight text-[1rem] truncate ${focused ? 'text-[var(--text-on-selected)]' : 'text-text-primary'}`}>
                     {title}
                   </span>
                 </span>
-                <span className={`leading-normal text-[0.8461rem] truncate ${focused ? 'text-[var(--text-on-selected)] opacity-80' : 'text-text-secondary/80'}`}>
+                <span className={`model-panel-desc leading-normal text-[0.8461rem] truncate ${focused ? 'text-[var(--text-on-selected)] opacity-80' : 'text-text-secondary/80'}`}>
                   {blurb}
                 </span>
               </span>
@@ -372,7 +376,7 @@ export function ModelSwitchOverlay({ onClose, autoSelectQuery }: ModelSwitchOver
       {effort.supportsEffort && (
         // border-subtle is 2 of 255 away from the panel's own colour and draws nothing; the
         // divider has to be visible to mark the effort off from the models above it.
-        <div className="flex-shrink-0 mx-1 mb-1 border-t border-border-default pt-1">
+        <div className="model-panel-effort flex-shrink-0 mx-1 mb-1 border-t border-border-default pt-1">
           <div className="flex items-center gap-2.5 rounded-md px-2 py-1.5">
             <span className="flex-shrink-0 text-text-secondary">
               <EffortIcon className="h-5 w-5" />

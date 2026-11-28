@@ -96,6 +96,7 @@
       "pending": "Contexto {{used}} · O tamanho total aparece após a próxima resposta",
       "remaining": "{{percent}}% de contexto restante até a compactação automática.",
       "clickToCompact": "Clique para compactar agora.",
+      "compactNow": "Compactar agora",
       "displayLabel": "O selo mostra",
       "displayPercent": "Porcentagem",
       "displayTokens": "Tokens",
@@ -133,7 +134,8 @@
     },
     "modeSelectPanel": {
       "modes": "Modos",
-      "toSwitch": "para trocar"
+      "toSwitch": "para trocar",
+      "default": "Padrão"
     },
     "modelTag": {
       "switchModel": "Trocar modelo ({{hint}})",
@@ -143,7 +145,11 @@
       "queueMessage": "Enfileirar outra mensagem...",
       "hint": "@ para arquivos, / para comandos, !! para inserir prompts, @@ para perguntar a outra sessão, {{send}} para enviar",
       "steerMessage": "Ajustar a execução atual...",
-      "followUp": "{{send}} para enviar, {{queue}} para adicionar à fila"
+      "followUp": "{{send}} para enviar, {{queue}} para adicionar à fila",
+      "followUpWhenQueue": "{{send}} para adicionar à fila, {{queue}} para orientar a execução atual",
+      "hintShort": "@ para arquivos, / para comandos, !! para inserir prompts, @@ para perguntar a outra sessão",
+      "queueKeyOnly": "{{key}} para adicionar à fila",
+      "steerKeyOnly": "{{key}} para orientar a execução atual"
     },
     "history": {
       "guard": "Pressione ↑ novamente para ver o histórico",

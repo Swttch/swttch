@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import { DictationState } from './hooks/useDictation';
 import { AudioLevelBars } from './AudioLevelBars';
@@ -21,6 +21,8 @@ interface Props {
   disabled?: boolean;
   onStart: () => void;
   onStop: () => void;
+  /** Drawn in place of the microphone this button draws itself. */
+  icon?: ReactNode;
 }
 
 /**
@@ -35,7 +37,7 @@ interface Props {
  * pill, so the microphone's state and what it is hearing read as one control.
  */
 export function MicButton(props: Props) {
-  const { state, level, micDenied, unavailable, disabled, shortcut, onStart, onStop } = props;
+  const { state, level, micDenied, unavailable, disabled, shortcut, onStart, onStop, icon } = props;
   const { t } = useTranslation('chat');
 
   // The same tap/hold rule the keyboard shortcut uses, so the two controls
@@ -107,19 +109,21 @@ export function MicButton(props: Props) {
             isRecording ? 'bg-accent-primary text-text-inverse' : ''
           }`}
         >
-          <svg
-            className="w-4 h-4 shrink-0"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-            <line x1="12" y1="19" x2="12" y2="22" />
-          </svg>
+          {icon ?? (
+            <svg
+              className="w-4 h-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+          )}
         </span>
       </button>
 

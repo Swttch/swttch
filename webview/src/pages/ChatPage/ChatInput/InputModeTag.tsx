@@ -13,8 +13,8 @@ export function InputModeTag({ mode, onClick }: InputModeTagProps) {
   return (
       <Tag title={config.description} onClick={onClick}>
         <ModeIcon mode={mode} className="w-5 h-5" />
-        <span className="max-xs:hidden">{config.label}</span>
-        <span className="xs:hidden">{config.label.split(' ')[0]} {config.label.split(' ')[1] ? '...' : ''}</span>
+        <span className="composer-tag-full max-xs:hidden">{config.label}</span>
+        <span className="composer-tag-short xs:hidden">{config.label.split(' ')[0]} {config.label.split(' ')[1] ? '...' : ''}</span>
       </Tag>
   );
 }

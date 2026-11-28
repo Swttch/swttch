@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { Tag } from '@/pages/ChatPage/ChatInput/Tag';
 import { useChatStreamContext } from '@/contexts/ChatStreamContext';
 import { useCliConfig } from '@/contexts/CliConfigContext';
@@ -61,8 +61,10 @@ export function chipLabel(info: ModelInfo): string {
  * The label is the real model name resolved from the CLI model info
  * (see `chipLabel`). If the current model can't be resolved
  * (models not loaded yet), the tag renders nothing.
+ *
+ * `suffix` is drawn after the name, inside the same button.
  */
-export function ModelTag() {
+export function ModelTag({ suffix }: { suffix?: ReactNode } = {}) {
   const { t } = useTranslation('chat');
   const { appendMessage } = useChatStreamContext();
   const { controlResponse } = useCliConfig();
@@ -139,8 +141,9 @@ export function ModelTag() {
       {/* Custom catalogs carry long model names, so cap the width and ellipsize
           rather than letting the bottom row grow or wrap (issue #217). The full
           name stays available in the tag's tooltip. */}
-      <span className="hidden xs:inline truncate max-w-[12rem]">{chip}</span>
-      <span className="inline xs:hidden truncate max-w-[6rem]">{chip.split(' ')[0]}</span>
+      <span className="composer-tag-full hidden xs:inline truncate max-w-[12rem]">{chip}</span>
+      <span className="composer-tag-short inline xs:hidden truncate max-w-[6rem]">{chip.split(' ')[0]}</span>
+      {suffix}
     </Tag>
   );
 }

@@ -96,6 +96,7 @@
       "pending": "Contexte {{used}} · La taille totale s'affiche après la prochaine réponse",
       "remaining": "{{percent}} % du contexte restant avant la compaction automatique.",
       "clickToCompact": "Cliquez pour compacter maintenant.",
+      "compactNow": "Compacter maintenant",
       "displayLabel": "Le badge affiche",
       "displayPercent": "Pourcentage",
       "displayTokens": "Jetons",
@@ -133,7 +134,8 @@
     },
     "modeSelectPanel": {
       "modes": "Modes",
-      "toSwitch": "pour changer"
+      "toSwitch": "pour changer",
+      "default": "Par défaut"
     },
     "modelTag": {
       "switchModel": "Changer de modèle ({{hint}})",
@@ -143,7 +145,11 @@
       "queueMessage": "Mettre un autre message en file d'attente...",
       "hint": "@ pour les fichiers, / pour les commandes, !! pour insérer des prompts, @@ pour interroger une autre session, {{send}} pour envoyer",
       "steerMessage": "Ajuster l’exécution en cours...",
-      "followUp": "{{send}} pour envoyer, {{queue}} pour mettre en file d’attente"
+      "followUp": "{{send}} pour envoyer, {{queue}} pour mettre en file d’attente",
+      "followUpWhenQueue": "{{send}} pour mettre en file d’attente, {{queue}} pour orienter l’exécution en cours",
+      "hintShort": "@ pour les fichiers, / pour les commandes, !! pour insérer des prompts, @@ pour interroger une autre session",
+      "queueKeyOnly": "{{key}} pour mettre en file d’attente",
+      "steerKeyOnly": "{{key}} pour orienter l’exécution en cours"
     },
     "history": {
       "guard": "Appuyez encore sur ↑ pour parcourir l’historique",

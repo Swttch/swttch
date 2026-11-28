@@ -1,0 +1,71 @@
+/*
+ * The status bar: below `xs` the dock, the ⋮ menu and the account stand in a small row of their own over the session's
+ * title.
+ *
+ * Only the buttons of the row are made small, which are its children or stand one wrapper in. What their menus hold is
+ * deeper and keeps its size. The pictures are small; what takes the press is the whole height of the row and the room
+ * beside them.
+ */
+@media not all and (min-width: theme('screens.xs')) {
+  .status-bar > button,
+  .status-bar > div > button {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 0.125rem;
+  }
+
+  .status-bar > div {
+    display: flex;
+    align-items: center;
+    height: 100%;
+  }
+
+  .status-bar > button svg,
+  .status-bar > div > button svg {
+    --icon-size: 1rem;
+    width: var(--icon-size);
+    height: var(--icon-size);
+  }
+
+  .status-bar > button span.flex svg {
+    --icon-size: 1.25rem;
+    width: var(--icon-size);
+    height: var(--icon-size);
+  }
+
+  .status-bar > button span,
+  .status-bar > div > button span {
+    font-size: 0.625rem;
+    line-height: 1;
+  }
+
+  /* A menu opened from the row stays inside the window: it is placed against the whole bar and opens under it, at
+     the bar's end. Against its own button it would reach out past the window's start. */
+  .status-bar > div:has(> .header-menu) {
+    position: static;
+  }
+
+  .status-bar .header-menu {
+    inset-inline-end: 0.5rem;
+    max-width: calc(100vw - 1rem);
+  }
+
+  /* The ⋮ menu spans the window, as the session menu does, and scrolls where it is taller than what is under the
+     bar. */
+  .status-bar .header-menu.overflow-menu {
+    inset-inline-start: 0.5rem;
+    width: auto;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The account's picture. */
+  .status-bar > div > button > span {
+    display: flex;
+    width: 0.875rem;
+    height: 0.875rem;
+    font-size: 0.4375rem;
+  }
+}

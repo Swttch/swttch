@@ -406,5 +406,35 @@
       "emacsPageDown": "Descer uma tela",
       "emacsCenter": "Rolar para deixar o cursor de texto no meio da tela"
     }
+  },
+  "permissionMode": {
+    "plan": {
+      "label": "Planejamento",
+      "description": "Criar um plano antes de fazer alterações"
+    },
+    "auto": {
+      "label": "Auto",
+      "description": "O Claude gerencia decisões de permissão"
+    },
+    "bypass": {
+      "label": "Ignorar permissões",
+      "description": "Aceita todas as permissões"
+    },
+    "ask_before_edit": {
+      "label": "Manual",
+      "description": "Sempre perguntar antes de fazer alterações"
+    },
+    "auto_edit": {
+      "label": "Aceitar edições",
+      "description": "Aceitar todas as edições automaticamente"
+    }
+  },
+  "effortLevel": {
+    "auto": "Auto",
+    "low": "Baixo",
+    "medium": "Médio",
+    "high": "Alto",
+    "xhigh": "Extra",
+    "max": "Máximo"
   }
 }

@@ -410,5 +410,35 @@
       "emacsPageDown": "النزول شاشة واحدة",
       "emacsCenter": "التمرير لوضع المؤشر في المنتصف"
     }
+  },
+  "permissionMode": {
+    "plan": {
+      "label": "الخطة",
+      "description": "إنشاء خطة قبل إجراء التغييرات"
+    },
+    "auto": {
+      "label": "تلقائي",
+      "description": "يتولى Claude قرارات الأذونات"
+    },
+    "bypass": {
+      "label": "تجاوز الأذونات",
+      "description": "يقبل جميع الأذونات"
+    },
+    "ask_before_edit": {
+      "label": "يدوي",
+      "description": "اسأل دائمًا قبل إجراء التغييرات"
+    },
+    "auto_edit": {
+      "label": "قبول التعديلات",
+      "description": "قبول جميع تعديلات الملفات تلقائيًا"
+    }
+  },
+  "effortLevel": {
+    "auto": "تلقائي",
+    "low": "منخفض",
+    "medium": "متوسط",
+    "high": "مرتفع",
+    "xhigh": "مرتفع جدًا",
+    "max": "الأقصى"
   }
 }

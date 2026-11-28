@@ -5,7 +5,6 @@ import { Route, routeToPath } from '@/router/routes';
 import { ClassifiedWorkingDirs, WorkingDirEntry } from './classifyWorkingDirs';
 import { WorkingDirItem } from './WorkingDirItem';
 import { useTranslation } from '@/i18n';
-import { isMobile } from '@/config/environment';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import {
   isSameWorkingDir,
@@ -292,15 +291,14 @@ export function WorkingDirMenu(props: Props) {
 
   return (
     <div
-      // Mobile pins the panel to the viewport edges, matching the session
-      // dropdown. On desktop `w-[22rem]` is the FLOOR, not the width: deep
+      // Below `xs` the panel is pinned to the viewport edges, matching the session
+      // dropdown. Wider, `w-[22rem]` is the FLOOR, not the width: deep
       // trees push the panel wider (`w-max`) until it reaches the viewport,
       // so a long nested path stays readable instead of being truncated.
       className={[
         'absolute top-full mt-1 bg-surface-raised border border-border-default rounded-md shadow-xl overflow-hidden z-50',
-        isMobile()
-          ? 'start-2 end-2'
-          : 'start-0 w-max min-w-[22rem] max-w-[calc(100vw-1rem)]',
+        'start-0 w-max min-w-[22rem] max-w-[calc(100vw-1rem)]',
+        'max-xs:start-2 max-xs:end-2 max-xs:w-auto max-xs:min-w-0',
       ].join(' ')}
       role="menu"
     >

@@ -96,6 +96,7 @@
       "pending": "上下文 {{used}} · 總大小將在下一次回覆後顯示",
       "remaining": "距離自動壓縮還剩 {{percent}}% 的上下文。",
       "clickToCompact": "點選以立即壓縮。",
+      "compactNow": "立即壓縮",
       "displayLabel": "徽章顯示",
       "displayPercent": "比例",
       "displayTokens": "Token",
@@ -133,7 +134,8 @@
     },
     "modeSelectPanel": {
       "modes": "模式",
-      "toSwitch": "切換"
+      "toSwitch": "切換",
+      "default": "預設"
     },
     "modelTag": {
       "switchModel": "切換模型（{{hint}}）",
@@ -143,7 +145,11 @@
       "queueMessage": "排入下一則訊息...",
       "hint": "@ 引用檔案，/ 命令，!! 插入提示詞，@@ 詢問其他工作階段，{{send}} 傳送",
       "steerMessage": "調整目前的工作...",
-      "followUp": "{{send}} 傳送，{{queue}} 加入佇列稍後傳送"
+      "followUp": "{{send}} 傳送，{{queue}} 加入佇列稍後傳送",
+      "followUpWhenQueue": "{{send}} 加入佇列稍後傳送，{{queue}} 引導目前執行",
+      "hintShort": "@ 引用檔案，/ 命令，!! 插入提示詞，@@ 詢問其他工作階段",
+      "queueKeyOnly": "{{key}} 加入佇列稍後傳送",
+      "steerKeyOnly": "{{key}} 引導目前執行"
     },
     "history": {
       "guard": "再按一次向上鍵瀏覽歷史記錄",

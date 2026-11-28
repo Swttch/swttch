@@ -3,7 +3,6 @@ import { GroupedSessions } from '@/components/SessionList/utils';
 import { SessionNesting } from '@/components/SessionList/families';
 import { SearchInput } from '@/components/SessionList/SearchInput';
 import { SessionList } from '@/components/SessionList';
-import { isMobile } from '@/config/environment';
 import { useTranslation } from '@/i18n';
 import type { SessionServiceError } from '@/api/modules/SessionsApi';
 import { MessageType } from '@/shared';
@@ -56,7 +55,7 @@ export function DropdownMenu(props: Props) {
   } = props;
 
   return (
-    <div className={`absolute top-full mt-1 bg-surface-raised border border-border-default rounded-md shadow-xl overflow-hidden z-50 ${isMobile() ? 'start-2 end-2' : 'start-0 w-[23rem]'}`}>
+    <div className="absolute top-full mt-1 bg-surface-raised border border-border-default rounded-md shadow-xl overflow-hidden z-50 start-0 w-[23rem] max-xs:start-2 max-xs:end-2 max-xs:w-auto">
       <SearchInput value={searchQuery} onChange={onSearchChange} onKeyDown={onSearchKeyDown} />
 
       {filteredSessionsCount > 0 ? (

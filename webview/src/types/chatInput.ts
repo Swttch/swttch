@@ -2,6 +2,8 @@
 // Chat Input Mode Types
 // ============================================
 
+import { i18n } from '@/i18n';
+
 export const InputModeValues = {
   PLAN: 'plan',
   BYPASS: 'bypass',
@@ -37,67 +39,68 @@ export interface InputModeConfig {
   sendButtonBg: string;       // 전송 버튼 배경색
 }
 
+/**
+ * A mode's name and description are read from the locale each time they are asked for, so they follow the language of
+ * the screen. The languages the Claude desktop app has use its own words; English keeps the plugin's.
+ */
+function withWords(config: Omit<InputModeConfig, 'label' | 'description'>): InputModeConfig {
+  return Object.defineProperties(config, {
+    label: { enumerable: true, get: () => i18n.t(`common:permissionMode.${config.id}.label`) },
+    description: { enumerable: true, get: () => i18n.t(`common:permissionMode.${config.id}.description`) },
+  }) as InputModeConfig;
+}
+
 export const INPUT_MODES: Record<InputMode, InputModeConfig> = {
-  plan: {
+  plan: withWords({
     id: 'plan',
     icon: 'tasklist',
-    label: 'Plan mode',
-    description: 'Claude will explore the code and present a plan before editing',
     borderColor: 'border-blue-500/50',
     borderColorFocused: 'border-blue-500',
     outline: 'outline-blue-500/15',
     textColor: 'text-blue-500',
     hoverBg: 'hover:bg-surface-hover',
     sendButtonBg: 'bg-blue-500',
-  },
-  auto: {
+  }),
+  auto: withWords({
     id: 'auto',
     icon: 'sparkle',
-    label: 'Auto mode',
-    description: 'Claude will automatically choose the best permission mode for each task',
     borderColor: 'border-red-500/50',
     borderColorFocused: 'border-red-500',
     outline: 'outline-red-500/15',
     textColor: 'text-red-500',
     hoverBg: 'hover:bg-state-error-bg',
     sendButtonBg: 'bg-red-500',
-  },
-  bypass: {
+  }),
+  bypass: withWords({
     id: 'bypass',
     icon: 'zap',
-    label: 'Bypass permissions',
-    description: 'Claude will not ask for approval before running potentially dangerous commands',
     borderColor: 'border-red-500/50',
     borderColorFocused: 'border-red-500',
     outline: 'outline-red-500/15',
     textColor: 'text-red-500',
     hoverBg: 'hover:bg-state-error-bg',
     sendButtonBg: 'bg-red-500',
-  },
-  ask_before_edit: {
+  }),
+  ask_before_edit: withWords({
     id: 'ask_before_edit',
     icon: 'comment-discussion',
-    label: 'Ask before edits',
-    description: 'Claude will ask for approval before making each edit',
     borderColor: 'border-orange-500/50',
     borderColorFocused: 'border-orange-500',
     outline: 'outline-orange-500/15',
     textColor: 'text-orange-500',
     hoverBg: 'hover:bg-state-pending-bg',
     sendButtonBg: 'bg-orange-500',
-  },
-  auto_edit: {
+  }),
+  auto_edit: withWords({
     id: 'auto_edit',
     icon: 'robot',
-    label: 'Edit automatically',
-    description: 'Claude will edit your selected text or the whole file',
     borderColor: 'border-gray-400/50',
     borderColorFocused: 'border-gray-400',
     outline: 'outline-gray-400/15',
     textColor: 'text-gray-400',
     hoverBg: 'hover:bg-state-success-bg',
     sendButtonBg: 'bg-gray-400',
-  },
+  }),
 };
 
 // 모드 순환 순서. auto는 가용할 때만 노출되며, 공식 CLI 순환을 따라 맨 끝에 둔다.

@@ -58,7 +58,7 @@ export function OverflowMenu() {
       </button>
 
       {open && (
-        <div className="absolute end-0 top-full mt-1 w-[17rem] bg-surface-raised border border-border-default rounded-md shadow-xl z-50">
+        <div className="header-menu overflow-menu absolute end-0 top-full mt-1 w-[17rem] bg-surface-raised border border-border-default rounded-md shadow-xl z-50">
           <DockEditor onRun={() => setOpen(false)} />
           <TranscriptViewMenuSection onPick={() => setOpen(false)} />
         </div>

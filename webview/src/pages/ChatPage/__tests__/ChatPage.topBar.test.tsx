@@ -112,6 +112,7 @@ vi.mock('../ChatInput', () => ({
     return <div data-testid="composer" ref={textareaRef} contentEditable suppressContentEditableWarning tabIndex={0} />;
   },
 }));
+vi.mock('../NextGenChatInput', () => ({ NextGenChatInput: () => null }));
 vi.mock('../AccountSwitchErrorBanner', () => ({ AccountSwitchErrorBanner: stub('acct') }));
 vi.mock('../SettingsFileProblemBanner', () => ({ SettingsFileProblemBanner: stub('settings-file') }));
 vi.mock('../SendIndex', () => ({ SendIndex: stub('sendIndex'), SEND_INDEX_RAIL_WIDTH: 16 }));

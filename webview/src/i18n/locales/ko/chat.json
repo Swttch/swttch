@@ -96,6 +96,7 @@
       "pending": "컨텍스트 {{used}} · 전체 크기는 다음 응답 뒤에 표시돼요",
       "remaining": "자동 압축까지 컨텍스트 {{percent}}% 남음.",
       "clickToCompact": "클릭하면 지금 압축합니다.",
+      "compactNow": "지금 압축하기",
       "displayLabel": "배지 표시",
       "displayPercent": "비율",
       "displayTokens": "토큰",
@@ -133,7 +134,8 @@
     },
     "modeSelectPanel": {
       "modes": "모드",
-      "toSwitch": "전환"
+      "toSwitch": "전환",
+      "default": "기본값"
     },
     "modelTag": {
       "switchModel": "모델 전환 ({{hint}})",
@@ -143,7 +145,11 @@
       "queueMessage": "다음 메시지 대기열에 추가...",
       "hint": "@ 파일 참조, / 명령, !! 프롬프트 삽입, @@ 다른 세션에 질의, {{send}}로 전송",
       "steerMessage": "현재 작업을 조정합니다...",
-      "followUp": "{{send}} 키로 보내기, {{queue}} 키로 대기열에 추가하여 나중에 보내기"
+      "followUp": "{{send}} 키로 보내기, {{queue}} 키로 대기열에 추가하여 나중에 보내기",
+      "followUpWhenQueue": "{{send}} 키로 대기열에 추가하여 나중에 보내기, {{queue}} 키로 현재 작업 조정",
+      "hintShort": "@ 파일 참조, / 명령, !! 프롬프트 삽입, @@ 다른 세션에 질의",
+      "queueKeyOnly": "{{key}} 키로 대기열에 추가하여 나중에 보내기",
+      "steerKeyOnly": "{{key}} 키로 현재 작업 조정"
     },
     "history": {
       "guard": "한 번 더 위로 올려 히스토리 탐색",
@@ -452,10 +458,10 @@
   },
   "modelSwitch": {
     "selectModel": "모델 선택",
-    "effort": "Effort",
+    "effort": "노력",
     "hintOpen": "패널 열기",
     "hintMoveModel": "모델 이동",
-    "hintChangeEffort": "Effort 변경",
+    "hintChangeEffort": "노력 변경",
     "loadingModels": "모델 불러오는 중…",
     "setModelTo": "모델을 {{model}}(으)로 설정"
   },

@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useBelowXs } from '@/hooks/useBelowXs';
 import { readIsDesktopFromUrl, readTopBarDisplayFromUrl } from './topBarDisplayParam';
 
 /**
@@ -6,6 +7,14 @@ import { readIsDesktopFromUrl, readTopBarDisplayFromUrl } from './topBarDisplayP
  * its screen); the bar's own content fills this height, so a change here moves the content, banners and the pinned send together.
  */
 export const TOP_BAR_HEIGHT = 45;
+
+/**
+ * Below the `xs` breakpoint the bar is two rows: a small status bar (the dock, the ⋮ menu, the account) over the row of
+ * the session's title. These are their heights, and the bar's is their sum.
+ */
+export const STATUS_BAR_HEIGHT = 24;
+export const SESSION_BAR_HEIGHT = 36;
+export const NARROW_TOP_BAR_HEIGHT = STATUS_BAR_HEIGHT + SESSION_BAR_HEIGHT;
 
 export interface TopBarValue {
   /** Whether the top bar is drawn. */
@@ -46,7 +55,7 @@ interface TopBarProviderProps {
 
 /**
  * Holds whether the top bar is drawn and whether this is the Desktop app, read
- * once when the app starts.
+ * once when the app starts, and how tall the bar is in this width.
  *
  * Once, and from the address the page was opened with: a navigation inside the
  * app rewrites the query string, and a bar that came back the first time the
@@ -55,11 +64,16 @@ interface TopBarProviderProps {
  * address yet when this reads it.
  */
 export function TopBarProvider({ displayed, desktop, children }: TopBarProviderProps) {
-  const [value] = useState<TopBarValue>(() => {
-    const isDisplayed = displayed ?? readTopBarDisplayFromUrl(window.location.search);
-    const isDesktop = desktop ?? readIsDesktopFromUrl(window.location.search);
-    return { isTopBarDisplayed: isDisplayed, topBarHeight: isDisplayed ? TOP_BAR_HEIGHT : 0, isDesktop };
-  });
+  const [fromAddress] = useState(() => ({
+    isTopBarDisplayed: displayed ?? readTopBarDisplayFromUrl(window.location.search),
+    isDesktop: desktop ?? readIsDesktopFromUrl(window.location.search),
+  }));
+  // The width, unlike the address, is followed: a window is resized while the app runs.
+  const height = useBelowXs() ? NARROW_TOP_BAR_HEIGHT : TOP_BAR_HEIGHT;
+  const value = useMemo<TopBarValue>(
+    () => ({ ...fromAddress, topBarHeight: fromAddress.isTopBarDisplayed ? height : 0 }),
+    [fromAddress, height],
+  );
   return <TopBarContext.Provider value={value}>{children}</TopBarContext.Provider>;
 }
 

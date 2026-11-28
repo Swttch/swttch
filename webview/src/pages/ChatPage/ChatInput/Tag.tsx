@@ -25,7 +25,7 @@ export function Tag(props: Props) {
         <button
             type={type}
             className={`
-                inline-flex items-center gap-1 px-2 py-[2px] rounded
+                composer-tag inline-flex items-center gap-1 px-2 py-[2px] rounded
                 text-[0.8461rem] font-medium transition-colors
                 min-w-0 whitespace-nowrap
                 ${disabled

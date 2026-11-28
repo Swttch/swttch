@@ -406,5 +406,35 @@
       "emacsPageDown": "1画面下に移動",
       "emacsCenter": "カーソルが中央に来るようにスクロール"
     }
+  },
+  "permissionMode": {
+    "plan": {
+      "label": "プラン",
+      "description": "変更を加える前に計画を作成"
+    },
+    "auto": {
+      "label": "自動",
+      "description": "Claude が権限の決定を処理します"
+    },
+    "bypass": {
+      "label": "権限をバイパス",
+      "description": "すべての権限を承認"
+    },
+    "ask_before_edit": {
+      "label": "手動",
+      "description": "変更前に常に確認する"
+    },
+    "auto_edit": {
+      "label": "編集を受け入れる",
+      "description": "すべてのファイル編集を自動的に承認"
+    }
+  },
+  "effortLevel": {
+    "auto": "自動",
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "xhigh": "特大",
+    "max": "Max"
   }
 }

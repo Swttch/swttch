@@ -37,8 +37,8 @@
     "retry": "재시도"
   },
   "effortSlider": {
-    "tooltip": "클릭하거나 드래그해서 Effort 레벨 설정",
-    "tooltipUltracode": "클릭하거나 드래그해서 Effort 레벨 설정 (최고 단계 = ultracode)"
+    "tooltip": "클릭하거나 드래그해서 노력 단계 설정",
+    "tooltipUltracode": "클릭하거나 드래그해서 노력 단계 설정 (최고 단계 = ultracode)"
   },
   "accountUsage": {
     "title": "계정 및 사용량",
@@ -406,5 +406,35 @@
       "emacsPageDown": "한 화면 아래로 이동",
       "emacsCenter": "커서가 가운데 오도록 스크롤"
     }
+  },
+  "permissionMode": {
+    "plan": {
+      "label": "계획",
+      "description": "변경하기 전에 계획 세우기"
+    },
+    "auto": {
+      "label": "자동",
+      "description": "Claude가 권한 결정을 처리합니다"
+    },
+    "bypass": {
+      "label": "권한 무시",
+      "description": "모든 권한 허용"
+    },
+    "ask_before_edit": {
+      "label": "수동",
+      "description": "변경하기 전에 항상 확인"
+    },
+    "auto_edit": {
+      "label": "편집 자동 수락",
+      "description": "모든 파일 편집을 자동으로 수락"
+    }
+  },
+  "effortLevel": {
+    "auto": "자동",
+    "low": "낮음",
+    "medium": "중간",
+    "high": "높음",
+    "xhigh": "매우 높음",
+    "max": "최대"
   }
 }

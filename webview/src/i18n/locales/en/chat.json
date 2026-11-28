@@ -96,6 +96,7 @@
       "pending": "Context {{used}} · The total size shows after the next reply",
       "remaining": "{{percent}}% of context remaining until auto-compact.",
       "clickToCompact": "Click to compact now.",
+      "compactNow": "Compact now",
       "displayLabel": "Badge shows",
       "displayPercent": "Percent",
       "displayTokens": "Tokens",
@@ -133,7 +134,8 @@
     },
     "modeSelectPanel": {
       "modes": "Modes",
-      "toSwitch": "to switch"
+      "toSwitch": "to switch",
+      "default": "Default"
     },
     "modelTag": {
       "switchModel": "Switch model ({{hint}})",
@@ -143,7 +145,11 @@
       "queueMessage": "Queue another message...",
       "hint": "@ to reference files, / for commands, !! to insert prompts, @@ to ask another session, {{send}} to send",
       "steerMessage": "Steer the current run...",
-      "followUp": "{{send}} to send, {{queue}} to queue for later"
+      "followUp": "{{send}} to send, {{queue}} to queue for later",
+      "followUpWhenQueue": "{{send}} to queue for later, {{queue}} to steer the current run",
+      "hintShort": "@ to reference files, / for commands, !! to insert prompts, @@ to ask another session",
+      "queueKeyOnly": "{{key}} to queue for later",
+      "steerKeyOnly": "{{key}} to steer the current run"
     },
     "history": {
       "guard": "Press Up again to browse history",

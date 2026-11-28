@@ -119,6 +119,7 @@ vi.mock('../ChatInput', () => ({
     return <div data-testid="composer" ref={textareaRef} contentEditable suppressContentEditableWarning tabIndex={0} />;
   },
 }));
+vi.mock('../NextGenChatInput', () => ({ NextGenChatInput: stub('composer-next-gen') }));
 vi.mock('../AccountSwitchErrorBanner', () => ({ AccountSwitchErrorBanner: stub('acct') }));
 vi.mock('../SettingsFileProblemBanner', () => ({ SettingsFileProblemBanner: stub('settings-file') }));
 // The chat released so far is `null`; a named view mode draws the transcript with its own code.
@@ -178,6 +179,43 @@ describe('ChatPage bottom strip layout', () => {
       const { container } = renderPage();
       expect(scrollerOf(container).style.paddingInlineEnd).toBe('');
       expect(footerOf(container).style.marginInlineEnd).toBe('');
+    } finally {
+      viewMode.current = null;
+    }
+  });
+});
+
+describe('ChatPage composer by view', () => {
+  it('draws the classic composer in the classic chat', () => {
+    renderPage();
+
+    expect(screen.getByTestId('composer')).toBeTruthy();
+    expect(screen.queryByTestId('composer-next-gen')).toBeNull();
+  });
+
+  it('lets the transcript show around the classic composer, and not through the next-gen strip', () => {
+    const classic = renderPage();
+    expect(footerOf(classic.container).classList.contains('bg-surface-base')).toBe(false);
+    classic.unmount();
+
+    viewMode.current = 'normal';
+    try {
+      const { container } = renderPage();
+      expect(footerOf(container).classList.contains('bg-surface-base')).toBe(true);
+      // Painted from the box's top edge: no space over the box, or the strip would hide the transcript above it.
+      expect(scrollerOf(container).style.getPropertyValue('--chat-input-pt')).toBe('0px');
+    } finally {
+      viewMode.current = null;
+    }
+  });
+
+  it.each(['normal', 'thinking', 'verbose'])('draws the next-gen composer, and only it, in the %s view', (mode) => {
+    viewMode.current = mode;
+    try {
+      const { container } = renderPage();
+
+      expect(footerOf(container).contains(screen.getByTestId('composer-next-gen'))).toBe(true);
+      expect(screen.queryByTestId('composer')).toBeNull();
     } finally {
       viewMode.current = null;
     }
