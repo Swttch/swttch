@@ -10,6 +10,7 @@ import { ModeSelectPanel } from '../ChatInput/ModeSelectPanel';
 import { ScheduleSendPopover } from '../ChatInput/ScheduleSendPopover';
 import { NextGenSendButton } from './NextGenSendButton';
 import { useFittingPlaceholder } from './useFittingPlaceholder';
+import { useComposerInUse } from './useComposerInUse';
 import { NextGenInputFrame } from './NextGenInputFrame';
 import { EffortSuffix } from './EffortSuffix';
 import { modeMenuOrder, nextModeInMenu } from './modeMenuOrder';
@@ -1290,6 +1291,7 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
   // Whatever is in the composer, even an upload still under way, puts a message together there: the wrap-up
   // box's key shortcut stands back for as long as that is so.
   const composerHasContent = hasValue || uploads.length > 0;
+  const composerUse = useComposerInUse();
 
   // While a turn runs, the placeholder names what this message will actually do. Saying "Queue another message" with
   // steering on would describe the setting the user turned off.
@@ -1455,6 +1457,9 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
           taken by window-level listeners across the whole panel. */}
       <NextGenInputFrame
         isDragOver={isDragOver}
+        rootProps={composerUse.handlers}
+        // Blank lines count: what is typed takes its room whether or not it can be sent.
+        expanded={composerUse.inUse || value !== '' || composerHasContent}
         overlays={<>
         {/* Prompt library panel. Shares this slot with the mention dropdown and
             the slash command panel, and wins it while the caret is in a `!!`

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import './nextGenChatInput.css';
 
 interface Props {
@@ -21,6 +21,10 @@ interface Props {
   barStart?: ReactNode;
   /** The row under the box, end side. */
   barEnd?: ReactNode;
+  /** Something is being put together here: a narrow composer gives the editor a row of its own. */
+  expanded?: boolean;
+  /** What the composer's root listens to. */
+  rootProps?: HTMLAttributes<HTMLDivElement>;
 }
 
 /**
@@ -32,14 +36,14 @@ interface Props {
  * it, this is markup only.
  */
 export function NextGenInputFrame(props: Props) {
-  const { isDragOver, overlays, aboveEditor, boxStart, editor, boxEnd, barStart, barEnd } = props;
+  const { isDragOver, overlays, aboveEditor, boxStart, editor, boxEnd, barStart, barEnd, expanded, rootProps } = props;
 
   return (
-    <div className="ng-composer">
+    <div {...rootProps} className="ng-composer" data-expanded={expanded || undefined}>
       <div className={`ng-box relative ${isDragOver ? 'ng-box--drag-over' : ''}`}>
         {overlays}
         {aboveEditor}
-        <div className="flex items-end">
+        <div className="ng-row flex items-end">
           <div className="ng-box-start shrink-0 flex items-center">{boxStart}</div>
           <div className="ng-editor relative flex-1 min-w-0">{editor}</div>
           <div className="ng-box-end shrink-0 flex items-center">{boxEnd}</div>

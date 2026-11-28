@@ -39,6 +39,65 @@
   border-color: var(--border-focus);
 }
 
+/* A narrow composer with something in it gives the editor the whole width, with the buttons in a row under it: beside
+   it they leave the text half the box. Empty it stays one line, except on a phone while it is being typed into (see
+   useComposerInUse).
+
+   The buttons stand in the box's lower corners in both shapes and only the editor's margins differ, so that the change
+   between the two can be eased: a row that wraps would jump. */
+@media (max-width: 439px) {
+  .ng-composer .ng-row {
+    position: relative;
+  }
+
+  .ng-composer .ng-box-start,
+  .ng-composer .ng-box-end {
+    position: absolute;
+    bottom: 0;
+  }
+
+  .ng-composer .ng-box-start {
+    left: 0;
+  }
+
+  .ng-composer .ng-box-end {
+    right: 0;
+  }
+
+  /* One line: the editor stands between the buttons, and leaves each side as much room as its buttons take. */
+  .ng-composer .ng-editor {
+    margin: 0 0 0 1.75rem;
+    transition: margin 200ms ease-in-out;
+  }
+
+  .ng-composer .ng-row:has(.ng-mic button) .ng-editor,
+  .ng-composer .ng-row:has(.ng-box-end .ng-icon-button) .ng-editor {
+    margin-right: 1.75rem;
+  }
+
+  .ng-composer .ng-row:has(.ng-mic button):has(.ng-box-end .ng-icon-button) .ng-editor {
+    margin-right: calc(3.5rem + 8px);
+  }
+
+  /* Two rows. The selector outweighs the ones above, whichever buttons are there. */
+  .ng-composer[data-expanded] .ng-row .ng-editor.ng-editor {
+    margin: 0 0 calc(1.75rem + 4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ng-composer .ng-editor {
+    transition: none;
+  }
+}
+
+/* There the send button stands at the end, where the thumb is, and the mic before it. */
+@media (max-width: 439px) {
+  .ng-composer .ng-box-end > .ng-mic {
+    order: -1;
+  }
+}
+
 /* The editor: both of its layers take the same metrics, or the painted glyphs leave the caret. */
 .ng-composer .ng-editor {
   padding: 3.5px 8px;
