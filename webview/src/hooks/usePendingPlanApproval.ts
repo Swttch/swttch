@@ -3,6 +3,7 @@ import { useApi } from '@/contexts/ApiContext';
 import { getBridgeClient } from '@/api/bridge/BridgeClient';
 import type { CliControlRequestEvent } from '@/types';
 import { MessageType } from '@/shared';
+import { useClearOnSessionLeave } from './useClearOnSessionLeave';
 
 export interface PendingPlanApproval {
   controlRequestId: string;
@@ -18,6 +19,8 @@ export function usePendingPlanApproval(): {
   const api = useApi();
   const [requests, setRequests] = useState<PendingPlanApproval[]>([]);
   const processedIdsRef = useRef<Set<string>>(new Set());
+
+  useClearOnSessionLeave(() => setRequests([]));
 
   // Subscribe to CLI_EVENT for control_request (ExitPlanMode only)
   useEffect(() => {

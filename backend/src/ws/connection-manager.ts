@@ -896,7 +896,17 @@ export class ConnectionManager {
     );
 
     // A screen that was not there when the CLI asked still has to be able to answer.
-    for (const request of session.openRequests.values()) {
+    this.sendOpenRequests(connectionId, sessionId);
+  }
+
+  /** Whether [connectionId] is already watching [sessionId]. */
+  isSubscribed(connectionId: string, sessionId: string): boolean {
+    return this.clientMap.get(connectionId)?.subscribedSessionId === sessionId;
+  }
+
+  /** Send one screen every question of [sessionId] that nobody has answered yet. */
+  sendOpenRequests(connectionId: string, sessionId: string): void {
+    for (const request of this.sessionRegistry.get(sessionId)?.openRequests.values() ?? []) {
       this.sendTo(connectionId, MessageType.CLI_EVENT, request);
     }
   }

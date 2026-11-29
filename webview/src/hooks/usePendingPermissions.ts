@@ -12,6 +12,7 @@ import {
 } from '@/shared';
 import { useWorkingDirOrNull } from '@/contexts/WorkingDirContext';
 import { useClaudeHomeDir } from '@/contexts/ClaudeSettingsContext';
+import { useClearOnSessionLeave } from '@/hooks/useClearOnSessionLeave';
 import { useAllowAllCommands } from '@/contexts/AllowAllCommandsContext';
 import { useSessionContext } from '@/contexts/SessionContext';
 
@@ -129,6 +130,8 @@ export function usePendingPermissions(): UsePendingPermissionsReturn {
    * the CLI stops asking on its own and there is no state on this side to keep
    * in step, clear on session change, or lose on a remount.
    */
+
+  useClearOnSessionLeave(() => setRequests([]));
 
   // Subscribe to CLI_EVENT for control_request (non-AskUserQuestion tools)
   useEffect(() => {
