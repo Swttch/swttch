@@ -273,9 +273,13 @@ export function permissionRuleText(rule: PermissionRule): string {
  * - asks again: the user's own `ask` rule (`decision_reason_type: "rule"`), a hook that asks (`"hook"`), and a safety
  *   check, which the CLI marks with `classifier_approvable` even inside a compound command (a write into `.vscode`,
  *   `.mcp.json`, or `.claude` by a command);
- * - asks again: a compound command one part of which matched an `ask` rule. It is `"subcommandResults"` with no
- *   suggested rule, and the terminal offers a one-time answer only for it;
- * - stops asking: everything else, including commands the CLI cannot read (`"other"`).
+ * - stops asking: everything else, including commands the CLI cannot read (`"other"`), and `"subcommandResults"`
+ *   requests with no suggested rule, such as a PowerShell command that writes a file (a folder and a mode are all it
+ *   suggests) or a long compound command.
+ *
+ * One request that asks again cannot be told apart: a compound command one part of which matched an `ask` rule is a
+ * bare `"subcommandResults"`, the same as a long compound command. The choice stays for both, since taking it away
+ * would remove an answer that works.
  *
  * [claudeFolder] is the one safety check with an answer that holds: the folder's own session rule.
  */
@@ -284,7 +288,5 @@ export function sessionAllowHolds(request: Record<string, unknown> | undefined, 
   const type = request.decision_reason_type;
   if (type === 'rule' || type === 'hook') return false;
   if (type === 'safetyCheck' || typeof request.classifier_approvable === 'boolean') return claudeFolder !== undefined;
-  if (type !== 'subcommandResults') return true;
-  const suggestions = request.permission_suggestions;
-  return Array.isArray(suggestions) && suggestions.some((suggestion) => isRecord(suggestion) && suggestion.type === 'addRules');
+  return true;
 }

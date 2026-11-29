@@ -96,4 +96,5 @@ Some requests are asked again whatever you allowed for the session: files Claude
 - **A custom rule is saved as you wrote it.** Claude Code does not check whether it can ever match. A rule with unbalanced parentheses is saved and allows nothing.
 - **Commands joined with `&&`.** A rule that is the whole joined line allows exactly that line. Widening only part of it, such as `touch a.txt && touch *`, does not work. A single rule such as `touch *` covers each part of a joined command made of `touch` commands.
 - **File edits** keep their own choices (Accept edits, allow all edits this session). They do not get an "in this project" line unless Claude Code suggests a rule for them.
+- **A joined command with one part under your `ask` rule** still shows the session choices, and is asked about again after you pick one. Claude Code sends nothing that tells it apart from a long joined command, where the choice works.
 - **Tools that must always ask** have no "in this project" line when Claude Code says so.

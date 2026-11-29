@@ -274,6 +274,17 @@ describe('sessionAllowHolds', () => {
       // A command the CLI cannot read: no suggestion, and the whole-tool rule still held.
       { decision_reason_type: 'other', permission_suggestions: [] },
       { decision_reason_type: 'subcommandResults', permission_suggestions: rules },
+      // A PowerShell command that writes a file (measured on Windows): only a folder and a mode are suggested.
+      {
+        decision_reason_type: 'subcommandResults',
+        permission_suggestions: [
+          { type: 'addDirectories', directories: ['C:\\work'], destination: 'session' },
+          { type: 'setMode', mode: 'acceptEdits', destination: 'session' },
+        ],
+      },
+      // A long compound command: no suggestion at all, and the whole-tool rule still held. A compound command one
+      // part of which matched an `ask` rule looks exactly the same and asks again, so the choice stays for both.
+      { decision_reason_type: 'subcommandResults' },
     ]) {
       expect(sessionAllowHolds(request)).toBe(true);
     }
@@ -290,8 +301,6 @@ describe('sessionAllowHolds', () => {
       // A command writing into a guarded folder: the safety check is inside a compound command.
       { decision_reason_type: 'subcommandResults', classifier_approvable: true, permission_suggestions: [] },
       { decision_reason_type: 'subcommandResults', classifier_approvable: false },
-      // A compound command one part of which matched an `ask` rule: no suggestion at all.
-      { decision_reason_type: 'subcommandResults' },
     ]) {
       expect(sessionAllowHolds(request)).toBe(false);
     }
