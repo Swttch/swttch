@@ -496,6 +496,16 @@
         "claudeFolder": "本次会话中允许编辑此项目的 .claude 文件夹",
         "claudeUserFolder": "本次会话中允许编辑 ~/.claude 文件夹"
       },
+      "ruleScope": {
+        "all": "所有 {{tool}} 命令",
+        "custom": "自定义…",
+        "apply": "应用",
+        "change": "更改允许范围",
+        "customHint": "* 代表任意文本。例如：{{example}}",
+        "confirmTitle": "始终允许所有 {{tool}} 命令吗？",
+        "confirmMessage": "删除或修改文件的命令今后也会直接运行，不再询问。\n\n{{scope}}。可在“设置 > 权限”中删除该规则。",
+        "confirmLabel": "允许"
+      },
       "keptAllow": {
         "toolInProject": "在此项目中允许所有 {{tool}}",
         "rulesInProject": "在此项目中允许 {{rules}}",

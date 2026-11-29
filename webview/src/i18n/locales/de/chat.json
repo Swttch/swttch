@@ -497,6 +497,16 @@
         "claudeFolder": "Änderungen im .claude-Ordner dieses Projekts in dieser Sitzung erlauben",
         "claudeUserFolder": "Änderungen im Ordner ~/.claude in dieser Sitzung erlauben"
       },
+      "ruleScope": {
+        "all": "Alle {{tool}}-Befehle",
+        "custom": "Benutzerdefiniert…",
+        "apply": "Übernehmen",
+        "change": "Umfang der Erlaubnis ändern",
+        "customHint": "* steht für beliebigen Text. Beispiel: {{example}}",
+        "confirmTitle": "Alle {{tool}}-Befehle immer erlauben?",
+        "confirmMessage": "Auch Befehle, die Dateien löschen oder ändern, werden dann ohne Nachfrage ausgeführt.\n\n{{scope}}. Die Regel lässt sich unter Einstellungen > Berechtigungen löschen.",
+        "confirmLabel": "Erlauben"
+      },
       "keptAllow": {
         "toolInProject": "Alle {{tool}} in diesem Projekt erlauben",
         "rulesInProject": "{{rules}} in diesem Projekt erlauben",

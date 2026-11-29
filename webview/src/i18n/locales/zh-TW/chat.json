@@ -496,6 +496,16 @@
         "claudeFolder": "本次工作階段允許編輯此專案的 .claude 資料夾",
         "claudeUserFolder": "本次工作階段允許編輯 ~/.claude 資料夾"
       },
+      "ruleScope": {
+        "all": "所有 {{tool}} 命令",
+        "custom": "自訂…",
+        "apply": "套用",
+        "change": "變更允許範圍",
+        "customHint": "* 代表任意文字。例如：{{example}}",
+        "confirmTitle": "要一律允許所有 {{tool}} 命令嗎？",
+        "confirmMessage": "刪除或修改檔案的命令之後也會直接執行，不再詢問。\n\n{{scope}}。可在「設定 > 權限」中刪除該規則。",
+        "confirmLabel": "允許"
+      },
       "keptAllow": {
         "toolInProject": "在此專案中允許所有 {{tool}}",
         "rulesInProject": "在此專案中允許 {{rules}}",

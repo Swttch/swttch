@@ -25,6 +25,7 @@ import {
   isKeptBeyondSession,
   sessionAllowHolds,
   type ClaudeFolder,
+  type PermissionUpdate,
 } from '@/shared';
 import { useWorkingDirOrNull } from '@/contexts/WorkingDirContext';
 import { useClaudeHomeDir } from '@/contexts/ClaudeSettingsContext';
@@ -37,7 +38,7 @@ interface Props {
    * Approve and install what the CLI suggested keeping: the desktop card's "Always allow", the classic prompt's
    * "don't ask again".
    */
-  onApproveAlways?: () => void;
+  onApproveAlways?: (rules?: PermissionUpdate[]) => void;
   /** Approve a file change on its way to Accept edits, adding the folder the CLI suggested (the card's "Always allow"). */
   onApproveAcceptEdits?: () => void;
   onDeny: (reason?: string) => void;

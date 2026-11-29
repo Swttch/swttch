@@ -497,6 +497,16 @@
         "claudeFolder": "Autoriser les modifications dans le dossier .claude de ce projet pour cette session",
         "claudeUserFolder": "Autoriser les modifications dans le dossier ~/.claude pour cette session"
       },
+      "ruleScope": {
+        "all": "toutes les commandes {{tool}}",
+        "custom": "Personnalisé…",
+        "apply": "Appliquer",
+        "change": "Modifier ce qui est autorisé",
+        "customHint": "* représente n’importe quel texte. Exemple : {{example}}",
+        "confirmTitle": "Toujours autoriser toutes les commandes {{tool}} ?",
+        "confirmMessage": "Les commandes qui suppriment ou modifient des fichiers s’exécuteront aussi sans confirmation.\n\n{{scope}}. Vous pouvez supprimer la règle dans Paramètres > Autorisations.",
+        "confirmLabel": "Autoriser"
+      },
       "keptAllow": {
         "toolInProject": "Autoriser tous les {{tool}} pour ce projet",
         "rulesInProject": "Autoriser {{rules}} pour ce projet",

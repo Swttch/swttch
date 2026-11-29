@@ -496,6 +496,16 @@
         "claudeFolder": "이번 세션에서 이 프로젝트의 .claude 폴더 편집 허용",
         "claudeUserFolder": "이번 세션에서 ~/.claude 폴더 편집 허용"
       },
+      "ruleScope": {
+        "all": "모든 {{tool}} 명령어",
+        "custom": "사용자 정의…",
+        "apply": "적용",
+        "change": "허용 범위 바꾸기",
+        "customHint": "* 는 아무 글자나 뜻합니다. 예: {{example}}",
+        "confirmTitle": "모든 {{tool}} 명령어를 항상 허용할까요?",
+        "confirmMessage": "파일을 지우거나 바꾸는 명령까지 앞으로 묻지 않고 실행됩니다.\n\n{{scope}}. 설정 > 권한에서 규칙을 삭제할 수 있습니다.",
+        "confirmLabel": "허용"
+      },
       "keptAllow": {
         "toolInProject": "이 프로젝트에서 모든 {{tool}} 허용",
         "rulesInProject": "이 프로젝트에서 {{rules}} 허용",

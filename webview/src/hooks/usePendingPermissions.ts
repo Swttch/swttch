@@ -8,6 +8,7 @@ import {
   buildClaudeFolderPermissionUpdate,
   claudeFolderOf,
   directoryUpdatesFromSuggestions,
+  type PermissionUpdate,
 } from '@/shared';
 import { useWorkingDirOrNull } from '@/contexts/WorkingDirContext';
 import { useClaudeHomeDir } from '@/contexts/ClaudeSettingsContext';
@@ -88,10 +89,10 @@ interface UsePendingPermissionsReturn {
   approve: (controlRequestId: string) => void;
   approveForSession: (controlRequestId: string) => void;
   /**
-   * Approve and install the narrow rule the CLI suggested (see {@link alwaysAllowFromSuggestions}), for this
+   * Approve and install [chosen], what the person picked on the card, or else the narrow rule the CLI suggested (see {@link alwaysAllowFromSuggestions}), for this
    * session. Approves just this once when there is no such rule, so an answer is never lost to a missing one.
    */
-  approveAlways: (controlRequestId: string) => void;
+  approveAlways: (controlRequestId: string, chosen?: PermissionUpdate[]) => void;
   /**
    * Approve a file change on its way to "Accept edits": the mode is switched by the caller, and the folder the CLI
    * suggested adding goes with the approval, since the mode alone does not reach a file outside the working directories.
@@ -242,12 +243,12 @@ export function usePendingPermissions(): UsePendingPermissionsReturn {
     setRequests(prev => prev.filter(r => r.controlRequestId !== controlRequestId));
   }, [requests, api.tools]);
 
-  const approveAlways = useCallback((controlRequestId: string) => {
+  const approveAlways = useCallback((controlRequestId: string, chosen?: PermissionUpdate[]) => {
     const req = requests.find(r => r.controlRequestId === controlRequestId);
     if (!req) return;
 
     processedIdsRef.current.add(controlRequestId);
-    const rules = req.suppressAlwaysAllowRule ? undefined : alwaysAllowFromSuggestions(req.toolName, req.suggestions);
+    const rules = req.suppressAlwaysAllowRule ? undefined : (chosen ?? alwaysAllowFromSuggestions(req.toolName, req.suggestions));
     if (rules) api.tools.approveWithRules(req.toolUseId, rules, controlRequestId, req.input);
     else api.tools.approve(req.toolUseId, controlRequestId, req.input);
     setRequests(prev => prev.filter(r => r.controlRequestId !== controlRequestId));

@@ -497,6 +497,16 @@
         "claudeFolder": "Permitir ediciones en la carpeta .claude de este proyecto en esta sesión",
         "claudeUserFolder": "Permitir ediciones en la carpeta ~/.claude en esta sesión"
       },
+      "ruleScope": {
+        "all": "todos los comandos de {{tool}}",
+        "custom": "Personalizado…",
+        "apply": "Aplicar",
+        "change": "Cambiar lo que se permite",
+        "customHint": "* representa cualquier texto. Ejemplo: {{example}}",
+        "confirmTitle": "¿Permitir siempre todos los comandos de {{tool}}?",
+        "confirmMessage": "Los comandos que borran o cambian archivos también se ejecutarán sin preguntar.\n\n{{scope}}. Puedes eliminar la regla en Ajustes > Permisos.",
+        "confirmLabel": "Permitir"
+      },
       "keptAllow": {
         "toolInProject": "Permitir todo {{tool}} en este proyecto",
         "rulesInProject": "Permitir {{rules}} en este proyecto",

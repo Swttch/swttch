@@ -501,6 +501,16 @@
         "claudeFolder": "Allow edits in this project’s .claude folder this session",
         "claudeUserFolder": "Allow edits in your ~/.claude folder this session"
       },
+      "ruleScope": {
+        "all": "all {{tool}} commands",
+        "custom": "Custom…",
+        "apply": "Apply",
+        "change": "Change what to allow",
+        "customHint": "* stands for any text. Example: {{example}}",
+        "confirmTitle": "Always allow every {{tool}} command?",
+        "confirmMessage": "Commands that delete or change files will also run without asking.\n\n{{scope}}. You can delete the rule in Settings > Permissions.",
+        "confirmLabel": "Allow"
+      },
       "keptAllow": {
         "toolInProject": "Allow all {{tool}} in this project",
         "rulesInProject": "Allow {{rules}} in this project",

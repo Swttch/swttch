@@ -496,6 +496,16 @@
         "claudeFolder": "このセッション中はこのプロジェクトの .claude フォルダーの編集を許可する",
         "claudeUserFolder": "このセッション中は ~/.claude フォルダーの編集を許可する"
       },
+      "ruleScope": {
+        "all": "すべての{{tool}}コマンド",
+        "custom": "カスタム…",
+        "apply": "適用",
+        "change": "許可する範囲を変更",
+        "customHint": "* は任意の文字列を表します。例: {{example}}",
+        "confirmTitle": "すべての{{tool}}コマンドを常に許可しますか？",
+        "confirmMessage": "ファイルを削除または変更するコマンドも、確認なしで実行されるようになります。\n\n{{scope}}。ルールは設定 > 権限で削除できます。",
+        "confirmLabel": "許可"
+      },
       "keptAllow": {
         "toolInProject": "このプロジェクトではすべての{{tool}}を許可する",
         "rulesInProject": "このプロジェクトでは{{rules}}を許可する",

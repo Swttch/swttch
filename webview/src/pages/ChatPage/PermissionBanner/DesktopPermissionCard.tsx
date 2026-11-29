@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Tippy from '@tippyjs/react/headless';
 import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import { useTranslation } from '@/i18n';
 import { Tooltip } from '@/components/Tooltip';
 import { useSessionContext } from '@/contexts/SessionContext';
 import { InputModeValues } from '@/types/chatInput';
-import { alwaysAllowFromSuggestions, alwaysAllowScope, allowsEveryUse, isKeptBeyondSession, type ClaudeFolder } from '@/shared';
+import { alwaysAllowFromSuggestions, alwaysAllowScope, allowsEveryUse, isKeptBeyondSession, type ClaudeFolder, type PermissionUpdate } from '@/shared';
 import type { TranscriptViewMode } from '@/types/settings';
 import type { PendingPermission } from '../../../hooks/usePendingPermissions';
 import { getLastAllowChoice, setLastAllowChoice } from './lastAllowChoice';
 import { formatToolName } from '@/utils/formatToolName';
 import { TitleWithFileLink } from './TitleWithFileLink';
 import { alwaysAllowLabel } from './alwaysAllowLabel';
+import { RuleScopeLine, type RuleScopePanel } from './RuleScopeLine';
+import { canChooseRule, rulesForChoice, type RuleChoice } from './ruleChoice';
+import { useConfirmDialog } from '@/components/ConfirmDialog/useConfirmDialog';
 
 /**
  * The tools whose permission prompt is drawn as the desktop app draws it, in the views that follow the
@@ -37,8 +40,8 @@ interface Props {
   preview: ReactNode;
   /** Settles once the answer has gone to the CLI (it first hands over what was written under the card). */
   onApprove: () => void | Promise<void>;
-  /** Approve and install the narrow rule the CLI suggested, for this session. */
-  onApproveAlways: () => void;
+  /** Approve and install the narrow rule the CLI suggested, or the [rules] the person picked in its place. */
+  onApproveAlways: (rules?: PermissionUpdate[]) => void;
   /**
    * Approve a file change as part of "switch to Accept edits", with whatever else that needs from the CLI (the folder
    * a file outside the working directories is in). Plain approval when not given.
@@ -148,11 +151,33 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * button that leads is "Allow once".
  */
 export function DesktopPermissionCard(props: Props) {
-  const { permission, subtitle, preview, onApprove, onApproveAlways, onApproveForSession, onEnableSessionAllow, keyboardPaused, onDeny } = props;
+  const { permission, subtitle, preview, onApprove, onApproveAlways, onApproveForSession, onEnableSessionAllow, onDeny } = props;
   const { onApproveAcceptEdits = onApprove, claudeFolder, sessionAllowHolds = true, onOpenReview } = props;
   const { t } = useTranslation('chat');
   const { inputMode, availableModes, setInputMode } = useSessionContext();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { confirm, confirmDialog } = useConfirmDialog();
+  // The keys belong to a question on screen, this card's own or the one it was handed.
+  const keyboardPaused = props.keyboardPaused || confirmDialog !== null;
+  // How much "allow ... in this project" keeps. Each request starts from what the CLI suggested.
+  const [picked, setPicked] = useState<{ requestId: string; choice: RuleChoice }>();
+  const ruleChoice: RuleChoice = picked?.requestId === permission.controlRequestId ? picked.choice : { kind: 'suggested' };
+  const [rulePanel, setRulePanel] = useState<RuleScopePanel>('closed');
+  useEffect(() => {
+    if (!menuOpen) setRulePanel('closed');
+  }, [menuOpen]);
+  // The menu is drawn outside the card, and stays no wider than it: inside its edges by the buttons' own 1.125rem.
+  // Layout width, which the page's zoom does not scale.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardWidth, setCardWidth] = useState(0);
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const measure = () => setCardWidth(cardRef.current?.offsetWidth ?? 0);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [menuOpen]);
+  const menuLimit = cardWidth > 0 ? `calc(${cardWidth}px - 2.25rem)` : undefined;
 
   const alwaysRules = permission.suppressAlwaysAllowRule
     ? undefined
@@ -192,10 +217,10 @@ export function DesktopPermissionCard(props: Props) {
   // The sentence around the tool name, so the name can be set in the code face wherever this language puts it.
   const [everyUseBefore, everyUseAfter = ''] = t('permissionBanner.card.everyUseOf', { tool: FILE_MARKER }).split(FILE_MARKER);
 
-  const menuItems: Array<{ key: string; label: string; description?: string; onSelect: () => void }> = [];
-  const allowAlways = () => {
+  const menuItems: Array<{ key: string; label: string; description?: string; onSelect: () => void; line?: ReactNode }> = [];
+  const allowAlways = (rules?: PermissionUpdate[]) => {
     setLastAllowChoice('always');
-    onApproveAlways();
+    onApproveAlways(rules);
   };
   if (alwaysAvailable) {
     // The one that does not lead is in the menu, with where the rule is kept under "Always allow". A rule that outlives
@@ -210,7 +235,7 @@ export function DesktopPermissionCard(props: Props) {
         },
       });
     } else if (!keptRules) {
-      menuItems.push({ key: 'always', label: t('permissionBanner.card.alwaysAllow'), description: scopeLine, onSelect: allowAlways });
+      menuItems.push({ key: 'always', label: t('permissionBanner.card.alwaysAllow'), description: scopeLine, onSelect: () => allowAlways() });
     }
   }
   if (canAcceptEdits) {
@@ -244,13 +269,50 @@ export function DesktopPermissionCard(props: Props) {
       },
     });
   }
+  // The line's own answer: every command of the tool is far wider than what was asked about, so it is asked twice.
+  const allowChosen = (suggested: PermissionUpdate[]) => {
+    setMenuOpen(false);
+    if (ruleChoice.kind === 'suggested') return allowAlways();
+    const rules = rulesForChoice(permission.toolName, suggested, ruleChoice);
+    if (ruleChoice.kind === 'custom') return allowAlways(rules);
+    const values = { tool: permission.toolName, scope: scopeLine };
+    void confirm({
+      title: t('permissionBanner.card.ruleScope.confirmTitle', values),
+      message: t('permissionBanner.card.ruleScope.confirmMessage', values),
+      confirmLabel: t('permissionBanner.card.ruleScope.confirmLabel'),
+      variant: 'danger',
+    }).then((yes) => {
+      if (yes) allowAlways(rules);
+    });
+  };
   // Under the session line, as in the classic prompt.
   if (keptRules) {
+    // A command's rule can be widened or rewritten, except where the CLI would ask again whatever is kept.
+    const choosable = sessionAllowHolds && !claudeFolder && canChooseRule(permission.toolName, keptRules);
+    const label = alwaysAllowLabel(t, permission.toolName, keptRules, 'permissionBanner.card.keptAllow');
+    const reach = keptRules.every((update) => update.destination === 'userSettings') ? 'Everywhere' : 'InProject';
+    const [before, after = ''] = t(`permissionBanner.card.keptAllow.rules${reach}`, { rules: FILE_MARKER }).split(FILE_MARKER);
     menuItems.push({
       key: 'always',
-      label: alwaysAllowLabel(t, permission.toolName, keptRules, 'permissionBanner.card.keptAllow'),
+      label,
       description: scopeLine,
-      onSelect: allowAlways,
+      onSelect: () => allowAlways(),
+      line: choosable ? (
+        <RuleScopeLine
+          key="always"
+          toolName={permission.toolName}
+          suggested={keptRules}
+          command={permission.input.command}
+          choice={ruleChoice}
+          panel={rulePanel}
+          onChoose={(choice) => setPicked({ requestId: permission.controlRequestId, choice })}
+          onPanel={setRulePanel}
+          before={before}
+          after={after}
+          description={scopeLine}
+          onAllow={() => allowChosen(keptRules)}
+        />
+      ) : undefined,
     });
   }
   if (canSwitchToAuto) {
@@ -274,7 +336,7 @@ export function DesktopPermissionCard(props: Props) {
     scopeLine
   );
   const primaryAction = alwaysLeads
-    ? allowAlways
+    ? () => allowAlways()
     : () => {
         setLastAllowChoice('once');
         onApprove();
@@ -286,6 +348,11 @@ export function DesktopPermissionCard(props: Props) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || keyboardPaused) return;
       if (event.key === 'Escape') {
+        if (rulePanel !== 'closed') {
+          event.preventDefault();
+          setRulePanel('closed');
+          return;
+        }
         if (menuOpen) {
           // Closing the menu uses this Escape: marking it handled keeps the composer's own
           // Escape ("stop the response") from also firing.
@@ -310,7 +377,7 @@ export function DesktopPermissionCard(props: Props) {
     // order the two were (re)subscribed in, so "handled" is visible to it.
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [menuOpen, onDeny, onApprove, onApproveAlways, alwaysAvailable, canAcceptEdits, allowAndAcceptEdits, keyboardPaused]);
+  }, [menuOpen, rulePanel, onDeny, onApprove, onApproveAlways, alwaysAvailable, canAcceptEdits, allowAndAcceptEdits, keyboardPaused]);
 
   const fileName = isFileChange ? fileNameOf(permission) : '';
   const question =
@@ -328,6 +395,7 @@ export function DesktopPermissionCard(props: Props) {
   return (
     <div className="w-full animate-[fadeIn_0.3s_ease-out] px-4 pb-2 pt-[0.375rem] shrink-0 flex flex-col">
       <div
+        ref={cardRef}
         data-testid="desktop-permission-card"
         // 535px (482 on screen), a 1px border one faint step lighter than the page (0.05: the 2-row blur of a 1px line hid half of it in the recording), 13px corners.
         className="w-full max-w-[33.4375rem] overflow-hidden rounded-[0.8125rem] border border-text-primary/[0.05] flex flex-col"
@@ -406,9 +474,10 @@ export function DesktopPermissionCard(props: Props) {
                     <div
                       role="menu"
                       data-testid="permission-menu"
+                      style={menuLimit ? { maxWidth: menuLimit, minWidth: `min(16rem, ${menuLimit})` } : undefined}
                       className="w-max min-w-[16rem] max-w-[calc(100vw-1rem)] rounded-xl bg-surface-hover p-1.5 text-text-primary shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
                     >
-                      {menuItems.map((item) => (
+                      {menuItems.map((item) => item.line ?? (
                         <button
                           key={item.key}
                           type="button"
@@ -446,6 +515,7 @@ export function DesktopPermissionCard(props: Props) {
           </div>
         </div>
       </div>
+      {confirmDialog}
     </div>
   );
 }

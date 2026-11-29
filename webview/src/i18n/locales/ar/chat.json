@@ -509,6 +509,16 @@
         "claudeFolder": "السماح بالتعديلات في مجلد ‎.claude‎ لهذا المشروع لهذه الجلسة",
         "claudeUserFolder": "السماح بالتعديلات في مجلد ‎~/.claude‎ لهذه الجلسة"
       },
+      "ruleScope": {
+        "all": "جميع أوامر {{tool}}",
+        "custom": "مخصص…",
+        "apply": "تطبيق",
+        "change": "تغيير ما يُسمح به",
+        "customHint": "تمثل * أي نص. مثال: {{example}}",
+        "confirmTitle": "السماح دائمًا بجميع أوامر {{tool}}؟",
+        "confirmMessage": "ستعمل أيضًا الأوامر التي تحذف الملفات أو تغيرها دون سؤال.\n\n{{scope}}. يمكنك حذف القاعدة من الإعدادات > الأذونات.",
+        "confirmLabel": "سماح"
+      },
       "keptAllow": {
         "toolInProject": "السماح بجميع {{tool}} في هذا المشروع",
         "rulesInProject": "السماح بـ {{rules}} في هذا المشروع",
