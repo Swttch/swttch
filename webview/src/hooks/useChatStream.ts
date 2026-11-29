@@ -26,6 +26,7 @@ import {
   type WindowState,
 } from '../utils/transcriptWindow';
 import type { ControlRequestResult, ControlResponseEvent } from './controlRequestResult';
+import { isCoveredByHost, subscribeShowing } from '@/utils/pageShowing';
 
 /** Re-export for backwards compatibility */
 export type { LoadedMessageDto as LoadedMessage } from '../types';
@@ -158,6 +159,16 @@ export interface UseChatStreamOptions {
   /** control_request로 실행한 슬래시 커맨드의 결과 수신 시 콜백 (#270) */
   onControlRequestResult?: (result: ControlRequestResult) => void;
 }
+
+/** How often a reply is written into a page the host covers (see `isCoveredByHost`). */
+export const COVERED_FLUSH_MS = 1_000;
+
+/**
+ * Past this many characters a streaming reply is written at most once in `LONG_REPLY_FLUSH_MS` instead of on every
+ * frame: each write parses and lays out the reply so far, so its cost grows with it (#768).
+ */
+export const LONG_REPLY_CHARS = 4_000;
+export const LONG_REPLY_FLUSH_MS = 50;
 
 /**
  * How long a running turn survives a dropped connection before the view gives up
@@ -348,6 +359,11 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
   const pendingThinkingTokensRef = useRef<number | null>(null); // system/thinking_tokens의 누적 추정치 (RAF flush에서 반영)
   const thinkingStartAtRef = useRef<number | null>(null);      // 활성 thinking 블록의 시작 시각 (duration 측정용)
   const rafIdRef = useRef<number | null>(null);
+  // The same flush waiting on a timer first: for a page the host covers, or the pause of a long reply.
+  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // How much of the streaming reply has been written, and when it last was.
+  const writtenCharsRef = useRef(0);
+  const lastFlushAtRef = useRef(0);
   const streamingMessageIdRef = useRef<string | null>(null); // setState 비동기 대응
   const activeBlockIndexRef = useRef<number>(-1);             // 현재 스트리밍 중인 content block의 stream index
   const activeTextBlockIndexRef = useRef<number>(-1);         // content 배열 내 현재 활성 text 블록 인덱스
@@ -432,6 +448,18 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
     });
   }, []);
 
+  // Drop whatever flush is waiting, on a frame or on a timer
+  const cancelScheduledFlush = useCallback(() => {
+    if (rafIdRef.current) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    if (flushTimerRef.current !== null) {
+      clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
+    }
+  }, []);
+
   // Update an existing message
   const updateMessage = useCallback((id: string, updates: Partial<LoadedMessageDto>) => {
     setMessages(prev => prev.map(msg =>
@@ -441,7 +469,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
 
   // RAF flush - batch update for delta accumulation
   const flushPendingDeltas = useCallback(() => {
-    rafIdRef.current = null;
+    cancelScheduledFlush();
     const msgId = streamingMessageIdRef.current;
     if (!msgId) return;
 
@@ -455,6 +483,13 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
     pendingThinkingRef.current = '';
     pendingInputJsonRef.current = '';
     pendingThinkingTokensRef.current = null;
+    writtenCharsRef.current += textDelta.length + thinkingDelta.length + inputJsonDelta.length;
+    lastFlushAtRef.current = Date.now();
+
+    // The blocks this text belongs to, read now: the updater below may run after the end of the reply has cleared
+    // the indices, and would then start a new block in the middle of a sentence.
+    const thinkingAt = activeThinkingBlockIndexRef.current;
+    const textAt = activeTextBlockIndexRef.current;
 
     setMessages(prev => prev.map(msg => {
       if (msg.uuid !== msgId) return msg;
@@ -466,7 +501,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
       // Append thinking delta to the active thinking block (index-based),
       // and fold in the latest live token estimate when present.
       if (thinkingDelta || thinkingTokens !== null) {
-        const idx = activeThinkingBlockIndexRef.current;
+        const idx = thinkingAt >= 0 ? thinkingAt : activeThinkingBlockIndexRef.current;
         if (idx >= 0 && idx < currentBlocks.length && currentBlocks[idx].type === ContentBlockType.Thinking) {
           const block = currentBlocks[idx] as ThinkingBlockDto;
           currentBlocks[idx] = {
@@ -487,7 +522,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
 
       // Append text delta to the active text block (index-based)
       if (textDelta) {
-        const idx = activeTextBlockIndexRef.current;
+        const idx = textAt >= 0 ? textAt : activeTextBlockIndexRef.current;
         if (idx >= 0 && idx < currentBlocks.length && currentBlocks[idx].type === ContentBlockType.Text) {
           const block = currentBlocks[idx] as TextBlockDto;
           currentBlocks[idx] = { ...block, text: block.text + textDelta };
@@ -528,12 +563,31 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
     }));
   }, []);
 
-  // Schedule RAF flush
+  // Schedule RAF flush. A page the host covers is seen by nobody, so it is written to far less often, and a long
+  // reply waits out a pause between writes (#768).
   const scheduleFlush = useCallback(() => {
-    if (!rafIdRef.current) {
-      rafIdRef.current = requestAnimationFrame(flushPendingDeltas);
+    if (rafIdRef.current || flushTimerRef.current !== null) return;
+    if (isCoveredByHost()) {
+      flushTimerRef.current = setTimeout(flushPendingDeltas, COVERED_FLUSH_MS);
+      return;
     }
+    const pause = writtenCharsRef.current > LONG_REPLY_CHARS
+      ? LONG_REPLY_FLUSH_MS - (Date.now() - lastFlushAtRef.current)
+      : 0;
+    if (pause > 0) {
+      flushTimerRef.current = setTimeout(() => {
+        flushTimerRef.current = null;
+        rafIdRef.current = requestAnimationFrame(flushPendingDeltas);
+      }, pause);
+      return;
+    }
+    rafIdRef.current = requestAnimationFrame(flushPendingDeltas);
   }, [flushPendingDeltas]);
+
+  // Shown again, what is waiting on a timer is written at once.
+  useEffect(() => subscribeShowing(() => {
+    if (flushTimerRef.current !== null && !isCoveredByHost()) flushPendingDeltas();
+  }), [flushPendingDeltas]);
 
   // Start streaming helper - initializes all streaming refs
   const startStreaming = useCallback((messageId: string) => {
@@ -547,6 +601,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
     pendingInputJsonRef.current = '';
     accumulatedInputJsonRef.current = '';
     pendingThinkingTokensRef.current = null;
+    writtenCharsRef.current = 0;
     thinkingStartAtRef.current = null;
     activeBlockIndexRef.current = -1;
     activeTextBlockIndexRef.current = -1;
@@ -637,10 +692,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
     if ((pendingTextRef.current || pendingThinkingRef.current || pendingInputJsonRef.current) && streamingMessageIdRef.current) {
       flushPendingDeltas();
     }
-    if (rafIdRef.current) {
-      cancelAnimationFrame(rafIdRef.current);
-      rafIdRef.current = null;
-    }
+    cancelScheduledFlush();
 
     const msgId = streamingMessageIdRef.current;
     if (msgId) {
@@ -1082,10 +1134,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
     activeThinkingBlockIndexRef.current = -1;
     activeToolUseBlockIndexRef.current = -1;
     turnStartBlockCountRef.current = 0;
-    if (rafIdRef.current) {
-      cancelAnimationFrame(rafIdRef.current);
-      rafIdRef.current = null;
-    }
+    cancelScheduledFlush();
     if (devModeTimeoutRef.current) {
       clearTimeout(devModeTimeoutRef.current);
       devModeTimeoutRef.current = null;
@@ -1948,9 +1997,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
   // Cleanup dev mode timers on unmount
   useEffect(() => {
     return () => {
-      if (rafIdRef.current) {
-        cancelAnimationFrame(rafIdRef.current);
-      }
+      cancelScheduledFlush();
       if (devModeTimeoutRef.current) {
         clearTimeout(devModeTimeoutRef.current);
       }

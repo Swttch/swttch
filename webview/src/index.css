@@ -1150,3 +1150,11 @@ body {
     content-visibility: visible !important;
   }
 }
+
+/* A tab the IDE has covered while the page still believes it is visible (#768): the browser would go on drawing every
+   animation for nobody. Set by useCoveredPageMark. */
+html[data-ccg-covered] *,
+html[data-ccg-covered] *::before,
+html[data-ccg-covered] *::after {
+  animation-play-state: paused !important;
+}

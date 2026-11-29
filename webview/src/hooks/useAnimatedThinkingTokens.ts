@@ -3,6 +3,7 @@ import {
   createThinkingTokenTweener,
   type ThinkingTokenTweener,
 } from '@/utils/thinkingTokenTweener';
+import { useCoveredByHost } from './useCoveredByHost';
 
 /**
  * Animates the live thinking-token estimate toward each new target so the count
@@ -19,14 +20,15 @@ export function useAnimatedThinkingTokens(target: number | undefined): number | 
   const tweener = tweenerRef.current;
 
   const [value, setValue] = useState<number | undefined>(() => tweener.valueAt(Date.now()));
+  const covered = useCoveredByHost();
 
   useEffect(() => {
     tweener.update(target, Date.now());
     setValue(tweener.valueAt(Date.now()));
-    if (target === undefined) return;
+    if (target === undefined || covered) return;
     const id = setInterval(() => setValue(tweener.valueAt(Date.now())), 100);
     return () => clearInterval(id);
-  }, [target, tweener]);
+  }, [target, tweener, covered]);
 
   return value;
 }

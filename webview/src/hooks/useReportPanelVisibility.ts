@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useBridge } from './useBridge';
 import { MessageType } from '@/shared';
+import { isPageShowing, subscribeShowing } from '@/utils/pageShowing';
 
 /**
  * How long the page has to stay hidden before it is reported hidden. In the JetBrains JCEF
@@ -15,12 +16,9 @@ export const HIDDEN_REPORT_DELAY_MS = 1_000;
  * is looking at (see `stopIdleSessions` in the backend).
  *
  * "Showing" is not keyboard focus: a window the user has clicked away from but can still see is
- * being watched. It is `document.visibilityState`, and in an IDE also what the host says. On IDE
- * 2024.2 a tab behind another editor tab turns hidden by itself; on 2026.3 it does not (measured:
- * the page stayed visible and kept drawing frames), so the IDE tells the page through the
- * `ide-panel-showing` event and `window.__ccgHostShowing`. Either one saying "not showing" is
- * enough. Fire and forget; a dropped report leaves the backend believing the screen is showing,
- * which only keeps a CLI alive longer.
+ * being watched. The answer is `isPageShowing`: the browser's, and in an IDE also the host's.
+ * Fire and forget; a dropped report leaves the backend believing the screen is showing, which
+ * only keeps a CLI alive longer.
  *
  * On unmount a hidden screen reports showing, so a screen that has gone away cannot leave
  * the backend counting it as hidden.
@@ -38,31 +36,24 @@ export function useReportPanelVisibility(): void {
       void send(MessageType.REPORT_PANEL_VISIBILITY, { visible }).catch(() => {});
     };
 
-    // Undefined until the host has said anything, which counts as showing.
-    const notShowing = () =>
-      document.visibilityState === 'hidden' ||
-      (window as unknown as { __ccgHostShowing?: boolean }).__ccgHostShowing === false;
-
     const refresh = () => {
       if (timer !== undefined) clearTimeout(timer);
       timer = undefined;
-      if (!notShowing()) {
+      if (isPageShowing()) {
         report(true);
         return;
       }
       timer = setTimeout(() => {
         timer = undefined;
-        if (notShowing()) report(false);
+        if (!isPageShowing()) report(false);
       }, HIDDEN_REPORT_DELAY_MS);
     };
 
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('ide-panel-showing', refresh);
+    const unsubscribe = subscribeShowing(refresh);
     refresh();
 
     return () => {
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('ide-panel-showing', refresh);
+      unsubscribe();
       if (timer !== undefined) clearTimeout(timer);
       if (reported === false) void send(MessageType.REPORT_PANEL_VISIBILITY, { visible: true }).catch(() => {});
     };
