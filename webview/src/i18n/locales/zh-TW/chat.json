@@ -496,6 +496,12 @@
         "claudeFolder": "本次工作階段允許編輯此專案的 .claude 資料夾",
         "claudeUserFolder": "本次工作階段允許編輯 ~/.claude 資料夾"
       },
+      "keptAllow": {
+        "toolInProject": "在此專案中允許所有 {{tool}}",
+        "rulesInProject": "在此專案中允許 {{rules}}",
+        "toolEverywhere": "在所有專案中允許所有 {{tool}}",
+        "rulesEverywhere": "在所有專案中允許 {{rules}}"
+      },
       "sessionAllowHint": "在本次工作階段結束前不再詢問",
       "sessionAllowEditHint": "維持目前模式。在本次工作階段結束前不再詢問編輯",
       "sessionAllowEnableHint": "會先顯示警告",

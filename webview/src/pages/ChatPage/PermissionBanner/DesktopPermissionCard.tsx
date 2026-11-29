@@ -5,12 +5,13 @@ import { useTranslation } from '@/i18n';
 import { Tooltip } from '@/components/Tooltip';
 import { useSessionContext } from '@/contexts/SessionContext';
 import { InputModeValues } from '@/types/chatInput';
-import { alwaysAllowFromSuggestions, alwaysAllowScope, allowsEveryUse, type ClaudeFolder } from '@/shared';
+import { alwaysAllowFromSuggestions, alwaysAllowScope, allowsEveryUse, isKeptBeyondSession, type ClaudeFolder } from '@/shared';
 import type { TranscriptViewMode } from '@/types/settings';
 import type { PendingPermission } from '../../../hooks/usePendingPermissions';
 import { getLastAllowChoice, setLastAllowChoice } from './lastAllowChoice';
 import { formatToolName } from '@/utils/formatToolName';
 import { TitleWithFileLink } from './TitleWithFileLink';
+import { alwaysAllowLabel } from './alwaysAllowLabel';
 
 /**
  * The tools whose permission prompt is drawn as the desktop app draws it, in the views that follow the
@@ -26,12 +27,6 @@ function isOtherCardTool(toolName: string): boolean {
 
 export function usesDesktopPermissionCard(toolName: string, viewMode: TranscriptViewMode | null): boolean {
   return viewMode !== null && (DESKTOP_CARD_TOOLS.has(toolName) || isOtherCardTool(toolName));
-}
-
-/** `mcp__server__tool` as "tool (server)"; any other name as it is. */
-function toolLabel(toolName: string): string {
-  const match = /^mcp__(.+?)__(.+)$/.exec(toolName);
-  return match ? `${match[2]} (${match[1]})` : toolName;
 }
 
 interface Props {
@@ -129,7 +124,7 @@ function questionFor(permission: PendingPermission, t: (key: string, values?: Re
     return t('permissionBanner.card.questionAgent', { description }).trim();
   }
   if (isOtherCardTool(permission.toolName)) {
-    return t('permissionBanner.card.questionTool', { tool: toolLabel(permission.toolName) });
+    return t('permissionBanner.card.questionTool', { tool: formatToolName(permission.toolName) });
   }
   const action = permission.toolName === 'WebSearch' ? 'actionSearchWeb' : 'actionRunCommand';
   return t('permissionBanner.card.question', { action: t(`permissionBanner.card.${action}`) });
@@ -163,6 +158,8 @@ export function DesktopPermissionCard(props: Props) {
     ? undefined
     : alwaysAllowFromSuggestions(permission.toolName, permission.suggestions);
   const alwaysAvailable = alwaysRules !== undefined;
+  // The rules that outlive the session, which the classic prompt offers as "allow all ... in this project" (#777).
+  const keptRules = alwaysRules && isKeptBeyondSession(alwaysRules) ? alwaysRules : undefined;
 
   // Switching to Auto is offered from the modes that ask, and only where the CLI allows Auto at all.
   const canSwitchToAuto =
@@ -196,28 +193,25 @@ export function DesktopPermissionCard(props: Props) {
   const [everyUseBefore, everyUseAfter = ''] = t('permissionBanner.card.everyUseOf', { tool: FILE_MARKER }).split(FILE_MARKER);
 
   const menuItems: Array<{ key: string; label: string; description?: string; onSelect: () => void }> = [];
+  const allowAlways = () => {
+    setLastAllowChoice('always');
+    onApproveAlways();
+  };
   if (alwaysAvailable) {
-    // The one that does not lead is in the menu, with where the rule is kept under "Always allow".
-    menuItems.push(
-      alwaysLeads
-        ? {
-            key: 'once',
-            label: t('permissionBanner.card.allowOnce'),
-            onSelect: () => {
-              setLastAllowChoice('once');
-              onApprove();
-            },
-          }
-        : {
-            key: 'always',
-            label: t('permissionBanner.card.alwaysAllow'),
-            description: scopeLine,
-            onSelect: () => {
-              setLastAllowChoice('always');
-              onApproveAlways();
-            },
-          },
-    );
+    // The one that does not lead is in the menu, with where the rule is kept under "Always allow". A rule that outlives
+    // the session has its own line further down, there whichever answer leads.
+    if (alwaysLeads) {
+      menuItems.push({
+        key: 'once',
+        label: t('permissionBanner.card.allowOnce'),
+        onSelect: () => {
+          setLastAllowChoice('once');
+          onApprove();
+        },
+      });
+    } else if (!keptRules) {
+      menuItems.push({ key: 'always', label: t('permissionBanner.card.alwaysAllow'), description: scopeLine, onSelect: allowAlways });
+    }
   }
   if (canAcceptEdits) {
     menuItems.push({
@@ -250,6 +244,15 @@ export function DesktopPermissionCard(props: Props) {
       },
     });
   }
+  // Under the session line, as in the classic prompt.
+  if (keptRules) {
+    menuItems.push({
+      key: 'always',
+      label: alwaysAllowLabel(t, permission.toolName, keptRules, 'permissionBanner.card.keptAllow'),
+      description: scopeLine,
+      onSelect: allowAlways,
+    });
+  }
   if (canSwitchToAuto) {
     menuItems.push({
       key: 'auto',
@@ -260,13 +263,18 @@ export function DesktopPermissionCard(props: Props) {
   }
 
   const primaryLabel = alwaysLeads ? t('permissionBanner.card.alwaysAllow') : t('permissionBanner.card.allowOnce');
-  // The hover line says where the rule is kept, as the desktop app's does ("Saves to local project settings").
-  const primaryTitle = alwaysLeads ? scopeLine : undefined;
+  // The hover box of "Always allow": for a rule that outlives the session, the classic prompt's line for the same
+  // answer, and under it where the rule is kept, as the desktop app's does ("Saves to local project settings").
+  const primaryTitle = !alwaysLeads ? undefined : keptRules ? (
+    <span className="flex flex-col">
+      <span>{alwaysAllowLabel(t, permission.toolName, keptRules)}</span>
+      <span className="text-white/60">{scopeLine}</span>
+    </span>
+  ) : (
+    scopeLine
+  );
   const primaryAction = alwaysLeads
-    ? () => {
-        setLastAllowChoice('always');
-        onApproveAlways();
-      }
+    ? allowAlways
     : () => {
         setLastAllowChoice('once');
         onApprove();
@@ -371,8 +379,8 @@ export function DesktopPermissionCard(props: Props) {
             {t('permissionBanner.card.deny')}
           </button>
 
-          <Tooltip content={primaryTitle} desktop="large">
           <div className="relative flex h-[1.9062rem] items-stretch rounded-[0.5625rem] bg-text-primary/[0.92] text-text-inverse">
+              <Tooltip content={primaryTitle} desktop="large" maxWidth="calc(100vw - 1rem)">
               <button
                 type="button"
                 data-testid="permission-primary"
@@ -383,6 +391,7 @@ export function DesktopPermissionCard(props: Props) {
               >
                 {primaryLabel}
               </button>
+              </Tooltip>
             {menuItems.length > 0 && (
               <Tippy
                 visible={menuOpen}
@@ -397,7 +406,7 @@ export function DesktopPermissionCard(props: Props) {
                     <div
                       role="menu"
                       data-testid="permission-menu"
-                      className="min-w-[16rem] max-w-[20rem] rounded-xl bg-surface-hover p-1.5 text-text-primary shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
+                      className="w-max min-w-[16rem] max-w-[calc(100vw-1rem)] rounded-xl bg-surface-hover p-1.5 text-text-primary shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
                     >
                       {menuItems.map((item) => (
                         <button
@@ -435,7 +444,6 @@ export function DesktopPermissionCard(props: Props) {
               </Tippy>
             )}
           </div>
-          </Tooltip>
         </div>
       </div>
     </div>

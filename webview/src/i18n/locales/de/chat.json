@@ -497,6 +497,12 @@
         "claudeFolder": "Änderungen im .claude-Ordner dieses Projekts in dieser Sitzung erlauben",
         "claudeUserFolder": "Änderungen im Ordner ~/.claude in dieser Sitzung erlauben"
       },
+      "keptAllow": {
+        "toolInProject": "Alle {{tool}} in diesem Projekt erlauben",
+        "rulesInProject": "{{rules}} in diesem Projekt erlauben",
+        "toolEverywhere": "Alle {{tool}} in allen Projekten erlauben",
+        "rulesEverywhere": "{{rules}} in allen Projekten erlauben"
+      },
       "sessionAllowHint": "Fragt bis zum Ende dieser Sitzung nicht mehr nach",
       "sessionAllowEditHint": "Behält den aktuellen Modus bei. Fragt bis zum Ende dieser Sitzung nicht mehr nach Änderungen",
       "sessionAllowEnableHint": "Zeigt zuerst eine Warnung",

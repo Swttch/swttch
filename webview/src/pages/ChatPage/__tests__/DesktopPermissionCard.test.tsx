@@ -89,7 +89,7 @@ describe('DesktopPermissionCard — a fetch, a sub-agent and an MCP tool', () =>
 
   it('asks about a tool of an MCP server by its name and the server', () => {
     setup(permission({ toolName: 'mcp__context7__resolve-library-id', input: { libraryName: 'react' } }));
-    expect(screen.getByTestId('desktop-permission-card')).toHaveTextContent('Allow Claude to use resolve-library-id (context7)?');
+    expect(screen.getByTestId('desktop-permission-card')).toHaveTextContent('Allow Claude to use Context7 [resolve-library-id]?');
   });
 });
 
@@ -412,9 +412,85 @@ describe('DesktopPermissionCard — keys', () => {
     const second = setup();
     expect(screen.getByTestId('permission-primary')).toHaveTextContent('Allow once');
     fireEvent.click(screen.getByTestId('permission-more'));
-    expect(screen.getByTestId('permission-menu-always')).toHaveTextContent('Always allow');
+    expect(screen.getByTestId('permission-menu-always')).toHaveTextContent('Allow Bash(ls:*) in this project');
     fireEvent.click(screen.getByTestId('permission-menu-always'));
     expect(second.onApproveAlways).toHaveBeenCalledTimes(1);
+  });
+});
+
+// #777: a rule that outlives the session has the classic prompt's line in the menu too, and in the button's hover box.
+describe('DesktopPermissionCard — allowing in this project, #777', () => {
+  const menu = () => screen.getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'));
+
+  it('keeps its line under the session line while "Always allow" leads', () => {
+    const onApproveAlways = vi.fn();
+    render(
+      <DesktopPermissionCard
+        permission={permission()}
+        preview={null}
+        onApprove={vi.fn()}
+        onApproveAlways={onApproveAlways}
+        onApproveForSession={vi.fn()}
+        onDeny={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('permission-primary')).toHaveTextContent('Always allow');
+    fireEvent.click(screen.getByTestId('permission-more'));
+
+    expect(menu()).toEqual([
+      'permission-menu-once',
+      'permission-menu-session',
+      'permission-menu-always',
+      'permission-menu-auto',
+    ]);
+    const line = screen.getByTestId('permission-menu-always');
+    expect(line).toHaveTextContent('Allow Bash(ls:*) in this project');
+    expect(line).toHaveTextContent('Saves to local project settings');
+
+    fireEvent.click(line);
+    expect(onApproveAlways).toHaveBeenCalledTimes(1);
+  });
+
+  it('is in the menu once when "Allow once" leads', () => {
+    setLastAllowChoice('once');
+    setup();
+    fireEvent.click(screen.getByTestId('permission-more'));
+
+    expect(menu().filter((id) => id === 'permission-menu-always')).toHaveLength(1);
+    expect(screen.getByTestId('permission-menu')).not.toHaveTextContent('Always allow');
+  });
+
+  it('names every use of a tool when the rule is for the whole tool', () => {
+    setup(
+      permission({
+        toolName: 'mcp__demo_notes__echo_value',
+        input: { text: 'a' },
+        suggestions: [
+          { type: 'addRules', behavior: 'allow', destination: 'localSettings', rules: [{ toolName: 'mcp__demo_notes__echo_value' }] },
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByTestId('permission-more'));
+
+    expect(screen.getByTestId('permission-menu-always')).toHaveTextContent('Allow all Demo Notes [echo_value] in this project');
+  });
+
+  it('shows the classic line and where the rule is kept on hovering "Always allow"', async () => {
+    setup();
+    fireEvent.mouseEnter(screen.getByTestId('permission-primary'));
+
+    await waitFor(() => expect(document.body).toHaveTextContent('Yes, allow Bash(ls:*) in this project'));
+    expect(document.body).toHaveTextContent('Saves to local project settings');
+  });
+
+  it('leaves a rule for the session alone under "Always allow", which says it is for this session', () => {
+    setLastAllowChoice('once');
+    setup(permission({ suggestions: [{ ...SUGGESTION[0], destination: 'session' }] }));
+    fireEvent.click(screen.getByTestId('permission-more'));
+
+    const line = screen.getByTestId('permission-menu-always');
+    expect(line).toHaveTextContent('Always allow');
+    expect(line).not.toHaveTextContent('in this project');
   });
 });
 

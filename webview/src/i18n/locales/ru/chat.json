@@ -503,6 +503,12 @@
         "claudeFolder": "Разрешить правки в папке .claude этого проекта в этой сессии",
         "claudeUserFolder": "Разрешить правки в папке ~/.claude в этой сессии"
       },
+      "keptAllow": {
+        "toolInProject": "Разрешить все {{tool}} в этом проекте",
+        "rulesInProject": "Разрешить {{rules}} в этом проекте",
+        "toolEverywhere": "Разрешить все {{tool}} во всех проектах",
+        "rulesEverywhere": "Разрешить {{rules}} во всех проектах"
+      },
       "sessionAllowHint": "Больше не спрашивать до конца этой сессии",
       "sessionAllowEditHint": "Текущий режим не меняется. Больше не спрашивать о правках до конца этой сессии",
       "sessionAllowEnableHint": "Сначала показывает предупреждение",

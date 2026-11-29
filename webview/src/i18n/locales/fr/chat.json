@@ -497,6 +497,12 @@
         "claudeFolder": "Autoriser les modifications dans le dossier .claude de ce projet pour cette session",
         "claudeUserFolder": "Autoriser les modifications dans le dossier ~/.claude pour cette session"
       },
+      "keptAllow": {
+        "toolInProject": "Autoriser tous les {{tool}} pour ce projet",
+        "rulesInProject": "Autoriser {{rules}} pour ce projet",
+        "toolEverywhere": "Autoriser tous les {{tool}} pour tous les projets",
+        "rulesEverywhere": "Autoriser {{rules}} pour tous les projets"
+      },
       "sessionAllowHint": "Ne redemande plus jusqu’à la fin de cette session",
       "sessionAllowEditHint": "Conserve le mode actuel. Ne redemande plus pour les modifications jusqu’à la fin de cette session",
       "sessionAllowEnableHint": "Affiche d’abord un avertissement",

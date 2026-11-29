@@ -501,6 +501,12 @@
         "claudeFolder": "Allow edits in this project’s .claude folder this session",
         "claudeUserFolder": "Allow edits in your ~/.claude folder this session"
       },
+      "keptAllow": {
+        "toolInProject": "Allow all {{tool}} in this project",
+        "rulesInProject": "Allow {{rules}} in this project",
+        "toolEverywhere": "Allow all {{tool}} in all projects",
+        "rulesEverywhere": "Allow {{rules}} in all projects"
+      },
       "sessionAllowHint": "Doesn’t ask again until this session ends",
       "sessionAllowEditHint": "Keeps the current mode. Doesn’t ask about edits again until this session ends",
       "sessionAllowEnableHint": "Shows a warning first",

@@ -496,6 +496,12 @@
         "claudeFolder": "このセッション中はこのプロジェクトの .claude フォルダーの編集を許可する",
         "claudeUserFolder": "このセッション中は ~/.claude フォルダーの編集を許可する"
       },
+      "keptAllow": {
+        "toolInProject": "このプロジェクトではすべての{{tool}}を許可する",
+        "rulesInProject": "このプロジェクトでは{{rules}}を許可する",
+        "toolEverywhere": "すべてのプロジェクトですべての{{tool}}を許可する",
+        "rulesEverywhere": "すべてのプロジェクトで{{rules}}を許可する"
+      },
       "sessionAllowHint": "このセッションが終わるまで確認しません",
       "sessionAllowEditHint": "現在のモードは変わりません。このセッションが終わるまで編集を確認しません",
       "sessionAllowEnableHint": "先に警告を表示します",

@@ -496,6 +496,12 @@
         "claudeFolder": "이번 세션에서 이 프로젝트의 .claude 폴더 편집 허용",
         "claudeUserFolder": "이번 세션에서 ~/.claude 폴더 편집 허용"
       },
+      "keptAllow": {
+        "toolInProject": "이 프로젝트에서 모든 {{tool}} 허용",
+        "rulesInProject": "이 프로젝트에서 {{rules}} 허용",
+        "toolEverywhere": "모든 프로젝트에서 모든 {{tool}} 허용",
+        "rulesEverywhere": "모든 프로젝트에서 {{rules}} 허용"
+      },
       "sessionAllowHint": "이 세션이 끝날 때까지 다시 묻지 않습니다",
       "sessionAllowEditHint": "현재 모드는 그대로 둡니다. 이 세션이 끝날 때까지 편집을 다시 묻지 않습니다",
       "sessionAllowEnableHint": "먼저 경고가 표시됩니다",

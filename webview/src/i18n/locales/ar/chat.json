@@ -509,6 +509,12 @@
         "claudeFolder": "السماح بالتعديلات في مجلد ‎.claude‎ لهذا المشروع لهذه الجلسة",
         "claudeUserFolder": "السماح بالتعديلات في مجلد ‎~/.claude‎ لهذه الجلسة"
       },
+      "keptAllow": {
+        "toolInProject": "السماح بجميع {{tool}} في هذا المشروع",
+        "rulesInProject": "السماح بـ {{rules}} في هذا المشروع",
+        "toolEverywhere": "السماح بجميع {{tool}} في كل المشاريع",
+        "rulesEverywhere": "السماح بـ {{rules}} في كل المشاريع"
+      },
       "sessionAllowHint": "لن يُطلب مجددًا حتى تنتهي هذه الجلسة",
       "sessionAllowEditHint": "يبقى الوضع الحالي كما هو. لن يُسأل عن التعديلات مجددًا حتى تنتهي هذه الجلسة",
       "sessionAllowEnableHint": "يعرض تحذيرًا أولًا",

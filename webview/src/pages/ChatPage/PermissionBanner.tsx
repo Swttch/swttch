@@ -4,6 +4,7 @@ import { ApprovalPanel } from './ApprovalPanel';
 import { OptionItem } from './ApprovalPanel/OptionButton';
 import { TitleWithFileLink } from './PermissionBanner/TitleWithFileLink';
 import { desktopCardPreview, permissionPreview, permissionSubtitle } from './PermissionBanner/PermissionPreview';
+import { alwaysAllowLabel } from './PermissionBanner/alwaysAllowLabel';
 import { DesktopPermissionCard, usesDesktopPermissionCard } from './PermissionBanner/DesktopPermissionCard';
 import { useTranscriptViewMode } from './message-renderers/transcriptViewMode';
 import { useChatStreamContext } from '../../contexts/ChatStreamContext';
@@ -20,13 +21,10 @@ import { InputModeValues } from '@/types/chatInput';
 import {
   FILE_EDIT_TOOLS,
   alwaysAllowFromSuggestions,
-  allowsEveryUse,
   claudeFolderOf,
   isKeptBeyondSession,
-  permissionRuleText,
   sessionAllowHolds,
   type ClaudeFolder,
-  type PermissionUpdate,
 } from '@/shared';
 import { useWorkingDirOrNull } from '@/contexts/WorkingDirContext';
 import { useClaudeHomeDir } from '@/contexts/ClaudeSettingsContext';
@@ -111,22 +109,6 @@ function getSessionLabel(t: TFunction, toolName: string, claudeFolder?: ClaudeFo
       }
       return t('permissionBanner.sessionLabel.default', { tool: formatToolName(toolName) });
   }
-}
-
-/**
- * The wording for "yes, and keep it" (#777), set beside the session line and worded as it is, with how far it reaches
- * in place of "this session".
- *
- * A rule for the whole tool names the tool as the session line does. A narrower one (a command, a web page's domain)
- * names the rule itself: "all Bash" would promise far more than the one command that is saved.
- */
-function getAlwaysLabel(t: TFunction, toolName: string, updates: PermissionUpdate[]): string {
-  const reach = updates.every((update) => update.destination === 'userSettings') ? 'Everywhere' : 'InProject';
-  if (allowsEveryUse(updates)) {
-    return t(`permissionBanner.alwaysLabel.tool${reach}`, { tool: formatToolName(toolName) });
-  }
-  const rules = updates.flatMap((update) => update.rules.map(permissionRuleText)).join(', ');
-  return t(`permissionBanner.alwaysLabel.rules${reach}`, { rules });
 }
 
 /**
@@ -314,7 +296,7 @@ export function PermissionBanner(props: Props) {
     }
     // Under the session line, where the terminal puts its "don't ask again".
     if (keptRules) {
-      rows.push({ action: 'always', option: { label: getAlwaysLabel(t, permission.toolName, keptRules) } });
+      rows.push({ action: 'always', option: { label: alwaysAllowLabel(t, permission.toolName, keptRules) } });
     }
     rows.push({ action: 'deny', option: { label: t('permissionBanner.no') } });
     return rows;

@@ -497,6 +497,12 @@
         "claudeFolder": "ویرایش در پوشه ‎.claude‎ این پروژه در این نشست مجاز باشد",
         "claudeUserFolder": "ویرایش در پوشه ‎~/.claude‎ در این نشست مجاز باشد"
       },
+      "keptAllow": {
+        "toolInProject": "همه {{tool}} در این پروژه مجاز باشند",
+        "rulesInProject": "{{rules}} در این پروژه مجاز باشد",
+        "toolEverywhere": "همه {{tool}} در همه پروژه‌ها مجاز باشند",
+        "rulesEverywhere": "{{rules}} در همه پروژه‌ها مجاز باشد"
+      },
       "sessionAllowHint": "تا پایان این نشست دیگر نمی‌پرسد",
       "sessionAllowEditHint": "حالت فعلی تغییر نمی‌کند. تا پایان این نشست دیگر درباره ویرایش‌ها نمی‌پرسد",
       "sessionAllowEnableHint": "ابتدا یک هشدار نشان می‌دهد",

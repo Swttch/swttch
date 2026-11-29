@@ -497,6 +497,12 @@
         "claudeFolder": "Permitir edições na pasta .claude deste projeto nesta sessão",
         "claudeUserFolder": "Permitir edições na pasta ~/.claude nesta sessão"
       },
+      "keptAllow": {
+        "toolInProject": "Permitir todo(a) {{tool}} neste projeto",
+        "rulesInProject": "Permitir {{rules}} neste projeto",
+        "toolEverywhere": "Permitir todo(a) {{tool}} em todos os projetos",
+        "rulesEverywhere": "Permitir {{rules}} em todos os projetos"
+      },
       "sessionAllowHint": "Não pergunta novamente até o fim desta sessão",
       "sessionAllowEditHint": "Mantém o modo atual. Não pergunta sobre edições novamente até o fim desta sessão",
       "sessionAllowEnableHint": "Mostra um aviso primeiro",
