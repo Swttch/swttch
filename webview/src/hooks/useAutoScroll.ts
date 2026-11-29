@@ -12,9 +12,17 @@ import {
   shouldPullToBottom,
   shouldShowScrollToBottom,
 } from '@/utils/autoScroll';
+import { canWatchScrollBox, watchScrollBox } from '@/utils/watchScrollBox';
+import { isCoveredByHost, subscribeShowing } from '@/utils/pageShowing';
 
 /** How long scrolling has to pause before the position is written down. */
 const SAVE_DEBOUNCE_MS = 300;
+
+/** How many frames in a row the view has to stay as it was before the frame loop rests. */
+const STILL_FRAMES_BEFORE_REST = 30;
+
+/** What one frame takes, for the first frame after a rest: the time of the rest is not time a glide has to make up. */
+const FRAME_MS = 16;
 
 export interface UseAutoScrollOptions {
   /**
@@ -105,6 +113,15 @@ export interface UseAutoScroll {
  * content keeps growing after the data lands (markdown, code blocks, images
  * laying out), and a check that only ran once would miss all of that.
  *
+ * The frames rest while nothing changes (#768): a frame asked for is a frame
+ * the browser produces, so a loop with no end kept every chat tab drawing at
+ * the display's rate. They run for as long as a reply streams, a glide is under
+ * way or the view keeps changing, and start again when the element or what is in
+ * it changes (see `watchScrollBox`) or the caller asks for something.
+ *
+ * While the IDE covers the page (see `isCoveredByHost`) nobody sees it move, so
+ * each change gets one frame, with a jump where there would have been a glide.
+ *
  * The frame loop, the first positioning, the remembered position and the
  * re-arming are the main chat's own code moved here unchanged; an equivalence
  * test (useAutoScroll.mainEquivalence.test.tsx) holds them to the version the
@@ -160,6 +177,15 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScroll {
   // knows how long the frame took. Null before the first frame.
   const lastFrameAtRef = useRef<number | null>(null);
 
+  // The frame loop is resting: no frame has been asked for since the last one.
+  const restingRef = useRef(false);
+  // `releaseFollow` was called while resting, when there was no recent frame to date it by.
+  const releasedAtRestRef = useRef(false);
+  // The element being watched for changes, so that its replacement can be noticed.
+  const watchedElRef = useRef<HTMLElement | null>(null);
+  // Starts the frame loop again. Set by the loop that is running.
+  const wakeRef = useRef<() => void>(() => {});
+
   // Clean up timers on unmount
   useEffect(() => {
     return () => {
@@ -172,6 +198,7 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScroll {
     isInitialScrollDoneRef.current = false;
     autoFollowRef.current = true;
     lastReaderUpAtRef.current = -Infinity;
+    releasedAtRestRef.current = false;
     glidingRef.current = false;
   }, [resetKey]);
 
@@ -185,14 +212,40 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScroll {
       // Sending is the reader asking for the reply, so the pull must not wait on
       // a move up made just before.
       lastReaderUpAtRef.current = -Infinity;
+      releasedAtRestRef.current = false;
     }
   }, [rearmKey]);
 
   // Drive auto-follow and scroll positioning from requestAnimationFrame
   useEffect(() => {
     let rafId = 0;
+    let stillFrames = 0;
+    // The view as the last frame left it.
+    let lastView = '';
+    let unwatch = () => {};
+
+    const wake = () => {
+      stillFrames = 0;
+      if (rafId === 0) rafId = requestAnimationFrame(tick);
+    };
+
     const tick = (now: number) => {
+      rafId = 0;
+      const resumed = restingRef.current;
+      restingRef.current = false;
+      if (releasedAtRestRef.current) {
+        releasedAtRestRef.current = false;
+        lastReaderUpAtRef.current = now - FRAME_MS;
+      }
+
+      const covered = isCoveredByHost();
       const el = scrollRef.current;
+      if (el !== watchedElRef.current) {
+        unwatch();
+        watchedElRef.current = el;
+        unwatch = el && canWatchScrollBox() ? watchScrollBox(el, wake) : () => {};
+      }
+
       if (el) {
         if (repositionOnRemountRef.current && el !== positionedElRef.current) {
           // A new scrolling element starts at the top. Position it the way a
@@ -256,6 +309,10 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScroll {
             if (isStreamingRef.current && !prefersReducedMotion()) glidingRef.current = true;
             else el.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
           }
+          if (glidingRef.current && covered) {
+            glidingRef.current = false;
+            el.scrollTop = el.scrollHeight - el.clientHeight;
+          }
           if (glidingRef.current) {
             const bottom = el.scrollHeight - el.clientHeight;
             const gap = bottom - el.scrollTop;
@@ -265,7 +322,8 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScroll {
               if (gap > 0) el.scrollTop = bottom;
               glidingRef.current = false;
             } else {
-              el.scrollTop = el.scrollTop + glideStep(gap, lastFrameAtRef.current === null ? 0 : now - lastFrameAtRef.current);
+              const sinceLastFrame = lastFrameAtRef.current === null ? 0 : now - lastFrameAtRef.current;
+              el.scrollTop = el.scrollTop + glideStep(gap, resumed ? FRAME_MS : sinceLastFrame);
             }
           }
           lastScrollHeightRef.current = el.scrollHeight;
@@ -275,11 +333,45 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScroll {
         }
       }
       lastFrameAtRef.current = now;
-      rafId = requestAnimationFrame(tick);
+
+      // With no element to watch, or no way to watch one, only a next frame can find out what changed.
+      if (el && canWatchScrollBox()) {
+        const view = `${el.scrollTop} ${el.scrollHeight} ${el.clientHeight}`;
+        // A glide under way moves the view in every frame, so it shows here too.
+        const busy = isStreamingRef.current || view !== lastView;
+        lastView = view;
+        stillFrames = busy ? 0 : stillFrames + 1;
+        if (covered || stillFrames >= STILL_FRAMES_BEFORE_REST) {
+          restingRef.current = true;
+          return;
+        }
+      }
+      // Something in this frame may have asked for the next one already.
+      if (rafId === 0) rafId = requestAnimationFrame(tick);
     };
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+
+    wakeRef.current = wake;
+    wake();
+    // Shown again, the frames a streaming reply needs start with it.
+    const unsubscribe = subscribeShowing(wake);
+    return () => {
+      unsubscribe();
+      cancelAnimationFrame(rafId);
+      unwatch();
+      watchedElRef.current = null;
+      wakeRef.current = () => {};
+    };
   }, [autoScrollThreshold]);
+
+  // What the loop reads from its caller changed, which the element may show nothing of.
+  useEffect(() => {
+    wakeRef.current();
+  }, [resetKey, storageKey, hasContent, isStreaming, rearmKey]);
+
+  // A render may have put another scrolling element in place of the watched one.
+  useEffect(() => {
+    if (scrollRef.current !== watchedElRef.current) wakeRef.current();
+  });
 
   const handleScroll = useCallback(() => {
     const el = scrollRef.current;
@@ -303,12 +395,14 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScroll {
     // own (#701): during a reply it carries straight on into following it.
     autoFollowRef.current = true;
     lastReaderUpAtRef.current = -Infinity;
+    releasedAtRestRef.current = false;
     if (options?.instant || prefersReducedMotion()) {
       glidingRef.current = false;
       el.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
-      return;
+    } else {
+      glidingRef.current = true;
     }
-    glidingRef.current = true;
+    wakeRef.current();
   }, []);
 
   const releaseFollow = useCallback(() => {
@@ -316,7 +410,9 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScroll {
     glidingRef.current = false;
     // Counted as the reader moving the view up, so the pull also waits out the
     // hold time while the jump has not yet carried the view away from the bottom.
-    lastReaderUpAtRef.current = lastFrameAtRef.current ?? -Infinity;
+    if (restingRef.current) releasedAtRestRef.current = true;
+    else lastReaderUpAtRef.current = lastFrameAtRef.current ?? -Infinity;
+    wakeRef.current();
   }, []);
 
   return {

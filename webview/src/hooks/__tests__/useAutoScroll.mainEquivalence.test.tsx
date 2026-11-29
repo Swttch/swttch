@@ -18,6 +18,10 @@
  * localStorage read/write/delete, and every `scrollTo` call with its arguments.
  * The two recordings must be identical.
  *
+ * The frame loop also rests while nothing changes (#768), where the yardstick
+ * runs on every frame. The comparison does not set that aside: both must record
+ * the same things whether or not a frame was run.
+ *
  * Two differences are intended and are kept out of the comparison, not out of
  * the yardstick:
  *

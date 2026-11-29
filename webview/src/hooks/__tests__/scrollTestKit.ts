@@ -10,6 +10,10 @@ import { act, fireEvent } from '@testing-library/react';
  * are replaced here with versions a test drives by hand: frames run only when
  * `flushFrames` is called, and scroll metrics are whatever the test sets, with
  * `scrollTop` clamped the way a browser clamps it.
+ *
+ * A browser also tells a page that something changed size. The hook rests until
+ * it hears so (#768), so setting a new content height tells whoever watches the
+ * element.
  */
 
 export interface RafQueue {
@@ -19,12 +23,42 @@ export interface RafQueue {
    * (16 by default) after every frame.
    */
   flushFrames(count?: number, frameMs?: number): void;
+  /** How many frames have been asked for and not yet run. 0 means nothing is looping. */
+  pending(): number;
+}
+
+/** Everything watching sizes, so a change of content height can be told to it. */
+const sizeWatchers = new Set<{ targets: Set<Element>; notify: () => void }>();
+
+function installSizeWatching(): void {
+  sizeWatchers.clear();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      private readonly watcher: { targets: Set<Element>; notify: () => void };
+      constructor(callback: ResizeObserverCallback) {
+        this.watcher = { targets: new Set(), notify: () => callback([], this as unknown as ResizeObserver) };
+      }
+      observe(target: Element) {
+        this.watcher.targets.add(target);
+        sizeWatchers.add(this.watcher);
+      }
+      unobserve(target: Element) {
+        this.watcher.targets.delete(target);
+      }
+      disconnect() {
+        this.watcher.targets.clear();
+        sizeWatchers.delete(this.watcher);
+      }
+    },
+  );
 }
 
 export function installRafQueue(): RafQueue {
   let queue = new Map<number, FrameRequestCallback>();
   let nextId = 0;
   let clock = 0;
+  installSizeWatching();
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     nextId += 1;
     queue.set(nextId, cb);
@@ -34,6 +68,7 @@ export function installRafQueue(): RafQueue {
     queue.delete(id);
   });
   return {
+    pending: () => queue.size,
     flushFrames(count = 1, frameMs = 16) {
       for (let i = 0; i < count; i++) {
         const callbacks = Array.from(queue.values());
@@ -99,6 +134,9 @@ export function stubScrollBox(
     setScrollHeight(value: number) {
       scrollHeight = value;
       top = clamp(top);
+      act(() => {
+        for (const watcher of sizeWatchers) if (watcher.targets.has(el)) watcher.notify();
+      });
     },
     userScrollTo(value: number) {
       top = clamp(value);

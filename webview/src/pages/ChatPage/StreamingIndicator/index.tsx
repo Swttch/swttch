@@ -5,6 +5,7 @@ import { randomPick } from './utils.ts';
 import { resolveSpinnerVerbs } from './spinnerVerbs.ts';
 import { useTranslation } from '@/i18n';
 import { useClaudeSettingsOrNull } from '@/contexts/ClaudeSettingsContext';
+import { useCoveredByHost } from '@/hooks/useCoveredByHost';
 
 interface Props {
     /**
@@ -76,13 +77,16 @@ export const StreamingIndicator: React.FC<Props> = ({ countdownSeconds = null, a
         }, delay);
     }, [getNextDelay]);
 
+    const covered = useCoveredByHost();
+
     // 아이콘 인터벌 (120ms)
     useEffect(() => {
+        if (covered) return;
         const interval = setInterval(() => {
             setFrameIdx((prev) => (prev + 1) % ICON_FRAMES.length);
         }, 120);
         return () => clearInterval(interval);
-    }, []);
+    }, [covered]);
 
     // 텍스트 변경 스케줄 초기화
     useEffect(() => {
