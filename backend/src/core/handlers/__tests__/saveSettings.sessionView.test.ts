@@ -4,7 +4,7 @@ import { homedir, tmpdir } from 'os';
 import { join } from 'path';
 import { saveSettingsHandler } from '../saveSettings';
 import { setCurrentChatHandler } from '../setCurrentChat';
-import { setCurrentChatScreen } from '../../features/currentChatScreen';
+import { applyDefaultViewChange, forgetCurrentChat, unloadCurrentChat } from '../../features/currentChatScreen';
 import { saveSessionView } from '../../features/sessionViews';
 import { SessionViewCollection } from '../../entities/session/SessionView.collection';
 import { MessageType } from '../../../shared';
@@ -22,7 +22,7 @@ describe('saving the default view', () => {
   const asConnections = connections as unknown as ConnectionManager;
   const bridge = {} as Bridge;
 
-  const onChat = (sessionId: string | null, connectionId = 'chat-conn') =>
+  const onChat = async (sessionId: string | null, connectionId = 'chat-conn') =>
     setCurrentChatHandler(
       connectionId,
       { type: MessageType.SET_CURRENT_CHAT, payload: { sessionId, workingDir: project }, timestamp: 0 },
@@ -49,7 +49,7 @@ describe('saving the default view', () => {
     process.env.CCG_HOME = join(root, 'ccg');
     rmSync(userSettings(), { force: true });
     vi.clearAllMocks();
-    setCurrentChatScreen(null);
+    await forgetCurrentChat();
     await saveSessionView('current', 'classic');
     await saveSessionView('other', 'verbose');
   });
@@ -62,8 +62,8 @@ describe('saving the default view', () => {
   });
 
   it('drops the view of the chat screen the user was on last, and of no other session', async () => {
-    onChat('other');
-    onChat('current');
+    await onChat('other');
+    await onChat('current');
 
     await save('thinking');
 
@@ -72,7 +72,7 @@ describe('saving the default view', () => {
   });
 
   it('tells the screens after the setting is saved, so what they ask for next is the new default', async () => {
-    onChat('current');
+    await onChat('current');
 
     await save('thinking');
 
@@ -83,7 +83,7 @@ describe('saving the default view', () => {
   it('keeps the view when the default of that screen stays as it was', async () => {
     mkdirSync(join(project, '.claude-code-gui'), { recursive: true });
     writeFileSync(join(project, '.claude-code-gui', 'settings.json'), '{"transcriptViewMode":"verbose"}', 'utf-8');
-    onChat('current');
+    await onChat('current');
 
     // The user's default under a project that sets its own: nothing changes for this screen.
     await save('thinking');
@@ -95,7 +95,7 @@ describe('saving the default view', () => {
   it('drops the view when removing the project’s value changes the default', async () => {
     mkdirSync(join(project, '.claude-code-gui'), { recursive: true });
     writeFileSync(join(project, '.claude-code-gui', 'settings.json'), '{"transcriptViewMode":"verbose"}', 'utf-8');
-    onChat('current');
+    await onChat('current');
 
     await save(null, 'project');
 
@@ -103,8 +103,8 @@ describe('saving the default view', () => {
   });
 
   it('tells only the screen holding a chat not started yet to drop its waiting pick', async () => {
-    onChat('current');
-    onChat(null, 'new-chat-conn');
+    await onChat('current');
+    await onChat(null, 'new-chat-conn');
 
     await save('thinking');
 
@@ -113,7 +113,7 @@ describe('saving the default view', () => {
   });
 
   it('leaves the views alone when another setting is saved', async () => {
-    onChat('current');
+    await onChat('current');
 
     await save('light', 'global', 'theme');
 
@@ -125,6 +125,56 @@ describe('saving the default view', () => {
     await save('thinking');
 
     expect(await views()).toHaveLength(2);
+    expect(released()).toEqual([]);
+  });
+
+  // The settings screen is open and the backend was started again since the chat was in front.
+  it('still knows the chat the user was on after the backend starts again', async () => {
+    await onChat('current');
+    unloadCurrentChat();
+
+    await save('thinking');
+
+    expect(await views()).toEqual([['other', 'verbose']]);
+    expect(released()).toEqual([[MessageType.SESSION_VIEW_DELETED, { sessionId: 'current' }]]);
+  });
+
+  it('drops the view when a settings file is edited by hand', async () => {
+    await onChat('current');
+    mkdirSync(join(project, '.claude-code-gui'), { recursive: true });
+    writeFileSync(join(project, '.claude-code-gui', 'settings.json'), '{"transcriptViewMode":"thinking"}', 'utf-8');
+
+    // What the settings file watcher calls.
+    await applyDefaultViewChange(asConnections);
+
+    expect(await views()).toEqual([['other', 'verbose']]);
+  });
+
+  it('releases once when the save and the file watcher both see the change', async () => {
+    await onChat('current');
+
+    await Promise.all([save('thinking'), applyDefaultViewChange(asConnections)]);
+
+    expect(released()).toHaveLength(1);
+  });
+
+  it('drops the view when the chat comes back and its default was changed while nothing was watching', async () => {
+    await onChat('current');
+    unloadCurrentChat();
+    mkdirSync(join(project, '.claude-code-gui'), { recursive: true });
+    writeFileSync(join(project, '.claude-code-gui', 'settings.json'), '{"transcriptViewMode":"thinking"}', 'utf-8');
+
+    await onChat('current', 'reconnected');
+
+    expect(await views()).toEqual([['other', 'verbose']]);
+  });
+
+  it('keeps the view when a file changes that leaves the default as it was', async () => {
+    await onChat('current');
+
+    await applyDefaultViewChange(asConnections);
+
+    expect(await views()).toContainEqual(['current', 'classic']);
     expect(released()).toEqual([]);
   });
 });

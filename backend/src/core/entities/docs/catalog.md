@@ -15,6 +15,7 @@ The tables of the entity system. Each row of this index points at the code that 
 | `prompt_categories` | `prompt` | Prompt categories, shared by every project | `prompt/PromptCategory.entity.ts` |
 | `prompt_category_item_links` | `prompt` | Which prompt sits in which category, and its place there | `prompt/PromptCategoryItemLink.entity.ts` |
 | `composer_drafts` | `composer` | The composer draft of a session: the message being written and the edits made to sends recalled from the history. Pictures are files under `composer-drafts/<sessionId>/` | `composer/ComposerDraft.entity.ts`; `features/composerDrafts.ts` |
+| `current_chats` | `session` | The chat the user was on last and the default view it had then, so a change of that default releases its view even after the backend starts again. One row at most | `session/CurrentChat.entity.ts`; `features/currentChatScreen.ts` |
 | `session_views` | `session` | The chat view each session is in: what its screen was switched to, or the default in effect when it was first shown | `session/SessionView.entity.ts`; `features/sessionViews.ts` |
 
 When you add a table, add a row here.

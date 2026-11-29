@@ -827,7 +827,7 @@ export async function handleMessage(
       panelFocusedHandler(connectionId, message, connections, bridge);
       break;
     case MessageType.SET_CURRENT_CHAT:
-      setCurrentChatHandler(connectionId, message, connections, bridge);
+      await setCurrentChatHandler(connectionId, message, connections, bridge);
       break;
     case MessageType.IMAGE_ATTACHED:
       imageAttachedHandler(connectionId, message, connections, bridge);

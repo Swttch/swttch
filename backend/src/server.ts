@@ -19,6 +19,7 @@ import { migrationRetry } from './core/features/migration-retry';
 import { onHostDebugLoggingChanged } from './core/features/debugLogging';
 import { MIGRATIONS } from './core/migrations/registry';
 import { initSettingsWatcher, stopSettingsWatcher } from './core/features/settings-watcher';
+import { applyDefaultViewChange } from './core/features/currentChatScreen';
 import { migrateSettingsToCorrectStore } from './core/features/settings-migration';
 import { ensureProfile } from './core/features/profile';
 import { resolveWhatsNewOnStartup } from './core/features/whats-new';
@@ -743,6 +744,8 @@ async function main() {
   const settingsWatcher = initSettingsWatcher((event, data) => {
     console.error('[node-backend]', `Broadcasting ${event} event`);
     connections.broadcastToAll(event, data);
+    // A settings file edited by hand changes a default as much as the settings screen does (#777).
+    if (event === MessageType.SETTINGS_CHANGED) void applyDefaultViewChange(connections);
   });
   settingsWatcher.startGlobalWatchers();
 
