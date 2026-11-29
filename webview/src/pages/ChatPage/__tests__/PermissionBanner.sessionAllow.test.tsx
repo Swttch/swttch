@@ -249,6 +249,104 @@ describe('the classic prompt — keeping the answer', () => {
   });
 });
 
+// #777: the third line of a command picks how much it keeps, on the rule's name, as the card's line does.
+describe('the classic prompt — choosing the rule of a command', () => {
+  const suggestions = [
+    { type: 'addRules', behavior: 'allow', destination: 'localSettings', rules: [{ toolName: 'Bash', ruleContent: 'touch a' }] },
+  ];
+  const command: PendingPermission = { ...bash, input: { command: 'touch a' }, suggestions };
+  const saved = (rule: Record<string, string>) => [
+    { type: 'addRules', behavior: 'allow', destination: 'localSettings', rules: [rule] },
+  ];
+  const chip = () => screen.getByTestId('permission-rule-chip');
+
+  beforeEach(() => {
+    mockViewMode = null;
+  });
+
+  const untouched = (h: ReturnType<typeof renderBanner>) => {
+    expect(h.onApprove).not.toHaveBeenCalled();
+    expect(h.onApproveAlways).not.toHaveBeenCalled();
+    expect(h.onDeny).not.toHaveBeenCalled();
+  };
+
+  it('opens the choices on the rule’s name, with a click or Enter, without answering', () => {
+    const h = renderBanner(command);
+    expect(chip()).toHaveTextContent('Bash(touch a)');
+
+    fireEvent.click(chip());
+    expect(screen.getByTestId('permission-rule-all')).toHaveTextContent('all Bash commands');
+    fireEvent.click(screen.getByTestId('permission-rule-close'));
+    fireEvent.keyDown(chip(), { key: 'Enter' });
+    untouched(h);
+  });
+
+  it('answers the line with the suggested rule from its number or a press', () => {
+    const h = renderBanner(command);
+    fireEvent.keyDown(window, { key: '3' });
+    fireEvent.click(screen.getByText('3'));
+
+    expect(h.onApproveAlways).toHaveBeenCalledTimes(2);
+    // No rules in their place: what the CLI suggested is kept.
+    expect(h.onApproveAlways).toHaveBeenLastCalledWith();
+  });
+
+  it('keeps digits, Enter and Escape in the field its own, Escape closing it alone', () => {
+    const h = renderBanner(command);
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByTestId('permission-rule-custom'));
+    const field = screen.getByTestId('permission-rule-input');
+    fireEvent.keyDown(field, { key: '4' });
+    fireEvent.change(field, { target: { value: 'touch *' } });
+    fireEvent.keyDown(field, { key: 'Escape' });
+
+    expect(screen.queryByTestId('permission-rule-panel')).not.toBeInTheDocument();
+    untouched(h);
+  });
+
+  it('closes what is open on an Escape from outside it, before anything is denied', () => {
+    const h = renderBanner(command);
+    fireEvent.click(chip());
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('permission-rule-panel')).not.toBeInTheDocument();
+    untouched(h);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(h.onDeny).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a rule the person wrote', () => {
+    const h = renderBanner(command);
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByTestId('permission-rule-custom'));
+    fireEvent.change(screen.getByTestId('permission-rule-input'), { target: { value: 'touch *' } });
+    fireEvent.keyDown(screen.getByTestId('permission-rule-input'), { key: 'Enter' });
+    untouched(h);
+
+    fireEvent.keyDown(window, { key: '3' });
+    expect(h.onApproveAlways).toHaveBeenCalledWith(saved({ toolName: 'Bash', ruleContent: 'touch *' }));
+  });
+
+  it('asks before keeping every command', async () => {
+    const h = renderBanner(command);
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByTestId('permission-rule-all'));
+    fireEvent.keyDown(window, { key: '3' });
+    expect(await screen.findByText('Always allow every Bash command?')).toBeInTheDocument();
+    // The digits are the question's meanwhile.
+    fireEvent.keyDown(window, { key: '1' });
+    untouched(h);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await waitFor(() => expect(h.onApproveAlways).toHaveBeenCalledWith(saved({ toolName: 'Bash' })));
+  });
+
+  it('draws the plain line where the CLI would ask again anyway', () => {
+    renderBanner({ ...command, request: { decision_reason_type: 'rule' } });
+    expect(screen.queryByTestId('permission-rule-chip')).not.toBeInTheDocument();
+  });
+});
+
 describe('the new permission card — a request the CLI would ask about again', () => {
   it('offers no session line', () => {
     renderBanner({ ...bash, request: { decision_reason_type: 'subcommandResults', classifier_approvable: true } });

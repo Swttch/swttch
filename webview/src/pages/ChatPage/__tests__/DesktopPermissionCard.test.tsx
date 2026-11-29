@@ -559,7 +559,10 @@ describe('DesktopPermissionCard — choosing the rule, #777', () => {
     const h = open();
     fireEvent.click(chip());
     fireEvent.click(screen.getByTestId('permission-rule-custom'));
-    expect(screen.getByTestId('permission-rule-input')).toHaveValue('ls:*');
+    const field = screen.getByTestId<HTMLTextAreaElement>('permission-rule-input');
+    expect(field).toHaveValue('ls:*');
+    expect(field).toHaveFocus();
+    expect(field.selectionStart).toBe(4);
 
     fireEvent.change(screen.getByTestId('permission-rule-input'), { target: { value: ' ls * ' } });
     fireEvent.keyDown(screen.getByTestId('permission-rule-input'), { key: 'Enter' });

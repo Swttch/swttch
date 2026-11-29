@@ -1,10 +1,13 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { ApprovalPanel } from './ApprovalPanel';
 import { OptionItem } from './ApprovalPanel/OptionButton';
 import { TitleWithFileLink } from './PermissionBanner/TitleWithFileLink';
 import { desktopCardPreview, permissionPreview, permissionSubtitle } from './PermissionBanner/PermissionPreview';
 import { alwaysAllowLabel } from './PermissionBanner/alwaysAllowLabel';
+import { RuleSentence } from './PermissionBanner/RuleScopeLine';
+import { canChooseRule } from './PermissionBanner/ruleChoice';
+import { useRuleChoice } from './PermissionBanner/useRuleChoice';
 import { DesktopPermissionCard, usesDesktopPermissionCard } from './PermissionBanner/DesktopPermissionCard';
 import { useTranscriptViewMode } from './message-renderers/transcriptViewMode';
 import { useChatStreamContext } from '../../contexts/ChatStreamContext';
@@ -21,6 +24,7 @@ import { InputModeValues } from '@/types/chatInput';
 import {
   FILE_EDIT_TOOLS,
   alwaysAllowFromSuggestions,
+  alwaysAllowScope,
   claudeFolderOf,
   isKeptBeyondSession,
   sessionAllowHolds,
@@ -269,6 +273,17 @@ export function PermissionBanner(props: Props) {
     return updates && isKeptBeyondSession(updates) ? updates : undefined;
   }, [suppressed, permission.toolName, permission.suggestions]);
 
+  const alwaysScope = alwaysAllowScope(permission.toolName, permission.suggestions);
+  const rule = useRuleChoice({
+    requestId: permission.controlRequestId,
+    toolName: permission.toolName,
+    scopeLine: alwaysScope ? t(`permissionBanner.card.scope.${alwaysScope}`) : t('permissionBanner.card.alwaysAllowHint'),
+    onAllow: onApproveAlways ?? onApprove,
+  });
+  // A command's rule can be widened or rewritten here as on the card, except where the CLI would ask again anyway.
+  const choosableRules =
+    keptRules && sessionHolds && !claudeFolder && canChooseRule(permission.toolName, keptRules) ? keptRules : undefined;
+
   const choices = useMemo(() => {
     const rows: Array<{ action: 'once' | 'session' | 'deny' | 'always'; option: Omit<OptionItem, 'key'> }> = [
       { action: 'once', option: { label: t('permissionBanner.yes') } },
@@ -297,12 +312,32 @@ export function PermissionBanner(props: Props) {
     }
     // Under the session line, where the terminal puts its "don't ask again".
     if (keptRules) {
-      rows.push({ action: 'always', option: { label: alwaysAllowLabel(t, permission.toolName, keptRules) } });
+      const label = alwaysAllowLabel(t, permission.toolName, keptRules);
+      let content: ReactNode;
+      if (choosableRules) {
+        const reach = choosableRules.every((update) => update.destination === 'userSettings') ? 'Everywhere' : 'InProject';
+        const [before, after = ''] = t(`permissionBanner.alwaysLabel.rules${reach}`, { rules: FILE_MARKER }).split(FILE_MARKER);
+        content = (
+          <RuleSentence
+            inline
+            toolName={permission.toolName}
+            suggested={choosableRules}
+            command={permission.input.command}
+            choice={rule.choice}
+            panel={rule.panel}
+            onChoose={rule.choose}
+            onPanel={rule.setPanel}
+            before={before}
+            after={after}
+          />
+        );
+      }
+      rows.push({ action: 'always', option: { label, content } });
     }
     rows.push({ action: 'deny', option: { label: t('permissionBanner.no') } });
     return rows;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, permission.toolName, claudeFolder, sessionOption, keptRules, allowAll.enable]);
+  }, [t, permission.toolName, permission.input.command, claudeFolder, sessionOption, keptRules, choosableRules, rule.choice, rule.panel, rule.choose, rule.setPanel, allowAll.enable]);
 
   const options: OptionItem[] = useMemo(
     () => choices.map((choice, index) => ({ ...choice.option, key: String(index + 1) })),
@@ -314,8 +349,11 @@ export function PermissionBanner(props: Props) {
     if (action === 'once') onApprove();
     else if (action === 'session') onApproveForSession();
     else if (action === 'deny') onDeny();
-    else if (action === 'always') (onApproveAlways ?? onApprove)();
-  }, [choices, onApprove, onApproveForSession, onApproveAlways, onDeny]);
+    else if (action === 'always') {
+      if (choosableRules) rule.allow(choosableRules);
+      else (onApproveAlways ?? onApprove)();
+    }
+  }, [choices, choosableRules, rule, onApprove, onApproveForSession, onApproveAlways, onDeny]);
 
   /**
    * Cancelling is "stop what you are doing", not "no to this one file".
@@ -325,10 +363,16 @@ export function PermissionBanner(props: Props) {
    * interruption comes back as an answer. Ending the turn as well is what the
    * other two prompt panels already do (AcceptPlanPanel, AskUserQuestion).
    */
+  const { panel: rulePanel, setPanel: setRulePanel } = rule;
   const handleCancel = useCallback(() => {
+    // What is open under a rule's name closes first.
+    if (rulePanel !== 'closed') {
+      setRulePanel('closed');
+      return;
+    }
     onDeny();
     stop();
-  }, [onDeny, stop]);
+  }, [rulePanel, setRulePanel, onDeny, stop]);
 
   /*
    * No diff is drawn in this panel.
@@ -366,8 +410,9 @@ export function PermissionBanner(props: Props) {
   }
 
   return (
+    <>
     <ApprovalPanel
-      keyboardPaused={allowAll.confirmOpen}
+      keyboardPaused={allowAll.confirmOpen || rule.confirmDialog !== null}
       title={title}
       collapsedTitle={t(parts.key, { ...parts.values, file: parts.file })}
       subtitle={subtitle}
@@ -379,5 +424,7 @@ export function PermissionBanner(props: Props) {
       onTextSubmit={(text) => onDeny(text)}
       onCancel={handleCancel}
     />
+    {rule.confirmDialog}
+    </>
   );
 }
