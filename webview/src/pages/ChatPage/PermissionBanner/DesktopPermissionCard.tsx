@@ -406,7 +406,8 @@ export function DesktopPermissionCard(props: Props) {
             '[&_[data-testid=permission-command]]:leading-[1.5]'
           }
         >
-          {subtitle && <p className="pb-[0.625rem] text-[0.9rem] leading-[1.5] text-text-secondary">{subtitle}</p>}
+          {/* Filled to the edge like the value box under it: the CLI's reason for asking often holds a long path. */}
+          {subtitle && <p className="whitespace-pre-wrap break-all pb-[0.625rem] text-[0.9rem] leading-[1.5] text-text-secondary">{subtitle}</p>}
           {/* A long file or command scrolls here, so the question, its description and the buttons stay on screen
               (#761): 400px of the desktop app's, less in a short window. A block, not a flex column, which would squeeze
               the content to fit instead of scrolling it. */}
