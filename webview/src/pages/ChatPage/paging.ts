@@ -25,7 +25,8 @@ export function isUserSend(message: LoadedMessageDto): boolean {
  * `isUserSend` for how a genuine send is identified.
  *
  * An older-page prepend inserts past user messages at the *front* of the
- * array, so it never changes which uuid is newest — no false positive there.
+ * array. It changes which uuid is newest only when none was held before, which
+ * the caller that re-arms the follow tells apart (see useChatAutoScroll).
  */
 export function findNewestUserUuid(messages: LoadedMessageDto[]): string | null {
   for (let i = messages.length - 1; i >= 0; i--) {
