@@ -539,6 +539,22 @@
     "allowAllCommands": {
       "label": "在所有会话中允许所有命令",
       "description": "每个会话启动时都已开启“在本次会话中允许所有命令”，模型发出的风险警告会在不显示批准面板的情况下被自动批准。每个会话仍可单独关闭。"
+    },
+    "allowedTools": {
+      "label": "允许的工具",
+      "description": "无需提示即批准列出的工具使用\n键: permissions.allow",
+      "source": {
+        "userSettings": "用户设置(所有项目)",
+        "projectSettings": "项目设置",
+        "localSettings": "本地项目设置"
+      },
+      "empty": "还没有允许规则。在权限请求中选择“始终允许”后会添加到这里。",
+      "loading": "正在加载…",
+      "remove": "移除对 {{rule}} 的批准",
+      "confirmTitle": "删除允许规则?",
+      "confirmMessage": "Claude Code 将不再应用此规则。",
+      "confirm": "删除",
+      "unreadable": "无法读取此文件: {{reason}}"
     }
   },
   "about": {

@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SettingKey } from '@/types/settings';
 import { TranscriptViewMenuSection } from '../TranscriptViewMenuSection';
 
 /**
@@ -10,11 +9,14 @@ import { TranscriptViewMenuSection } from '../TranscriptViewMenuSection';
  */
 
 let narrow = true;
-const updateSetting = vi.fn().mockResolvedValue(undefined);
+const setSessionView = vi.fn().mockResolvedValue(undefined);
+const updateSettingWithScope = vi.fn().mockResolvedValue(undefined);
 
 vi.mock('@/hooks/useBelowXs', () => ({ useBelowXs: () => narrow }));
 vi.mock('@/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('@/contexts/SettingsContext', () => ({ useSettings: () => ({ settings: {}, updateSetting }) }));
+let defaultSettings: Record<string, unknown> = {};
+vi.mock('@/contexts/SettingsContext', () => ({ useSettings: () => ({ settings: defaultSettings, updateSettingWithScope }) }));
+vi.mock('@/contexts/SessionViewContext', () => ({ useSessionViewOrNull: () => ({ setSessionView }) }));
 vi.mock('@/contexts/SessionContext', () => ({ useSessionContextOrNull: () => ({ currentSessionId: 'session-1' }) }));
 vi.mock('../../../message-renderers/transcriptViewMode', () => ({ useTranscriptViewMode: () => 'normal' }));
 
@@ -24,7 +26,9 @@ const views = () => screen.queryAllByRole('menuitemradio');
 describe('TranscriptViewMenuSection below xs (#771)', () => {
   beforeEach(() => {
     narrow = true;
-    updateSetting.mockClear();
+    defaultSettings = {};
+    setSessionView.mockClear();
+    updateSettingWithScope.mockClear();
   });
 
   it('unfolds the views under the row on a press, and folds them on the next', async () => {
@@ -51,8 +55,33 @@ describe('TranscriptViewMenuSection below xs (#771)', () => {
 
     await user.click(screen.getByRole('menuitemradio', { name: 'sessionHeader.transcriptView.verbose' }));
 
-    expect(updateSetting).toHaveBeenCalledWith(SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION, { 'session-1': 'verbose' });
+    // The session's own view: no setting changes with it (#777).
+    expect(setSessionView).toHaveBeenCalledWith('session-1', 'verbose');
+    expect(updateSettingWithScope).not.toHaveBeenCalled();
     expect(onPick).toHaveBeenCalledTimes(1);
+  });
+
+  it('badges the view a new session opens in, apart from the check on the view in use', async () => {
+    defaultSettings = { transcriptViewMode: 'classic' };
+    const user = userEvent.setup();
+    render(<TranscriptViewMenuSection onPick={vi.fn()} />);
+    await user.click(row());
+
+    const badged = views().filter((view) => view.textContent?.includes('sessionHeader.transcriptView.defaultBadge'));
+    expect(badged).toHaveLength(1);
+    expect(badged[0].textContent).toContain('sessionHeader.transcriptView.classic');
+    expect(badged[0].getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('badges Normal when no setting picks a view', async () => {
+    const user = userEvent.setup();
+    render(<TranscriptViewMenuSection onPick={vi.fn()} />);
+    await user.click(row());
+
+    const badged = views().filter((view) => view.textContent?.includes('sessionHeader.transcriptView.defaultBadge'));
+    expect(badged.map((view) => view.textContent)).toEqual([
+      'sessionHeader.transcriptView.normalsessionHeader.transcriptView.defaultBadge',
+    ]);
   });
 
   it('opens nothing on a press in a wider window, where the views open beside the row', async () => {

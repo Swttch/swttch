@@ -54,6 +54,21 @@ export type PermissionDestination = 'session' | 'localSettings' | 'projectSettin
 
 const PERMISSION_DESTINATIONS: readonly string[] = ['session', 'localSettings', 'projectSettings', 'userSettings'];
 
+/**
+ * A settings file the CLI reads permission rules from, named as the destination the CLI writes a rule to it by:
+ * the user's `settings.json`, the project's, or the project's local one.
+ */
+export type PermissionRuleSource = Exclude<PermissionDestination, 'session'>;
+
+/** The allow rules one settings file holds, each as the file spells it (`Tool` or `Tool(content)`). */
+export interface PermissionRuleFile {
+  source: PermissionRuleSource;
+  file: string;
+  allow: string[];
+  /** Why the file could not be read, when it exists but could not be. Its rules are then unknown, not absent. */
+  unreadable?: string;
+}
+
 /** An `updatedPermissions` entry that lets the CLI work in more folders. */
 export interface DirectoryPermissionUpdate {
   type: 'addDirectories';
@@ -180,9 +195,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * project settings" and the rule lands in `.claude/settings.local.json` (measured, 2026-11-14). A destination the
  * suggestion does not name, or one that is not a known one, falls back to this session only, which writes to no file.
  *
- * What is NOT installed is a rule for the whole tool. That is the other answer
- * ({@link buildSessionPermissionUpdate}), and a suggestion that names no content is not this one's to
- * widen into it.
+ * For some tools the CLI proposes a rule for the whole tool, with no content: an MCP tool and a web search, kept in
+ * the project's local settings (measured on CLI 2.1.332; the terminal and the desktop app offer it too). That is
+ * installed as proposed (#777). It is never made up here: a suggestion that names content stays that narrow, and one
+ * whose content is not usable is dropped rather than read as "the whole tool". A screen offering it says that it
+ * covers every use ({@link allowsEveryUse}).
  *
  * Undefined when nothing suggested qualifies, which is also the answer for a request the CLI made no
  * suggestions for: the caller then has no "always" to offer.
@@ -202,10 +219,11 @@ export function alwaysAllowFromSuggestions(toolName: string, suggestions: unknow
     for (const rule of suggestion.rules) {
       if (!isRecord(rule) || rule.toolName !== toolName) continue;
       const content = rule.ruleContent;
-      if (typeof content !== 'string' || !SUGGESTED_RULE_CONTENT.test(content) || !/[a-z0-9]/i.test(content)) continue;
+      const wholeTool = content === undefined;
+      if (!wholeTool && (typeof content !== 'string' || !SUGGESTED_RULE_CONTENT.test(content) || !/[a-z0-9]/i.test(content))) continue;
       const kept = byDestination.get(destination) ?? [];
       if ([...byDestination.values()].some((rules) => rules.some((existing) => existing.ruleContent === content))) continue;
-      kept.push({ toolName, ruleContent: content });
+      kept.push(wholeTool ? { toolName } : { toolName, ruleContent: content as string });
       byDestination.set(destination, kept);
       count += 1;
       if (count >= MAX_SUGGESTED_RULES) break;
@@ -229,4 +247,46 @@ export function alwaysAllowFromSuggestions(toolName: string, suggestions: unknow
 export function alwaysAllowScope(toolName: string, suggestions: unknown): PermissionScope | undefined {
   const updates = alwaysAllowFromSuggestions(toolName, suggestions);
   return updates ? SCOPE_OF_DESTINATION[updates[0].destination] : undefined;
+}
+
+/** Whether these updates allow every use of the tool, not a part of it. */
+export function allowsEveryUse(updates: PermissionUpdate[]): boolean {
+  return updates.some((update) => update.rules.some((rule) => rule.ruleContent === undefined));
+}
+
+/** Whether any of these updates is written to a settings file, and so outlives the session. */
+export function isKeptBeyondSession(updates: PermissionUpdate[]): boolean {
+  return updates.some((update) => update.destination !== 'session');
+}
+
+/** A rule as the CLI writes and shows it: `Tool`, or `Tool(content)`. */
+export function permissionRuleText(rule: PermissionRule): string {
+  return rule.ruleContent === undefined ? rule.toolName : `${rule.toolName}(${rule.ruleContent})`;
+}
+
+/**
+ * Whether "allow for this session" would stop the CLI asking about requests like this one. Where it would not, a
+ * screen that offers it gets the same question back right after the answer (#777).
+ *
+ * [request] is the `can_use_tool` request as the CLI sent it. Measured on CLI 2.1.332, answering with a session rule
+ * for the whole tool and repeating the call:
+ * - asks again: the user's own `ask` rule (`decision_reason_type: "rule"`), a hook that asks (`"hook"`), and a safety
+ *   check, which the CLI marks with `classifier_approvable` even inside a compound command (a write into `.vscode`,
+ *   `.mcp.json`, or `.claude` by a command);
+ * - stops asking: everything else, including commands the CLI cannot read (`"other"`), and `"subcommandResults"`
+ *   requests with no suggested rule, such as a PowerShell command that writes a file (a folder and a mode are all it
+ *   suggests) or a long compound command.
+ *
+ * One request that asks again cannot be told apart: a compound command one part of which matched an `ask` rule is a
+ * bare `"subcommandResults"`, the same as a long compound command. The choice stays for both, since taking it away
+ * would remove an answer that works.
+ *
+ * [claudeFolder] is the one safety check with an answer that holds: the folder's own session rule.
+ */
+export function sessionAllowHolds(request: Record<string, unknown> | undefined, claudeFolder?: ClaudeFolder): boolean {
+  if (!request) return true;
+  const type = request.decision_reason_type;
+  if (type === 'rule' || type === 'hook') return false;
+  if (type === 'safetyCheck' || typeof request.classifier_approvable === 'boolean') return claudeFolder !== undefined;
+  return true;
 }

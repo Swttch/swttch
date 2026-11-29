@@ -7,12 +7,12 @@ import { useTools } from '../hooks/useTools';
 import { useBridgeContext } from './BridgeContext';
 import { takePendingTranscriptView } from '@/utils/pendingTranscriptView';
 import { findLastRecordedRun } from '@/utils/lastRecordedRun';
-import { SettingKey } from '@/types/settings';
 import { useSessionContext } from './SessionContext';
 import { useOptionalAllowAllCommands } from './AllowAllCommandsContext';
 import { useCliConfig } from './CliConfigContext';
 import { useClaudeSettings } from './ClaudeSettingsContext';
 import { useSettings } from './SettingsContext';
+import { useSessionViewOrNull } from './SessionViewContext';
 import { LoadedMessageDto, Context, Attachment, SessionState } from '../types';
 import { InputMode, InputModeValues, CLI_FLAG_TO_INPUT_MODE } from '../types/chatInput';
 import { isAutoModeAvailable, reconcileSessionModel } from '../types/models';
@@ -301,20 +301,20 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
   const adoptAllowAllDraft = useOptionalAllowAllCommands()?.adoptDraft;
   const { controlResponse, refresh: refreshCliConfig } = useCliConfig();
   const { settings: claudeSettings } = useClaudeSettings();
-  const { settings: appSettings, updateSetting: updateAppSetting } = useSettings();
+  const { settings: appSettings } = useSettings();
+  const setSessionView = useSessionViewOrNull()?.setSessionView;
   /**
-   * The view picked in this chat before it had a session is saved under the id the first message just gave it, so
-   * the session starts in that view and keeps it. Resolves once the backend has it, which is before the CLI is
+   * The view picked in this chat before it had a session is kept under the id the first message just gave it, so
+   * the session starts in that view and stays in it. Resolves once the backend has it, which is before the CLI is
    * spawned and reads it (the thinking views ask for thinking summaries). Null when nothing was picked.
    */
   const adoptPendingView = useCallback(
     (sessionId: string): Promise<void> | null => {
       const choice = takePendingTranscriptView();
-      if (!choice) return null;
-      const bySession = appSettings[SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION] ?? {};
-      return updateAppSetting(SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION, { ...bySession, [sessionId]: choice });
+      if (!choice || !setSessionView) return null;
+      return setSessionView(sessionId, choice);
     },
-    [appSettings, updateAppSetting],
+    [setSessionView],
   );
   const tools = useTools();
   const diffs = useDiffs();

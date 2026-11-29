@@ -111,7 +111,9 @@ export function desktopCardPreview(toolName: string, rawInput: unknown): ReactNo
       <div
         dir="ltr"
         data-testid="permission-value"
-        className="flex min-h-[2.9188rem] items-center rounded-[0.625rem] border border-border-subtle bg-[var(--md-code-block-bg)] px-[1.0312rem] py-[0.4313rem] font-mono text-[0.9rem] leading-[1.5] whitespace-pre-wrap break-words text-text-secondary"
+        // Lines are filled to the edge and broken anywhere, as the classic chat's command box does: a path or an address
+        // reads on without ragged gaps, and never runs past the box.
+        className="flex min-h-[2.9188rem] items-center rounded-[0.625rem] border border-border-subtle bg-[var(--md-code-block-bg)] px-[1.0312rem] py-[0.4313rem] font-mono text-[0.9rem] leading-[1.5] whitespace-pre-wrap break-all text-text-secondary"
       >
         {main}
       </div>

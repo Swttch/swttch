@@ -53,6 +53,8 @@ class DiffService(private val project: Project) {
     private data class OpenReview(
         val filePath: String,
         val onResolve: ((List<AcceptedRange>, String?, Boolean) -> Unit)?,
+        /** Whether "Allow all edits" is offered, kept so a redraw offers what the first drawing did (#777). */
+        val sessionAllowHolds: Boolean = true,
         /** The banner shown above it, when its base has moved. */
         var banner: ReviewBaseBanner? = null,
     )
@@ -93,6 +95,8 @@ class DiffService(private val project: Project) {
          * would show the reviewer the very state that needs replacing (#359).
          */
         replaceExisting: Boolean = banner != null,
+        /** False leaves "Allow all edits" out: the CLI would ask again after it (#777). */
+        sessionAllowHolds: Boolean = true,
     ) {
         ApplicationManager.getApplication().invokeLater {
             try {
@@ -159,7 +163,7 @@ class DiffService(private val project: Project) {
                     val regions = DiffRegions.regionsOf(oldContent, newContent)
                     if (regions != null) selection.setRanges(regions) else selection.markRegionsUnknown()
                     request.putUserData(HunkSelection.KEY, selection)
-                    val panel = DiffReviewPanel(selection) { accepted, keepEdits, allowAllEdits ->
+                    val panel = DiffReviewPanel(selection, sessionAllowHolds) { accepted, keepEdits, allowAllEdits ->
                         // Read the proposed side before the tab closes, and only
                         // report it when it actually differs from what was
                         // proposed: an untouched review must keep answering with
@@ -208,7 +212,7 @@ class DiffService(private val project: Project) {
                     pendingDiffFiles[toolUseId] = diffFile
                     // Kept so a rebuilt change can reopen this same review with
                     // an answer path intact.
-                    pendingReviews[toolUseId] = OpenReview(filePath, onResolve)
+                    pendingReviews[toolUseId] = OpenReview(filePath, onResolve, sessionAllowHolds)
                 }
 
                 logger.info("Opened diff viewer for: $filePath (toolUseId=$toolUseId)")
@@ -459,6 +463,7 @@ class DiffService(private val project: Project) {
                 // against the file as it was, which is what the reviewer asked
                 // to be rid of.
                 replaceExisting = true,
+                sessionAllowHolds = review.sessionAllowHolds,
             )
         }
     }
@@ -552,6 +557,7 @@ class DiffService(private val project: Project) {
             // A redraw: the tab on screen is the one without the banner, so
             // surfacing it would show the review still looking approvable.
             replaceExisting = true,
+            sessionAllowHolds = review.sessionAllowHolds,
         )
     }
 

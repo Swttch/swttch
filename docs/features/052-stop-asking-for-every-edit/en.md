@@ -45,6 +45,8 @@ The official path is still there and still first: if the running CLI does not ta
 
 Pressing it applies the change exactly as `Apply` / `Confirm` does — with whatever you have ticked — and stops the edits after it being asked about.
 
+Where the CLI would ask again anyway (a protected file such as `.vscode`, your own **ask** rule, a hook), neither review shows the button ([#777](https://github.com/Swttch/swttch/issues/777)).
+
 ## What still asks
 
 Commands. `Bash` is unaffected by all of this, and a command still needs your approval unless you allow commands specifically.

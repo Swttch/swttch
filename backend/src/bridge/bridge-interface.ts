@@ -18,6 +18,8 @@ export interface Bridge {
     /** Session and request the IDE must quote when it reports the selection back. */
     sessionId?: string;
     controlRequestId?: string;
+    /** False leaves "Allow all edits" out of the review: the CLI would ask again after it (#777). */
+    sessionAllowHolds?: boolean;
   }): Promise<void>;
   /**
    * Open our own diff page in an editor tab, for a review the IDE's viewer is

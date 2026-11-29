@@ -31,6 +31,8 @@ export interface DiffPreview {
   input?: Record<string, unknown>;
   sessionId?: string;
   controlRequestId?: string;
+  /** False leaves "Allow all edits" out: the CLI would ask again after it. Absent means it holds. */
+  sessionAllowHolds?: boolean;
 }
 
 // Defined in shared/ alongside the hunks it is derived from, and re-exported

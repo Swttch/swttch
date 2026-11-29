@@ -230,6 +230,7 @@
       "thinking": "Raciocínio",
       "verbose": "Detalhado",
       "setDefault": "Tornar {{mode}} o padrão",
+      "defaultBadge": "Padrão",
       "defaultOffer": {
         "title": "Tornar {{mode}} sua visualização padrão?",
         "action": "Tornar padrão",
@@ -480,6 +481,9 @@
       "deny": "Negar",
       "alwaysAllow": "Sempre permitir",
       "alwaysAllowHint": "Não perguntar novamente para esta ferramenta",
+      "alwaysCovers": "“Sempre permitir” se aplica a:",
+      "alwaysCoversSession": "“Sempre permitir” vale para esta sessão e abrange:",
+      "everyUseOf": "todo uso de {{tool}}",
       "allowOnce": "Permitir uma vez",
       "allowAndSwitchToAuto": "Permitir e mudar para Auto",
       "acceptEditsHint": "Muda esta sessão para o modo Aceitar edições",
@@ -492,6 +496,22 @@
         "default": "Permitir todo(a) {{tool}} nesta sessão",
         "claudeFolder": "Permitir edições na pasta .claude deste projeto nesta sessão",
         "claudeUserFolder": "Permitir edições na pasta ~/.claude nesta sessão"
+      },
+      "ruleScope": {
+        "all": "todos os comandos {{tool}}",
+        "custom": "Personalizado…",
+        "apply": "Aplicar",
+        "change": "Alterar o que é permitido",
+        "customHint": "* representa qualquer texto. Exemplo: {{example}}",
+        "confirmTitle": "Permitir sempre todos os comandos {{tool}}?",
+        "confirmMessage": "Comandos que apagam ou alteram arquivos também serão executados sem perguntar.\n\n{{scope}}. Você pode excluir a regra em Configurações > Permissões.",
+        "confirmLabel": "Permitir"
+      },
+      "keptAllow": {
+        "toolInProject": "Permitir todo(a) {{tool}} neste projeto",
+        "rulesInProject": "Permitir {{rules}} neste projeto",
+        "toolEverywhere": "Permitir todo(a) {{tool}} em todos os projetos",
+        "rulesEverywhere": "Permitir {{rules}} em todos os projetos"
       },
       "sessionAllowHint": "Não pergunta novamente até o fim desta sessão",
       "sessionAllowEditHint": "Mantém o modo atual. Não pergunta sobre edições novamente até o fim desta sessão",
@@ -509,6 +529,12 @@
     "yes": "Sim",
     "no": "Não",
     "enableSessionOption": "Ativar",
+    "alwaysLabel": {
+      "toolInProject": "Sim, permitir todo(a) {{tool}} neste projeto",
+      "rulesInProject": "Sim, permitir {{rules}} neste projeto",
+      "toolEverywhere": "Sim, permitir todo(a) {{tool}} em todos os projetos",
+      "rulesEverywhere": "Sim, permitir {{rules}} em todos os projetos"
+    },
     "allowMcpTool": "Permitir {{tool}}?",
     "editWithFile": "Fazer esta edição em {{file}}?",
     "editNoFile": "Fazer esta edição?",

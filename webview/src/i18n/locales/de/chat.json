@@ -230,6 +230,7 @@
       "thinking": "Denkprozess",
       "verbose": "Ausführlich",
       "setDefault": "{{mode}} als Standard festlegen",
+      "defaultBadge": "Standard",
       "defaultOffer": {
         "title": "Möchtest du {{mode}} zu deiner Standardansicht machen?",
         "action": "Als Standard festlegen",
@@ -480,6 +481,9 @@
       "deny": "Ablehnen",
       "alwaysAllow": "Immer erlauben",
       "alwaysAllowHint": "Für dieses Tool nicht mehr fragen",
+      "alwaysCovers": "„Immer erlauben“ gilt für:",
+      "alwaysCoversSession": "„Immer erlauben“ gilt für diese Sitzung und umfasst:",
+      "everyUseOf": "jede Verwendung von {{tool}}",
       "allowOnce": "Einmal erlauben",
       "allowAndSwitchToAuto": "Erlauben und zu Auto wechseln",
       "acceptEditsHint": "Stellt diese Sitzung auf „Bearbeitungen akzeptieren“ um",
@@ -492,6 +496,22 @@
         "default": "Alle {{tool}} in dieser Sitzung erlauben",
         "claudeFolder": "Änderungen im .claude-Ordner dieses Projekts in dieser Sitzung erlauben",
         "claudeUserFolder": "Änderungen im Ordner ~/.claude in dieser Sitzung erlauben"
+      },
+      "ruleScope": {
+        "all": "Alle {{tool}}-Befehle",
+        "custom": "Benutzerdefiniert…",
+        "apply": "Übernehmen",
+        "change": "Umfang der Erlaubnis ändern",
+        "customHint": "* steht für beliebigen Text. Beispiel: {{example}}",
+        "confirmTitle": "Alle {{tool}}-Befehle immer erlauben?",
+        "confirmMessage": "Auch Befehle, die Dateien löschen oder ändern, werden dann ohne Nachfrage ausgeführt.\n\n{{scope}}. Die Regel lässt sich unter Einstellungen > Berechtigungen löschen.",
+        "confirmLabel": "Erlauben"
+      },
+      "keptAllow": {
+        "toolInProject": "Alle {{tool}} in diesem Projekt erlauben",
+        "rulesInProject": "{{rules}} in diesem Projekt erlauben",
+        "toolEverywhere": "Alle {{tool}} in allen Projekten erlauben",
+        "rulesEverywhere": "{{rules}} in allen Projekten erlauben"
       },
       "sessionAllowHint": "Fragt bis zum Ende dieser Sitzung nicht mehr nach",
       "sessionAllowEditHint": "Behält den aktuellen Modus bei. Fragt bis zum Ende dieser Sitzung nicht mehr nach Änderungen",
@@ -509,6 +529,12 @@
     "yes": "Ja",
     "no": "Nein",
     "enableSessionOption": "Aktivieren",
+    "alwaysLabel": {
+      "toolInProject": "Ja, alle {{tool}} in diesem Projekt erlauben",
+      "rulesInProject": "Ja, {{rules}} in diesem Projekt erlauben",
+      "toolEverywhere": "Ja, alle {{tool}} in allen Projekten erlauben",
+      "rulesEverywhere": "Ja, {{rules}} in allen Projekten erlauben"
+    },
     "allowMcpTool": "{{tool}} erlauben?",
     "editWithFile": "Diese Änderung an {{file}} vornehmen?",
     "editNoFile": "Diese Änderung vornehmen?",

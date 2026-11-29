@@ -29,6 +29,16 @@ export function SettingsLayout({ children }: SettingsLayoutProps) {
     setClaudeScope('global');
   }, [showScopeTabs, scope, setScope, setClaudeScope]);
 
+  // Nor does the choice outlive the screen. What is changed outside it (the theme from the header, thinking from the
+  // command palette) belongs to the user, and went into the project's files after a visit to the project tab (#777).
+  useEffect(
+    () => () => {
+      setScope('global');
+      setClaudeScope('global');
+    },
+    [setScope, setClaudeScope],
+  );
+
   const { mode, ref } = useSidebarLayout();
 
   // What the toggle has been told, or null while it has not been told anything.

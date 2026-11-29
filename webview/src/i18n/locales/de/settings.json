@@ -543,6 +543,22 @@
     "allowAllCommands": {
       "label": "Alle Befehle in allen Sitzungen erlauben",
       "description": "Jede Sitzung startet mit bereits aktiviertem „Alle Befehle in dieser Sitzung erlauben“, sodass Risikowarnungen des Modells ohne Genehmigungsfenster automatisch genehmigt werden. Eine Sitzung kann es weiterhin für sich ausschalten."
+    },
+    "allowedTools": {
+      "label": "Erlaubte Tools",
+      "description": "Aufgeführte Tool-Verwendungen ohne Nachfrage genehmigen\nSchlüssel: permissions.allow",
+      "source": {
+        "userSettings": "Benutzereinstellungen (alle Projekte)",
+        "projectSettings": "Projekteinstellungen",
+        "localSettings": "Lokale Projekteinstellungen"
+      },
+      "empty": "Noch keine Zulassungsregeln. „Immer erlauben“ bei einer Berechtigungsanfrage fügt hier eine hinzu.",
+      "loading": "Wird geladen…",
+      "remove": "Genehmigung für {{rule}} entfernen",
+      "confirmTitle": "Zulassungsregel löschen?",
+      "confirmMessage": "Claude Code wendet diese Regel nicht mehr an.",
+      "confirm": "Löschen",
+      "unreadable": "Diese Datei konnte nicht gelesen werden: {{reason}}"
     }
   },
   "about": {

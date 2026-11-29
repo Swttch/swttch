@@ -230,6 +230,7 @@
       "thinking": "تفکر",
       "verbose": "مفصل",
       "setDefault": "{{mode}} را پیش‌فرض کن",
+      "defaultBadge": "پیش‌فرض",
       "defaultOffer": {
         "title": "{{mode}} نمای پیش‌فرض شما شود؟",
         "action": "پیش‌فرض شود",
@@ -480,6 +481,9 @@
       "deny": "رد کردن",
       "alwaysAllow": "همیشه مجاز",
       "alwaysAllowHint": "دیگر برای این ابزار نپرس",
+      "alwaysCovers": "«همیشه مجاز» شامل این موارد است:",
+      "alwaysCoversSession": "«همیشه مجاز» تا پایان این نشست برقرار است و شامل این موارد است:",
+      "everyUseOf": "هر بار استفاده از {{tool}}",
       "allowOnce": "فقط یک‌بار مجاز",
       "allowAndSwitchToAuto": "مجاز کردن و تغییر به Auto",
       "acceptEditsHint": "این جلسه را به حالت پذیرش ویرایش‌ها تغییر می‌دهد",
@@ -492,6 +496,22 @@
         "default": "همه {{tool}} در این نشست مجاز باشند",
         "claudeFolder": "ویرایش در پوشه ‎.claude‎ این پروژه در این نشست مجاز باشد",
         "claudeUserFolder": "ویرایش در پوشه ‎~/.claude‎ در این نشست مجاز باشد"
+      },
+      "ruleScope": {
+        "all": "همه دستورهای {{tool}}",
+        "custom": "سفارشی…",
+        "apply": "اعمال",
+        "change": "تغییر محدوده اجازه",
+        "customHint": "* به معنای هر متنی است. مثال: {{example}}",
+        "confirmTitle": "همه دستورهای {{tool}} همیشه مجاز باشند؟",
+        "confirmMessage": "دستورهایی که فایل‌ها را حذف یا تغییر می‌دهند هم بدون پرسش اجرا می‌شوند.\n\n{{scope}}. این قاعده را می‌توانید در تنظیمات > مجوزها حذف کنید.",
+        "confirmLabel": "اجازه دادن"
+      },
+      "keptAllow": {
+        "toolInProject": "همه {{tool}} در این پروژه مجاز باشند",
+        "rulesInProject": "{{rules}} در این پروژه مجاز باشد",
+        "toolEverywhere": "همه {{tool}} در همه پروژه‌ها مجاز باشند",
+        "rulesEverywhere": "{{rules}} در همه پروژه‌ها مجاز باشد"
       },
       "sessionAllowHint": "تا پایان این نشست دیگر نمی‌پرسد",
       "sessionAllowEditHint": "حالت فعلی تغییر نمی‌کند. تا پایان این نشست دیگر درباره ویرایش‌ها نمی‌پرسد",
@@ -509,6 +529,12 @@
     "yes": "بله",
     "no": "خیر",
     "enableSessionOption": "فعال‌سازی",
+    "alwaysLabel": {
+      "toolInProject": "بله، همه {{tool}} در این پروژه مجاز باشند",
+      "rulesInProject": "بله، {{rules}} در این پروژه مجاز باشد",
+      "toolEverywhere": "بله، همه {{tool}} در همه پروژه‌ها مجاز باشند",
+      "rulesEverywhere": "بله، {{rules}} در همه پروژه‌ها مجاز باشد"
+    },
     "allowMcpTool": "{{tool}} اجازه داده شود؟",
     "editWithFile": "این ویرایش روی {{file}} اعمال شود؟",
     "editNoFile": "این ویرایش اعمال شود؟",

@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import type { TranscriptViewMode } from '@/types/settings';
+import type { TranscriptViewChoice } from '@/shared';
 
-/** A view the chat can be drawn in: one of the three Transcript views, or the classic chat. */
-export type TranscriptViewChoice = TranscriptViewMode | 'classic';
+export type { TranscriptViewChoice };
 
 /**
  * The view picked in a chat that has not started its session yet.

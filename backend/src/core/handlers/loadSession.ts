@@ -26,6 +26,7 @@ export async function loadSessionHandler(
   if (sessionId) {
     // 기존 세션 로딩 → 다음 spawn 시 --resume 사용하도록 마킹
     markSessionAsSpawned(sessionId);
+    const wasWatching = connections.isSubscribed(connectionId, sessionId);
     connections.subscribe(connectionId, sessionId);
     
     const beforeUuid = message.payload?.beforeUuid as string | undefined;
@@ -53,6 +54,8 @@ export async function loadSessionHandler(
     // Opening a session (not a page of one already open): when a program this backend does not run works on it,
     // its screen is told as the transcript grows.
     if (!isOlderPage && !isNewerPage && !isAroundPage) {
+      // A screen that left this chat without watching another dropped its cards, and subscribing again sent nothing.
+      if (wasWatching) connections.sendOpenRequests(connectionId, sessionId);
       void followSessionTranscript(connectionId, sessionId, workingDir, connections);
     }
   }

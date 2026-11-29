@@ -28,6 +28,11 @@ export interface StoredPreview {
    */
   sessionId?: string;
   controlRequestId?: string;
+  /**
+   * False when the CLI would ask again after a session-long answer (see sessionAllowHolds in shared), so a review
+   * leaves out "Allow all edits" (#777). Absent means it holds.
+   */
+  sessionAllowHolds?: boolean;
 }
 
 /**
@@ -202,7 +207,7 @@ export async function resolveDiffPreview(
  */
 export async function openDiffForPermission(
   bridge: Bridge,
-  preview: { filePath: string; oldContent: string; newContent: string },
+  preview: { filePath: string; oldContent: string; newContent: string; sessionAllowHolds?: boolean },
   toolUseId: string | undefined,
   ids?: { sessionId: string; controlRequestId: string },
 ): Promise<void> {
@@ -214,6 +219,7 @@ export async function openDiffForPermission(
       toolUseId,
       sessionId: ids?.sessionId,
       controlRequestId: ids?.controlRequestId,
+      sessionAllowHolds: preview.sessionAllowHolds,
     });
   } catch (err) {
     console.error('[node-backend]', 'Failed to open IDE diff for permission request:', err);

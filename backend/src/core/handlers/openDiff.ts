@@ -36,6 +36,7 @@ export async function openDiffHandler(
   let newContent = message.payload?.newContent as string | undefined;
   let sessionId = message.payload?.sessionId as string | undefined;
   let controlRequestId = message.payload?.controlRequestId as string | undefined;
+  let sessionAllowHolds: boolean | undefined;
 
   if (filePath === undefined && toolUseId) {
     const preview = peekPreview(toolUseId);
@@ -52,6 +53,7 @@ export async function openDiffHandler(
     newContent = preview.newContent;
     sessionId ??= preview.sessionId;
     controlRequestId ??= preview.controlRequestId;
+    sessionAllowHolds = preview.sessionAllowHolds;
   }
 
   try {
@@ -89,6 +91,7 @@ export async function openDiffHandler(
       toolUseId,
       sessionId,
       controlRequestId,
+      sessionAllowHolds,
     });
     connections.sendTo(connectionId, MessageType.ACK, {
       requestId: message.requestId,

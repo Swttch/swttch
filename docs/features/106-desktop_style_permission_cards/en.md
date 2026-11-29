@@ -33,6 +33,7 @@ A long file or command **scrolls inside the card**. The question, its descriptio
 The **▾** menu next to **Allow once** has the other ways to say yes.
 
 - **Always allow.** Saves the narrow rule the CLI suggests, and the line under it says where. For a file change in **Ask before edits** it means "switch this session to Accept edits", and for a file outside the working folder it allows that folder too. `⌘⇧↵` (`Ctrl+Shift+Enter`) does the same while the focus is outside the message box.
+- **Allow all … in this project.** Saves the same rule as **Always allow** under a line that says what it is. For a command you can choose how much it keeps. See [allow a tool in a project](../113-allow_a_tool_in_a_project/en.md).
 - **Allow all … this session.** Stops asking about that tool until the session ends. On a file change it is **Allow all edits**, and **the permission mode does not change.** It covers files outside the working folder too, as the Classic panel's choice does.
 - **Allow and switch to Auto mode.**
 
@@ -40,7 +41,7 @@ The **▾** menu next to **Allow once** has the other ways to say yes.
 
 Whichever of **Allow once** and **Always allow** you picked last becomes the first button of the next card, until you close the chat.
 
-**Files in a `.claude` folder** are guarded by the CLI separately. There, instead of **Always allow** and **Allow all edits**, the menu offers to **allow edits in that folder for this session**, as the terminal does (the project's `.claude`, or `~/.claude`). The second choice of the Classic panel is the same. Other files the CLI guards, such as `.git`, `.bashrc`, `.vscode` and `.mcp.json`, are asked about again whatever you allowed for the session.
+**Files in a `.claude` folder** are guarded by the CLI separately. There, instead of **Always allow** and **Allow all edits**, the menu offers to **allow edits in that folder for this session**, as the terminal does (the project's `.claude`, or `~/.claude`). The second choice of the Classic panel is the same. Other files the CLI guards, such as `.git`, `.bashrc`, `.vscode` and `.mcp.json`, are asked about again whatever you allowed for the session, so their cards do not offer the session choices ([#777](https://github.com/Swttch/swttch/issues/777)).
 
 ![The menu of a card for a file in the .claude folder: Allow edits in this project's .claude folder this session, and Allow and switch to Auto.](./assets/claude-folder-menu.png)
 

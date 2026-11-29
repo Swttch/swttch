@@ -543,6 +543,22 @@
     "allowAllCommands": {
       "label": "Permitir todos los comandos en todas las sesiones",
       "description": "Cada sesión empieza con “Permitir todos los comandos en esta sesión” ya activado, así que los avisos de riesgo que envía el modelo se aprueban sin mostrar el panel de aprobación. Una sesión puede seguir desactivándolo para sí misma."
+    },
+    "allowedTools": {
+      "label": "Herramientas permitidas",
+      "description": "Aprueba los usos de herramientas de la lista sin pedir confirmación\nClave: permissions.allow",
+      "source": {
+        "userSettings": "Configuración de usuario (todos los proyectos)",
+        "projectSettings": "Configuración del proyecto",
+        "localSettings": "Configuración local del proyecto"
+      },
+      "empty": "Aún no hay reglas de permiso. «Permitir siempre» en una solicitud de permiso añade una aquí.",
+      "loading": "Cargando…",
+      "remove": "Quitar la aprobación de {{rule}}",
+      "confirmTitle": "¿Eliminar la regla de permiso?",
+      "confirmMessage": "Claude Code dejará de aplicar esta regla.",
+      "confirm": "Eliminar",
+      "unreadable": "No se pudo leer este archivo: {{reason}}"
     }
   },
   "about": {

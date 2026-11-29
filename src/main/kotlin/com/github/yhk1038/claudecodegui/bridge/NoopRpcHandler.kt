@@ -24,6 +24,7 @@ object NoopRpcHandler : NodeProcessManager.RpcHandler {
         toolUseId: String?,
         sessionId: String?,
         controlRequestId: String?,
+        sessionAllowHolds: Boolean,
     ) {}
     override suspend fun applyDiff(filePath: String, newContent: String, toolUseId: String?): Boolean = false
     override suspend fun rejectDiff(toolUseId: String?) {}

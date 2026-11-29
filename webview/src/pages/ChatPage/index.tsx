@@ -770,7 +770,7 @@ function ChatPageContent() {
                   permission={pendingPermission}
                   onApprove={() => answerAfterHeld(() => approvePermission(pendingPermission.controlRequestId))}
                   onApproveForSession={() => answerAfterHeld(() => approveForSession(pendingPermission.controlRequestId))}
-                  onApproveAlways={() => answerAfterHeld(() => approveAlways(pendingPermission.controlRequestId))}
+                  onApproveAlways={(rules) => answerAfterHeld(() => approveAlways(pendingPermission.controlRequestId, rules))}
                   onApproveAcceptEdits={() => answerAfterHeld(() => approveAcceptEdits(pendingPermission.controlRequestId))}
                   onDeny={(reason) => answerAfterHeld(() => denyPermission(pendingPermission.controlRequestId, reason), true)}
                   onOpenDiffOverlay={setDiffOverlayToolUseId}
@@ -897,7 +897,7 @@ function ChatPageContent() {
                     permission={pendingPermission}
                     onApprove={() => approvePermission(pendingPermission.controlRequestId)}
                     onApproveForSession={() => approveForSession(pendingPermission.controlRequestId)}
-                    onApproveAlways={() => approveAlways(pendingPermission.controlRequestId)}
+                    onApproveAlways={(rules) => approveAlways(pendingPermission.controlRequestId, rules)}
                     onApproveAcceptEdits={() => approveAcceptEdits(pendingPermission.controlRequestId)}
                     onDeny={(reason) => denyPermission(pendingPermission.controlRequestId, reason)}
                     onOpenDiffOverlay={setDiffOverlayToolUseId}

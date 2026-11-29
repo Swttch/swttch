@@ -89,7 +89,7 @@ describe('DesktopPermissionCard — a fetch, a sub-agent and an MCP tool', () =>
 
   it('asks about a tool of an MCP server by its name and the server', () => {
     setup(permission({ toolName: 'mcp__context7__resolve-library-id', input: { libraryName: 'react' } }));
-    expect(screen.getByTestId('desktop-permission-card')).toHaveTextContent('Allow Claude to use resolve-library-id (context7)?');
+    expect(screen.getByTestId('desktop-permission-card')).toHaveTextContent('Allow Claude to use Context7 [resolve-library-id]?');
   });
 });
 
@@ -412,9 +412,239 @@ describe('DesktopPermissionCard — keys', () => {
     const second = setup();
     expect(screen.getByTestId('permission-primary')).toHaveTextContent('Allow once');
     fireEvent.click(screen.getByTestId('permission-more'));
-    expect(screen.getByTestId('permission-menu-always')).toHaveTextContent('Always allow');
+    expect(screen.getByTestId('permission-menu-always')).toHaveTextContent('Allow Bash(ls:*) in this project');
     fireEvent.click(screen.getByTestId('permission-menu-always'));
     expect(second.onApproveAlways).toHaveBeenCalledTimes(1);
+  });
+});
+
+// #777: a rule that outlives the session has the classic prompt's line in the menu too, and in the button's hover box.
+describe('DesktopPermissionCard — allowing in this project, #777', () => {
+  const menu = () => screen.getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'));
+
+  it('keeps its line under the session line while "Always allow" leads', () => {
+    const onApproveAlways = vi.fn();
+    render(
+      <DesktopPermissionCard
+        permission={permission()}
+        preview={null}
+        onApprove={vi.fn()}
+        onApproveAlways={onApproveAlways}
+        onApproveForSession={vi.fn()}
+        onDeny={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('permission-primary')).toHaveTextContent('Always allow');
+    fireEvent.click(screen.getByTestId('permission-more'));
+
+    expect(menu()).toEqual([
+      'permission-menu-once',
+      'permission-menu-session',
+      'permission-menu-always',
+      'permission-menu-auto',
+    ]);
+    const line = screen.getByTestId('permission-menu-always');
+    expect(line).toHaveTextContent('Allow Bash(ls:*) in this project');
+    expect(line).toHaveTextContent('Saves to local project settings');
+
+    fireEvent.click(line);
+    expect(onApproveAlways).toHaveBeenCalledTimes(1);
+  });
+
+  it('is in the menu once when "Allow once" leads', () => {
+    setLastAllowChoice('once');
+    setup();
+    fireEvent.click(screen.getByTestId('permission-more'));
+
+    expect(menu().filter((id) => id === 'permission-menu-always')).toHaveLength(1);
+    expect(screen.getByTestId('permission-menu')).not.toHaveTextContent('Always allow');
+  });
+
+  it('names every use of a tool when the rule is for the whole tool', () => {
+    setup(
+      permission({
+        toolName: 'mcp__demo_notes__echo_value',
+        input: { text: 'a' },
+        suggestions: [
+          { type: 'addRules', behavior: 'allow', destination: 'localSettings', rules: [{ toolName: 'mcp__demo_notes__echo_value' }] },
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByTestId('permission-more'));
+
+    expect(screen.getByTestId('permission-menu-always')).toHaveTextContent('Allow all Demo Notes [echo_value] in this project');
+  });
+
+  it('shows the classic line and where the rule is kept on hovering "Always allow"', async () => {
+    setup();
+    fireEvent.mouseEnter(screen.getByTestId('permission-primary'));
+
+    await waitFor(() => expect(document.body).toHaveTextContent('Yes, allow Bash(ls:*) in this project'));
+    expect(document.body).toHaveTextContent('Saves to local project settings');
+  });
+
+  it('leaves a rule for the session alone under "Always allow", which says it is for this session', () => {
+    setLastAllowChoice('once');
+    setup(permission({ suggestions: [{ ...SUGGESTION[0], destination: 'session' }] }));
+    fireEvent.click(screen.getByTestId('permission-more'));
+
+    const line = screen.getByTestId('permission-menu-always');
+    expect(line).toHaveTextContent('Always allow');
+    expect(line).not.toHaveTextContent('in this project');
+  });
+});
+
+// #777: how much a command's "in this project" line keeps can be picked on its rule's name, as the terminal's prompt lets
+// the rule be edited.
+describe('DesktopPermissionCard — choosing the rule, #777', () => {
+  const open = (p: PendingPermission = permission(), extra: { sessionAllowHolds?: boolean } = {}) => {
+    const handlers = { onApprove: vi.fn(), onApproveAlways: vi.fn(), onDeny: vi.fn() };
+    const view = render(<DesktopPermissionCard permission={p} preview={null} {...handlers} {...extra} />);
+    fireEvent.click(screen.getByTestId('permission-more'));
+    return { ...handlers, view };
+  };
+  const chip = () => screen.getByTestId('permission-rule-chip');
+  const line = () => screen.getByTestId('permission-menu-always');
+  const saved = (rule: Record<string, string>) => [
+    { type: 'addRules', behavior: 'allow', destination: 'localSettings', rules: [rule] },
+  ];
+  const write = (text: string) => {
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByTestId('permission-rule-custom'));
+    fireEvent.change(screen.getByTestId('permission-rule-input'), { target: { value: text } });
+  };
+
+  it('opens the choices on the rule’s name without answering, the suggested rule checked', () => {
+    const h = open();
+    fireEvent.click(chip());
+
+    expect(screen.getByTestId('permission-rule-suggested')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('permission-rule-all')).toHaveTextContent('all Bash commands');
+    expect(screen.getByTestId('permission-rule-custom')).toHaveTextContent('Custom');
+    expect(h.onApproveAlways).not.toHaveBeenCalled();
+  });
+
+  it('asks before keeping every command, and keeps the whole tool on a yes', async () => {
+    const h = open();
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByTestId('permission-rule-all'));
+    expect(line()).toHaveTextContent('Allow all Bash commands in this project');
+    expect(h.onApproveAlways).not.toHaveBeenCalled();
+
+    fireEvent.click(line());
+    expect(await screen.findByText('Always allow every Bash command?')).toBeInTheDocument();
+    expect(h.onApproveAlways).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() => expect(h.onApproveAlways).toHaveBeenCalledWith(saved({ toolName: 'Bash' })));
+  });
+
+  it('answers nothing when that question is turned down, and the keys are the question’s meanwhile', async () => {
+    const h = open();
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByTestId('permission-rule-all'));
+    fireEvent.click(line());
+    await screen.findByText('Always allow every Bash command?');
+
+    fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByText('Always allow every Bash command?')).not.toBeInTheDocument());
+    expect(h.onApprove).not.toHaveBeenCalled();
+    expect(h.onApproveAlways).not.toHaveBeenCalled();
+    expect(h.onDeny).not.toHaveBeenCalled();
+  });
+
+  it('keeps a rule the person wrote, started from the suggested one', () => {
+    const h = open();
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByTestId('permission-rule-custom'));
+    const field = screen.getByTestId<HTMLTextAreaElement>('permission-rule-input');
+    expect(field).toHaveValue('ls:*');
+    expect(field).toHaveFocus();
+    expect(field.selectionStart).toBe(4);
+
+    fireEvent.change(screen.getByTestId('permission-rule-input'), { target: { value: ' ls * ' } });
+    fireEvent.keyDown(screen.getByTestId('permission-rule-input'), { key: 'Enter' });
+    expect(chip()).toHaveTextContent('Bash(ls *)');
+    expect(h.onApproveAlways).not.toHaveBeenCalled();
+
+    fireEvent.click(line());
+    expect(h.onApproveAlways).toHaveBeenCalledWith(saved({ toolName: 'Bash', ruleContent: 'ls *' }));
+  });
+
+  it('does not take a rule the CLI would not keep', () => {
+    open();
+    for (const text of ['', '   ', '*', ':*']) {
+      write(text);
+      expect(screen.getByTestId('permission-rule-apply')).toBeDisabled();
+      fireEvent.keyDown(screen.getByTestId('permission-rule-input'), { key: 'Enter' });
+      expect(screen.getByTestId('permission-rule-input')).toBeInTheDocument();
+      fireEvent.keyDown(screen.getByTestId('permission-rule-input'), { key: 'Escape' });
+    }
+    expect(chip()).toHaveTextContent('Bash(ls:*)');
+  });
+
+  it('closes only the field on Escape', () => {
+    const h = open();
+    write('ls -l');
+    fireEvent.keyDown(screen.getByTestId('permission-rule-input'), { key: 'Escape' });
+
+    expect(screen.queryByTestId('permission-rule-input')).not.toBeInTheDocument();
+    expect(screen.getByTestId('permission-menu')).toBeInTheDocument();
+    expect(h.onDeny).not.toHaveBeenCalled();
+  });
+
+  it('closes the list and the field from the button at their top, answering nothing', () => {
+    const h = open();
+    for (const openIt of [() => fireEvent.click(chip()), () => write('ls *')]) {
+      openIt();
+      const close = screen.getByTestId('permission-rule-close');
+      expect(close).toHaveTextContent('Close');
+      expect(screen.getByTestId('permission-rule-panel').firstElementChild).toBe(close);
+      fireEvent.click(close);
+      expect(screen.queryByTestId('permission-rule-panel')).not.toBeInTheDocument();
+    }
+    expect(screen.getByTestId('permission-menu')).toBeInTheDocument();
+    // What was written but not applied is not chosen.
+    expect(chip()).toHaveTextContent('Bash(ls:*)');
+    expect(h.onApproveAlways).not.toHaveBeenCalled();
+    expect(h.onDeny).not.toHaveBeenCalled();
+  });
+
+  it('keeps "Always allow" itself to the suggested rule', () => {
+    const h = open();
+    write('ls *');
+    fireEvent.click(screen.getByTestId('permission-rule-apply'));
+    fireEvent.click(screen.getByTestId('permission-primary'));
+
+    expect(h.onApproveAlways).toHaveBeenCalledWith(undefined);
+  });
+
+  it('starts the next request from what the CLI suggested', () => {
+    const h = open();
+    write('ls *');
+    fireEvent.click(screen.getByTestId('permission-rule-apply'));
+
+    h.view.rerender(
+      <DesktopPermissionCard permission={permission({ controlRequestId: 'ctrl-2' })} preview={null} {...h} />,
+    );
+    expect(chip()).toHaveTextContent('Bash(ls:*)');
+  });
+
+  it('offers no choice for a whole tool’s rule, or where the CLI would ask again anyway', () => {
+    open(permission(), { sessionAllowHolds: false });
+    expect(screen.queryByTestId('permission-rule-chip')).not.toBeInTheDocument();
+    cleanup();
+
+    open(
+      permission({
+        toolName: 'mcp__demo__echo',
+        input: {},
+        suggestions: [{ type: 'addRules', behavior: 'allow', destination: 'localSettings', rules: [{ toolName: 'mcp__demo__echo' }] }],
+      }),
+    );
+    expect(screen.queryByTestId('permission-rule-chip')).not.toBeInTheDocument();
   });
 });
 
@@ -489,5 +719,65 @@ describe('DesktopPermissionCard — a file change, #761', () => {
   it('has no link for a read, which has nothing to review', () => {
     setupFile(permission({ toolName: 'Read', input: { file_path: '/a/b.txt' }, suggestions: undefined }));
     expect(screen.queryByRole('button', { name: 'b.txt' })).not.toBeInTheDocument();
+  });
+});
+
+// #777: a rule for the whole tool says so, and answers the CLI would ignore are not offered.
+describe('DesktopPermissionCard — an always-allow for the whole tool', () => {
+  const MCP = 'mcp__probe_server__echo_value';
+  const whole = (destination = 'localSettings') =>
+    permission({
+      toolName: MCP,
+      input: { text: 'a' },
+      suggestions: [{ type: 'addRules', behavior: 'allow', destination, rules: [{ toolName: MCP }] }],
+    });
+
+  it('offers "Always allow" and says it covers every use of the tool', () => {
+    const handlers = setup(whole());
+    const covers = screen.getByTestId('permission-always-covers');
+    expect(covers).toHaveTextContent('“Always allow” covers: every use of ' + MCP);
+
+    fireEvent.click(screen.getByTestId('permission-primary'));
+    expect(handlers.onApproveAlways).toHaveBeenCalledTimes(1);
+  });
+
+  it('says it lasts for the session when that is where the rule is kept', () => {
+    setup(whole('session'));
+    expect(screen.getByTestId('permission-always-covers')).toHaveTextContent('lasts for this session and covers:');
+  });
+
+  it('adds no such line for a narrow rule, nor where there is no always-allow', () => {
+    setup();
+    expect(screen.queryByTestId('permission-always-covers')).not.toBeInTheDocument();
+    cleanup();
+    setup({ ...whole(), suppressAlwaysAllowRule: true });
+    expect(screen.queryByTestId('permission-always-covers')).not.toBeInTheDocument();
+  });
+});
+
+describe('DesktopPermissionCard — a file change the CLI would ask about again', () => {
+  const write = permission({ toolName: 'Write', input: { file_path: '/repo/.vscode/settings.json' }, suggestions: [] });
+  const draw = (sessionAllowHolds: boolean) =>
+    render(
+      <DesktopPermissionCard
+        permission={write}
+        preview={<pre />}
+        sessionAllowHolds={sessionAllowHolds}
+        onApprove={vi.fn()}
+        onApproveAlways={vi.fn()}
+        onDeny={vi.fn()}
+      />,
+    );
+
+  it('does not offer to switch to Accept edits, which would not stop the question', () => {
+    draw(false);
+    fireEvent.click(screen.getByTestId('permission-more'));
+    expect(screen.queryByTestId('permission-menu-acceptEdits')).not.toBeInTheDocument();
+  });
+
+  it('offers it where it holds', () => {
+    draw(true);
+    fireEvent.click(screen.getByTestId('permission-more'));
+    expect(screen.getByTestId('permission-menu-acceptEdits')).toBeInTheDocument();
   });
 });

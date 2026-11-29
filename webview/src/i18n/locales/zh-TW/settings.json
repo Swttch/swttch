@@ -539,6 +539,22 @@
     "allowAllCommands": {
       "label": "在所有工作階段中允許所有命令",
       "description": "每個工作階段啟動時都已開啟「在本次工作階段中允許所有命令」，模型送出的風險警告會在不顯示核准面板的情況下被自動核准。每個工作階段仍可個別關閉。"
+    },
+    "allowedTools": {
+      "label": "允許的工具",
+      "description": "不經提示即核准列出的工具使用\n鍵: permissions.allow",
+      "source": {
+        "userSettings": "使用者設定（所有專案）",
+        "projectSettings": "專案設定",
+        "localSettings": "本機專案設定"
+      },
+      "empty": "還沒有允許規則。在權限要求中選擇「一律允許」後會新增到這裡。",
+      "loading": "載入中…",
+      "remove": "移除對 {{rule}} 的核准",
+      "confirmTitle": "要刪除允許規則嗎？",
+      "confirmMessage": "Claude Code 將不再套用此規則。",
+      "confirm": "刪除",
+      "unreadable": "無法讀取此檔案：{{reason}}"
     }
   },
   "about": {

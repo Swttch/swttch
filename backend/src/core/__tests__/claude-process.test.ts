@@ -228,14 +228,12 @@ describe('thinking display', () => {
     expect(resolveThinkingDisplayFlag({}, false)).toBeUndefined();
   });
 
-  it('knows which chat views draw thinking: the session\'s own pick first, then the one for all chats', () => {
-    expect(viewModeShowsThinking({ transcriptViewMode: 'thinking' }, 's1')).toBe(true);
-    expect(viewModeShowsThinking({ transcriptViewMode: 'verbose' }, 's1')).toBe(true);
-    expect(viewModeShowsThinking({ transcriptViewMode: 'normal' }, 's1')).toBe(false);
-    expect(viewModeShowsThinking({ transcriptViewMode: null }, 's1')).toBe(false);
-    expect(viewModeShowsThinking({ transcriptViewMode: 'thinking', transcriptViewModeBySession: { s1: 'classic' } }, 's1')).toBe(false);
-    expect(viewModeShowsThinking({ transcriptViewMode: 'normal', transcriptViewModeBySession: { s1: 'verbose' } }, 's1')).toBe(true);
-    expect(viewModeShowsThinking({ transcriptViewMode: 'thinking', transcriptViewModeBySession: { other: 'normal' } }, 's1')).toBe(true);
+  it('knows which chat views draw thinking', () => {
+    expect(viewModeShowsThinking('thinking')).toBe(true);
+    expect(viewModeShowsThinking('verbose')).toBe(true);
+    expect(viewModeShowsThinking('normal')).toBe(false);
+    expect(viewModeShowsThinking('classic')).toBe(false);
+    expect(viewModeShowsThinking(null)).toBe(false);
   });
 
   it('puts --thinking-display in the argv only when a value is given', () => {

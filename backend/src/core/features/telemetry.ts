@@ -325,6 +325,9 @@ const ACTIVITY_EXCLUDED_TYPES = new Set<string>([
   MessageType.GET_CLI_UPDATE_INFO,   // CLI 업데이트 가능 여부 자동 조회(About 마운트 시)
   MessageType.GET_CLI_AUTO_UPDATE,   // Read automatically when About mounts
   MessageType.GET_NONESSENTIAL_TRAFFIC, // Read automatically when Privacy mounts
+  MessageType.GET_PERMISSION_RULES,  // Read automatically when Permissions mounts
+  MessageType.GET_SESSION_VIEW,      // Read automatically when a chat is shown
+  MessageType.SET_CURRENT_CHAT,      // Reported automatically whenever a chat screen gains focus
   MessageType.GET_PLUGIN_UPDATES,    // 업데이트 확인(폴링성)
   MessageType.GET_TUNNEL_STATUS,     // 터널 상태(폴링성)
   MessageType.GET_TUNNEL_PREREQS,    // 터널 사전조건 조회

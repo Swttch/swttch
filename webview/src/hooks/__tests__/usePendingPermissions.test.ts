@@ -63,8 +63,9 @@ vi.mock('@/contexts/ApiContext', () => ({
   useApi: () => mockApi,
 }));
 
+let mockSessionId: string | null = 'session-1';
 vi.mock('@/contexts/SessionContext', () => ({
-  useSessionContext: () => ({ currentSessionId: 'session-1' }),
+  useSessionContext: () => ({ currentSessionId: mockSessionId }),
 }));
 
 let mockAllowAll = false;
@@ -495,3 +496,48 @@ describe('usePendingPermissions — answers that carry permissions', () => {
   });
 });
 
+// The screen can move to another chat while a question waits. The question belongs to the chat that asked it (#777).
+describe('usePendingPermissions — a question and the chat that asked it', () => {
+  beforeEach(() => {
+    const mock = createMockBridge();
+    mockBridge = mock.bridge;
+    mockEmit = mock.emit;
+    mockSessionId = 'session-1';
+    mockAllowAll = false;
+  });
+
+  it('does not follow the screen to another chat, and returns when that chat sends it again', () => {
+    const { result, rerender } = renderHook(() => usePendingPermissions());
+    act(() => emitBashRequest(mockEmit));
+    expect(result.current.pending?.controlRequestId).toBe('ctrl-1');
+
+    mockSessionId = 'session-2';
+    rerender();
+    expect(result.current.pending).toBeNull();
+
+    // Back again: the backend sends what is still unanswered to a screen that opens the chat.
+    mockSessionId = 'session-1';
+    rerender();
+    act(() => emitBashRequest(mockEmit));
+    expect(result.current.pending?.controlRequestId).toBe('ctrl-1');
+  });
+
+  it('does not follow the screen to a new, empty chat', () => {
+    const { result, rerender } = renderHook(() => usePendingPermissions());
+    act(() => emitBashRequest(mockEmit));
+
+    mockSessionId = null;
+    rerender();
+    expect(result.current.pending).toBeNull();
+  });
+
+  it('stays when the new chat on screen gets its id', () => {
+    mockSessionId = null;
+    const { result, rerender } = renderHook(() => usePendingPermissions());
+    act(() => emitBashRequest(mockEmit));
+
+    mockSessionId = 'session-new';
+    rerender();
+    expect(result.current.pending?.controlRequestId).toBe('ctrl-1');
+  });
+});

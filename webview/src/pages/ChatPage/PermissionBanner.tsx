@@ -1,9 +1,13 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { ApprovalPanel } from './ApprovalPanel';
 import { OptionItem } from './ApprovalPanel/OptionButton';
 import { TitleWithFileLink } from './PermissionBanner/TitleWithFileLink';
 import { desktopCardPreview, permissionPreview, permissionSubtitle } from './PermissionBanner/PermissionPreview';
+import { alwaysAllowLabel } from './PermissionBanner/alwaysAllowLabel';
+import { RuleSentence } from './PermissionBanner/RuleScopeLine';
+import { canChooseRule } from './PermissionBanner/ruleChoice';
+import { useRuleChoice } from './PermissionBanner/useRuleChoice';
 import { DesktopPermissionCard, usesDesktopPermissionCard } from './PermissionBanner/DesktopPermissionCard';
 import { useTranscriptViewMode } from './message-renderers/transcriptViewMode';
 import { useChatStreamContext } from '../../contexts/ChatStreamContext';
@@ -11,12 +15,22 @@ import { useOpenDiffReview } from '../../hooks/useOpenDiffReview';
 import { useAutoOpenDiffReview } from '../../hooks/useAutoOpenDiffReview';
 import { PendingPermission } from '../../hooks/usePendingPermissions';
 import { parseWorkflowName } from '@/utils/workflowName';
-import { humanizeMcpToolName, mcpToolSessionScopeLabel } from './message-renderers/ToolRenderers/Mcp/humanize';
+import { humanizeMcpToolName } from './message-renderers/ToolRenderers/Mcp/humanize';
+import { formatToolName } from '@/utils/formatToolName';
 import { useTranslation } from '@/i18n';
 import { useSessionContext } from '@/contexts/SessionContext';
 import { useEnableAllowAllCommands } from '@/hooks/useEnableAllowAllCommands';
 import { InputModeValues } from '@/types/chatInput';
-import { FILE_EDIT_TOOLS, claudeFolderOf, type ClaudeFolder } from '@/shared';
+import {
+  FILE_EDIT_TOOLS,
+  alwaysAllowFromSuggestions,
+  alwaysAllowScope,
+  claudeFolderOf,
+  isKeptBeyondSession,
+  sessionAllowHolds,
+  type ClaudeFolder,
+  type PermissionUpdate,
+} from '@/shared';
 import { useWorkingDirOrNull } from '@/contexts/WorkingDirContext';
 import { useClaudeHomeDir } from '@/contexts/ClaudeSettingsContext';
 
@@ -24,8 +38,11 @@ interface Props {
   permission: PendingPermission;
   onApprove: () => void;
   onApproveForSession: () => void;
-  /** Approve and install the narrow rule the CLI suggested, for this session (the desktop card's "Always allow"). */
-  onApproveAlways?: () => void;
+  /**
+   * Approve and install what the CLI suggested keeping: the desktop card's "Always allow", the classic prompt's
+   * "don't ask again".
+   */
+  onApproveAlways?: (rules?: PermissionUpdate[]) => void;
   /** Approve a file change on its way to Accept edits, adding the folder the CLI suggested (the card's "Always allow"). */
   onApproveAcceptEdits?: () => void;
   onDeny: (reason?: string) => void;
@@ -93,9 +110,9 @@ function getSessionLabel(t: TFunction, toolName: string, claudeFolder?: ClaudeFo
       return t('permissionBanner.sessionLabel.workflow');
     default:
       if (toolName.startsWith('mcp__')) {
-        return t('permissionBanner.sessionLabel.mcp', { scope: mcpToolSessionScopeLabel(toolName) });
+        return t('permissionBanner.sessionLabel.mcp', { scope: formatToolName(toolName) });
       }
-      return t('permissionBanner.sessionLabel.default', { tool: toolName });
+      return t('permissionBanner.sessionLabel.default', { tool: formatToolName(toolName) });
   }
 }
 
@@ -219,6 +236,9 @@ export function PermissionBanner(props: Props) {
   /*
    * What "allow for the session" can honestly promise for this request.
    *
+   * Where the CLI would ask again after it (an `ask` rule, a hook, a safety check: see sessionAllowHolds), it is
+   * left out (#777).
+   *
    * When the CLI will not keep a rule for it (`suppressAlwaysAllowRule`), the
    * option would approve once and then ask again on the next command, which
    * reads as the button not working. So it is either:
@@ -232,44 +252,108 @@ export function PermissionBanner(props: Props) {
   const { inputMode } = useSessionContext();
   const allowAll = useEnableAllowAllCommands();
   const suppressed = permission.suppressAlwaysAllowRule;
-  const sessionOption = !suppressed || allowAll.enabled
-    ? 'enabled'
-    : inputMode === InputModeValues.BYPASS
-      ? 'locked'
+  const sessionHolds = sessionAllowHolds(permission.request, claudeFolder);
+  const sessionOption = suppressed
+    ? allowAll.enabled
+      ? 'enabled'
+      : inputMode === InputModeValues.BYPASS
+        ? 'locked'
+        : 'hidden'
+    : sessionHolds
+      ? 'enabled'
       : 'hidden';
 
-  const options: OptionItem[] = useMemo(() => {
-    const yes = { key: '1', label: t('permissionBanner.yes') };
-    const no = (key: string) => ({ key, label: t('permissionBanner.no') });
-    if (sessionOption === 'hidden') return [yes, no('2')];
-    const session = { key: '2', label: getSessionLabel(t, permission.toolName, claudeFolder) };
-    if (sessionOption === 'enabled') return [yes, session, no('3')];
-    return [
-      yes,
-      {
-        ...session,
-        disabled: true,
-        trailing: (
-          <button
-            type="button"
-            onClick={() => void allowAll.enable()}
-            className="text-[1rem] font-medium text-accent-claude underline underline-offset-2 transition-opacity hover:opacity-80"
-          >
-            {t('permissionBanner.enableSessionOption')}
-          </button>
-        ),
-      },
-      no('3'),
+  /*
+   * The terminal's "don't ask again": what the CLI suggested keeping in a settings file (#777). A suggestion kept for
+   * the session only is not offered here, where the session line already stands.
+   */
+  const keptRules = useMemo(() => {
+    if (suppressed) return undefined;
+    const updates = alwaysAllowFromSuggestions(permission.toolName, permission.suggestions);
+    return updates && isKeptBeyondSession(updates) ? updates : undefined;
+  }, [suppressed, permission.toolName, permission.suggestions]);
+
+  const alwaysScope = alwaysAllowScope(permission.toolName, permission.suggestions);
+  const rule = useRuleChoice({
+    requestId: permission.controlRequestId,
+    toolName: permission.toolName,
+    scopeLine: alwaysScope ? t(`permissionBanner.card.scope.${alwaysScope}`) : t('permissionBanner.card.alwaysAllowHint'),
+    onAllow: onApproveAlways ?? onApprove,
+  });
+  // A command's rule can be widened or rewritten here as on the card, except where the CLI would ask again anyway.
+  const choosableRules =
+    keptRules && sessionHolds && !claudeFolder && canChooseRule(permission.toolName, keptRules) ? keptRules : undefined;
+
+  const choices = useMemo(() => {
+    const rows: Array<{ action: 'once' | 'session' | 'deny' | 'always'; option: Omit<OptionItem, 'key'> }> = [
+      { action: 'once', option: { label: t('permissionBanner.yes') } },
     ];
+    if (sessionOption !== 'hidden') {
+      const label = getSessionLabel(t, permission.toolName, claudeFolder);
+      rows.push({
+        action: 'session',
+        option:
+          sessionOption === 'enabled'
+            ? { label }
+            : {
+                label,
+                disabled: true,
+                trailing: (
+                  <button
+                    type="button"
+                    onClick={() => void allowAll.enable()}
+                    className="text-[1rem] font-medium text-accent-claude underline underline-offset-2 transition-opacity hover:opacity-80"
+                  >
+                    {t('permissionBanner.enableSessionOption')}
+                  </button>
+                ),
+              },
+      });
+    }
+    // Under the session line, where the terminal puts its "don't ask again".
+    if (keptRules) {
+      const label = alwaysAllowLabel(t, permission.toolName, keptRules);
+      let content: ReactNode;
+      if (choosableRules) {
+        const reach = choosableRules.every((update) => update.destination === 'userSettings') ? 'Everywhere' : 'InProject';
+        const [before, after = ''] = t(`permissionBanner.alwaysLabel.rules${reach}`, { rules: FILE_MARKER }).split(FILE_MARKER);
+        content = (
+          <RuleSentence
+            inline
+            toolName={permission.toolName}
+            suggested={choosableRules}
+            command={permission.input.command}
+            choice={rule.choice}
+            panel={rule.panel}
+            onChoose={rule.choose}
+            onPanel={rule.setPanel}
+            before={before}
+            after={after}
+          />
+        );
+      }
+      rows.push({ action: 'always', option: { label, content } });
+    }
+    rows.push({ action: 'deny', option: { label: t('permissionBanner.no') } });
+    return rows;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, permission.toolName, claudeFolder, sessionOption, allowAll.enable]);
+  }, [t, permission.toolName, permission.input.command, claudeFolder, sessionOption, keptRules, choosableRules, rule.choice, rule.panel, rule.choose, rule.setPanel, allowAll.enable]);
+
+  const options: OptionItem[] = useMemo(
+    () => choices.map((choice, index) => ({ ...choice.option, key: String(index + 1) })),
+    [choices],
+  );
 
   const handleOptionSelect = useCallback((index: number) => {
-    const denyIndex = sessionOption === 'hidden' ? 1 : 2;
-    if (index === 0) onApprove();
-    else if (index === denyIndex) onDeny();
-    else if (index === 1) onApproveForSession();
-  }, [onApprove, onApproveForSession, onDeny, sessionOption]);
+    const action = choices[index]?.action;
+    if (action === 'once') onApprove();
+    else if (action === 'session') onApproveForSession();
+    else if (action === 'deny') onDeny();
+    else if (action === 'always') {
+      if (choosableRules) rule.allow(choosableRules);
+      else (onApproveAlways ?? onApprove)();
+    }
+  }, [choices, choosableRules, rule, onApprove, onApproveForSession, onApproveAlways, onDeny]);
 
   /**
    * Cancelling is "stop what you are doing", not "no to this one file".
@@ -279,10 +363,16 @@ export function PermissionBanner(props: Props) {
    * interruption comes back as an answer. Ending the turn as well is what the
    * other two prompt panels already do (AcceptPlanPanel, AskUserQuestion).
    */
+  const { panel: rulePanel, setPanel: setRulePanel } = rule;
   const handleCancel = useCallback(() => {
+    // What is open under a rule's name closes first.
+    if (rulePanel !== 'closed') {
+      setRulePanel('closed');
+      return;
+    }
     onDeny();
     stop();
-  }, [onDeny, stop]);
+  }, [rulePanel, setRulePanel, onDeny, stop]);
 
   /*
    * No diff is drawn in this panel.
@@ -307,6 +397,7 @@ export function PermissionBanner(props: Props) {
         onApproveAlways={onApproveAlways ?? onApprove}
         onApproveAcceptEdits={onApproveAcceptEdits}
         claudeFolder={claudeFolder}
+        sessionAllowHolds={sessionHolds}
         onOpenReview={openDiff}
         // The same three outcomes the classic prompt's session line has (sessionOption above): answerable, a link that turns
         // the "Allow all command" switch on, or nothing.
@@ -319,8 +410,9 @@ export function PermissionBanner(props: Props) {
   }
 
   return (
+    <>
     <ApprovalPanel
-      keyboardPaused={allowAll.confirmOpen}
+      keyboardPaused={allowAll.confirmOpen || rule.confirmDialog !== null}
       title={title}
       collapsedTitle={t(parts.key, { ...parts.values, file: parts.file })}
       subtitle={subtitle}
@@ -332,5 +424,7 @@ export function PermissionBanner(props: Props) {
       onTextSubmit={(text) => onDeny(text)}
       onCancel={handleCancel}
     />
+    {rule.confirmDialog}
+    </>
   );
 }

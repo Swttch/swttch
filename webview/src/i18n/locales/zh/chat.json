@@ -230,6 +230,7 @@
       "thinking": "思考",
       "verbose": "详细",
       "setDefault": "将“{{mode}}”设为默认",
+      "defaultBadge": "默认",
       "defaultOffer": {
         "title": "将“{{mode}}”设为默认视图？",
         "action": "设为默认",
@@ -479,6 +480,9 @@
       "deny": "拒绝",
       "alwaysAllow": "始终允许",
       "alwaysAllowHint": "不再针对此工具询问",
+      "alwaysCovers": "“始终允许”适用于:",
+      "alwaysCoversSession": "“始终允许”在本次会话中有效,适用于:",
+      "everyUseOf": "{{tool}} 的每次使用",
       "allowOnce": "仅允许一次",
       "allowAndSwitchToAuto": "允许并切换到 Auto",
       "acceptEditsHint": "将此会话切换为接受编辑模式",
@@ -491,6 +495,22 @@
         "default": "本次会话中允许所有 {{tool}}",
         "claudeFolder": "本次会话中允许编辑此项目的 .claude 文件夹",
         "claudeUserFolder": "本次会话中允许编辑 ~/.claude 文件夹"
+      },
+      "ruleScope": {
+        "all": "所有 {{tool}} 命令",
+        "custom": "自定义…",
+        "apply": "应用",
+        "change": "更改允许范围",
+        "customHint": "* 代表任意文本。例如：{{example}}",
+        "confirmTitle": "始终允许所有 {{tool}} 命令吗？",
+        "confirmMessage": "删除或修改文件的命令今后也会直接运行，不再询问。\n\n{{scope}}。可在“设置 > 权限”中删除该规则。",
+        "confirmLabel": "允许"
+      },
+      "keptAllow": {
+        "toolInProject": "在此项目中允许所有 {{tool}}",
+        "rulesInProject": "在此项目中允许 {{rules}}",
+        "toolEverywhere": "在所有项目中允许所有 {{tool}}",
+        "rulesEverywhere": "在所有项目中允许 {{rules}}"
       },
       "sessionAllowHint": "在本次会话结束前不再询问",
       "sessionAllowEditHint": "保持当前模式。在本次会话结束前不再询问编辑",
@@ -508,6 +528,12 @@
     "yes": "是",
     "no": "否",
     "enableSessionOption": "启用",
+    "alwaysLabel": {
+      "toolInProject": "是,在此项目中允许所有 {{tool}}",
+      "rulesInProject": "是,在此项目中允许 {{rules}}",
+      "toolEverywhere": "是,在所有项目中允许所有 {{tool}}",
+      "rulesEverywhere": "是,在所有项目中允许 {{rules}}"
+    },
     "allowMcpTool": "允许 {{tool}}?",
     "editWithFile": "对 {{file}} 执行此编辑?",
     "editNoFile": "执行此编辑?",

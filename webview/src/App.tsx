@@ -29,6 +29,7 @@ import { LinkMenu } from './components/LinkMenu';
 import { useCycleTranscriptViewMode } from './pages/ChatPage/transcript/useCycleTranscriptViewMode';
 import { TranscriptViewDefaultOffer } from './pages/ChatPage/transcript/TranscriptViewDefaultOffer';
 import { usePanelFocusReporter } from './hooks/usePanelFocusReporter';
+import { useReportCurrentChat } from './hooks/useReportCurrentChat';
 import { usePrimarySelectionReporter } from './hooks/usePrimarySelectionReporter';
 import { useClipboardReporter } from './hooks/useClipboardReporter';
 import { useSettingsOverlayNavigation } from './hooks/useSettingsOverlayNavigation';
@@ -60,6 +61,8 @@ function AppContent() {
   const viewOffer = useCycleTranscriptViewMode();
   // Tell the backend which panel is active so panel-scoped pushes route here.
   usePanelFocusReporter();
+  // And which chat screen is, so a change of a default applies to it.
+  useReportCurrentChat();
   // The IDE's embedded browser (2026.2+) no longer fills the Linux PRIMARY
   // selection, so what the user selects is reported for the host to fill it.
   usePrimarySelectionReporter();

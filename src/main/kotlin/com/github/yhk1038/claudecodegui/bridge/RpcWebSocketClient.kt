@@ -438,7 +438,10 @@ class RpcWebSocketClient(
                 val toolUseId = params["toolUseId"]?.jsonPrimitive?.content
                 val sessionId = params["sessionId"]?.jsonPrimitive?.content
                 val controlRequestId = params["controlRequestId"]?.jsonPrimitive?.content
-                rpcHandler.openDiff(filePath, oldContent, newContent, toolUseId, sessionId, controlRequestId)
+                val sessionAllowHolds = params["sessionAllowHolds"]?.jsonPrimitive?.booleanOrNull ?: true
+                rpcHandler.openDiff(
+                    filePath, oldContent, newContent, toolUseId, sessionId, controlRequestId, sessionAllowHolds,
+                )
                 buildJsonObject {}
             }
             "APPLY_DIFF" -> {

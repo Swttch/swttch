@@ -370,7 +370,8 @@ export function DiffPage(props: Props) {
             </>
           )}
           {/*
-            The way out of answering every single edit (#393).
+            The way out of answering every single edit (#393). Left out where the CLI would ask again after it
+            (#777).
 
             Plain, not coloured like the two decisions beside it: it is an offer
             rather than the answer this screen is asking for. Disabled on the
@@ -379,15 +380,19 @@ export function DiffPage(props: Props) {
             nothing is ticked would read as "allow everything" and send a
             refusal.
           */}
-          <button
-            type="button"
-            className="rounded border border-border-default px-3 py-1.5 text-sm text-text-secondary hover:bg-surface-hover disabled:opacity-50"
-            disabled={resolving || (canPickHunks && decisions.keptCount === 0)}
-            onClick={() => void resolve(true, true)}
-          >
-            {t('diffPage.allowAllEdits')}
-          </button>
-          <span className="mx-1 h-4 w-px bg-border-default" aria-hidden />
+          {preview.sessionAllowHolds !== false && (
+            <>
+              <button
+                type="button"
+                className="rounded border border-border-default px-3 py-1.5 text-sm text-text-secondary hover:bg-surface-hover disabled:opacity-50"
+                disabled={resolving || (canPickHunks && decisions.keptCount === 0)}
+                onClick={() => void resolve(true, true)}
+              >
+                {t('diffPage.allowAllEdits')}
+              </button>
+              <span className="mx-1 h-4 w-px bg-border-default" aria-hidden />
+            </>
+          )}
           <button
             type="button"
             className="rounded bg-state-success-bg px-3 py-1.5 text-sm text-state-success-fg disabled:opacity-50"
