@@ -94,7 +94,7 @@ import { carriedSend } from './SendIndex/carriedSend';
 import { useSessionSends } from '@/hooks/useSessionSends';
 import type { SessionSend } from '@/shared';
 import { rectMetrics } from '@/utils/zoomRects';
-import { noteScroll, noteTouch, scrollGateBusy, whenScrollQuiet } from '@/utils/scrollGate';
+import { afterHeldPages, flushHeldPages, noteScroll, onScrollQuiet, scrollGateBusy, watchTouches } from '@/utils/scrollGate';
 
 /** Stable empty list, so a session with no index yet does not re-render everything each time. */
 const EMPTY_SENDS: SessionSend[] = [];
@@ -335,8 +335,11 @@ function ChatPageContent() {
   const reconcileRef = useRef<() => void>(() => {});
   // The last page asked for and when, so a page that adds nothing new is not asked for again at once.
   const lastRequestRef = useRef<{ key: string; at: number } | null>(null);
-  // Set while a postponed reconcile is queued, so it is only queued once (see reconcile and utils/scrollGate).
-  const reconcileQueuedRef = useRef(false);
+  // One function for as long as the page lives, so that asking for it again while it waits asks once (see reconcile).
+  const reconcileWhenQuiet = useCallback(() => reconcileRef.current(), []);
+  // The session shown, read when a page request ends, which can be after the reader has opened another.
+  const shownSessionRef = useRef(currentSessionId);
+  shownSessionRef.current = currentSessionId;
 
   useEffect(() => {
     hasMoreOlderRef.current = hasMoreOlder;
@@ -490,7 +493,11 @@ function ChatPageContent() {
     return request(currentSessionId).finally(() => {
       // If the page itself is waiting for scrolling to stop (utils/scrollGate), this is queued after it. The page and
       // the end of loading are then applied together, and the loading guard is not released before the page is shown.
-      whenScrollQuiet(() => startTransition(() => setLoadingPage(null)));
+      afterHeldPages(() => {
+        // Another session has been opened meanwhile: the loading shown is its own, if any.
+        if (shownSessionRef.current !== currentSessionId) return;
+        startTransition(() => setLoadingPage(null));
+      });
     });
   }, [currentSessionId, captureScrollAnchor]);
 
@@ -510,6 +517,8 @@ function ChatPageContent() {
   // history was. A scroll prefetch may already be running, so it is waited out first rather than
   // answered with a second request for the same page.
   const loadThrough = useCallback(async (uuid: string): Promise<void> => {
+    // The reader asked to be taken somewhere: a page waiting for them to stop scrolling goes in now.
+    flushHeldPages();
     for (let waited = 0; isLoadingMoreRef.current && waited < 100; waited++) {
       await new Promise(resolve => setTimeout(resolve, 50));
     }
@@ -588,19 +597,11 @@ function ChatPageContent() {
    */
   const reconcile = useCallback(() => {
     if (!scrollContainerRef.current || !currentSessionId || isLoadingMoreRef.current) return;
-    // On a phone, only load or drop pages once scrolling has stopped. While a finger is on the screen or the page is
-    // still coasting, iOS may undo the scroll correction that keeps the content in place, and the content jumps by a
-    // whole page (#747, see utils/scrollGate).
-    if (scrollGateBusy()) {
-      if (!reconcileQueuedRef.current) {
-        reconcileQueuedRef.current = true;
-        whenScrollQuiet(() => {
-          reconcileQueuedRef.current = false;
-          reconcileRef.current();
-        });
-      }
-      return;
-    }
+    // On iOS, what is above the reader is left alone while they scroll. While a finger is on the screen or the page is
+    // still coasting, the scroll correction that keeps the content in place may be undone, and the content jumps by a
+    // whole page (#747, see utils/scrollGate). Only the stretch below them is filled; the rest waits until they stop.
+    const scrolling = scrollGateBusy();
+    if (scrolling) onScrollQuiet(reconcileWhenQuiet);
     // Entries just drawn are not at their final height yet (a long reply is folded a frame after it lands, so
     // the entries above the reader shrink by hundreds of pixels), and the reader's range measured on them
     // is off by whole pages: a page loaded for it was dropped again for the range measured a frame later,
@@ -619,8 +620,8 @@ function ChatPageContent() {
     if (range === null) return;
     const state = windowStateRef.current;
     const config = windowConfigRef.current;
-    let step = nextStep(messagesRef.current, state, config, range.top, range.bottom);
-    if (step.kind === 'none' && config.recycle === false) {
+    let step = nextStep(messagesRef.current, state, config, range.top, range.bottom, { onlyBelow: scrolling });
+    if (step.kind === 'none' && config.recycle === false && !scrolling) {
       // The way the chat loaded before the window: the next older page is asked for once the reader is within
       // a screen (at least 400px) of the top, and nothing is ever dropped.
       const el = scrollContainerRef.current;
@@ -652,7 +653,7 @@ function ChatPageContent() {
     } else {
       requestPage('gap', sessionId => api.sessions.loadOlder(sessionId, step.beforeUuid, state.gap?.afterUuid))?.catch(failed);
     }
-  }, [currentSessionId, readerRange, captureScrollAnchor, dropWindowPage, requestPage, api.sessions, scrollContainerRef]);
+  }, [currentSessionId, readerRange, captureScrollAnchor, dropWindowPage, requestPage, api.sessions, scrollContainerRef, reconcileWhenQuiet]);
   reconcileRef.current = reconcile;
 
   const handleScroll = useCallback(() => {
@@ -671,24 +672,10 @@ function ChatPageContent() {
     captureScrollAnchor();
   }, [rememberScrollPosition, reconcile, captureScrollAnchor]);
 
-  // Track whether a finger is on the chat, so page changes can wait until scrolling stops (utils/scrollGate). Lifting
-  // the last finger counts as a scroll, so the coasting that may follow is waited out too.
+  // Track the fingers on the chat, so page changes can wait until scrolling stops (utils/scrollGate).
   useEffect(() => {
     const el = scrollContainerRef.current;
-    if (!el) return;
-    const down = () => noteTouch(true);
-    const up = (e: TouchEvent) => {
-      if (e.touches.length === 0) noteTouch(false);
-    };
-    el.addEventListener('touchstart', down, { passive: true });
-    el.addEventListener('touchend', up, { passive: true });
-    el.addEventListener('touchcancel', up, { passive: true });
-    return () => {
-      el.removeEventListener('touchstart', down);
-      el.removeEventListener('touchend', up);
-      el.removeEventListener('touchcancel', up);
-      noteTouch(false);
-    };
+    return el ? watchTouches(el) : undefined;
   }, [scrollContainerRef]);
 
   // After the held messages change, or a request ends, ask again: the page that just arrived may not

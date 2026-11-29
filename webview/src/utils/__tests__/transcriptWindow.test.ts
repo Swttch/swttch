@@ -522,3 +522,38 @@ describe('with window sliding off (recycle: false)', () => {
     expect(nextStep(held.messages, held.state, five, 0).kind).toBe('loadOlder');
   });
 });
+
+describe('while the reader is scrolling and what is above them may not move (#747)', () => {
+  const gap = { afterUuid: 'e8', beforeUuid: 'e23' };
+  const held = [...range('e', 1, 8), ...range('e', 23, 30)];
+  const state: WindowState = { gap, hasOlder: true, starts: ['e1', 'e5', 'e23', 'e27'] };
+  const scrolling = { onlyBelow: true };
+  const off: WindowConfig = { ...five, recycle: false };
+
+  it('still fills the gap below them, so that they do not scroll over it', () => {
+    expect(nextStep(held, state, five, 6, 7, scrolling)).toEqual({ kind: 'loadNewer', afterUuid: 'e8' });
+    expect(nextStep(held, state, off, 2, 2, scrolling)).toEqual({ kind: 'loadNewer', afterUuid: 'e8' });
+  });
+
+  it('fills it even when a page above them is due to be let go of first', () => {
+    const chain = range('c', 1, 400);
+    // Seven recycler pages above the reader, then a gap, then the newest pages.
+    const messages = [...chain.slice(0, 32), ...chain.slice(380)];
+    const long: WindowState = {
+      gap: { afterUuid: 'c32', beforeUuid: 'c381' },
+      hasOlder: false,
+      starts: ['c1', 'c5', 'c9', 'c13', 'c17', 'c21', 'c25', 'c29', 'c381', 'c385', 'c389', 'c393', 'c397'],
+    };
+    expect(nextStep(messages, long, five, 28, 31).kind).toBe('drop');
+    expect(nextStep(messages, long, five, 28, 31, scrolling)).toEqual({ kind: 'loadNewer', afterUuid: 'c32' });
+  });
+
+  it('asks for nothing above them and drops nothing', () => {
+    const chain = range('c', 1, 400);
+    const top = loadInitial(chain.slice(380), true);
+    expect(nextStep(top.messages, top.state, five, 0).kind).toBe('loadOlder');
+    expect(nextStep(top.messages, top.state, five, 0, 0, scrolling).kind).toBe('none');
+    // Past the gap, the page missing above them waits too.
+    expect(nextStep(held, state, off, 10, 10, scrolling).kind).toBe('none');
+  });
+});

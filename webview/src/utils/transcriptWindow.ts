@@ -460,6 +460,8 @@ export type WindowStep =
  * from ever reaching the end of what is held: with a page much shorter than the screen,
  * the page under the middle of it can have `above` pages above it that all fit above the
  * screen's own top edge.
+ *
+ * With `onlyBelow`, nothing is dropped and only the newer page that goes in below the reader is asked for.
  */
 export function nextStep<T extends WindowEntry>(
   messages: readonly T[],
@@ -467,6 +469,7 @@ export function nextStep<T extends WindowEntry>(
   config: WindowConfig,
   readerTop: number,
   readerBottom: number = readerTop,
+  { onlyBelow = false }: { onlyBelow?: boolean } = {},
 ): WindowStep {
   const spans = pageSpans(messages, state, config);
   if (spans.length === 0) return { kind: 'none' };
@@ -477,6 +480,14 @@ export function nextStep<T extends WindowEntry>(
   const bottom = Math.max(top, pageIndexAt(spans, clamp(readerBottom)));
   const gb = pageAfterGap(spans, state.gap);
   const hole = gb > 0;
+
+  // While nothing above the reader may move (#747, see utils/scrollGate), the one step left is the page that goes in
+  // below them, asked for by the same rule as 5 below. Without it they would scroll over the stretch it fills.
+  if (onlyBelow) {
+    if (!hole || !state.gap || top > gb - 1) return { kind: 'none' };
+    if (config.recycle !== false && gb - 1 - bottom >= below) return { kind: 'none' };
+    return { kind: 'loadNewer', afterUuid: state.gap.afterUuid };
+  }
 
   // Nothing is let go of: all that is left to do is to close a hole a jump left, page by page.
   if (config.recycle === false) {
