@@ -491,3 +491,63 @@ describe('DesktopPermissionCard — a file change, #761', () => {
     expect(screen.queryByRole('button', { name: 'b.txt' })).not.toBeInTheDocument();
   });
 });
+
+// #777: a rule for the whole tool says so, and answers the CLI would ignore are not offered.
+describe('DesktopPermissionCard — an always-allow for the whole tool', () => {
+  const MCP = 'mcp__probe_server__echo_value';
+  const whole = (destination = 'localSettings') =>
+    permission({
+      toolName: MCP,
+      input: { text: 'a' },
+      suggestions: [{ type: 'addRules', behavior: 'allow', destination, rules: [{ toolName: MCP }] }],
+    });
+
+  it('offers "Always allow" and says it covers every use of the tool', () => {
+    const handlers = setup(whole());
+    const covers = screen.getByTestId('permission-always-covers');
+    expect(covers).toHaveTextContent('“Always allow” covers: every use of ' + MCP);
+
+    fireEvent.click(screen.getByTestId('permission-primary'));
+    expect(handlers.onApproveAlways).toHaveBeenCalledTimes(1);
+  });
+
+  it('says it lasts for the session when that is where the rule is kept', () => {
+    setup(whole('session'));
+    expect(screen.getByTestId('permission-always-covers')).toHaveTextContent('lasts for this session and covers:');
+  });
+
+  it('adds no such line for a narrow rule, nor where there is no always-allow', () => {
+    setup();
+    expect(screen.queryByTestId('permission-always-covers')).not.toBeInTheDocument();
+    cleanup();
+    setup({ ...whole(), suppressAlwaysAllowRule: true });
+    expect(screen.queryByTestId('permission-always-covers')).not.toBeInTheDocument();
+  });
+});
+
+describe('DesktopPermissionCard — a file change the CLI would ask about again', () => {
+  const write = permission({ toolName: 'Write', input: { file_path: '/repo/.vscode/settings.json' }, suggestions: [] });
+  const draw = (sessionAllowHolds: boolean) =>
+    render(
+      <DesktopPermissionCard
+        permission={write}
+        preview={<pre />}
+        sessionAllowHolds={sessionAllowHolds}
+        onApprove={vi.fn()}
+        onApproveAlways={vi.fn()}
+        onDeny={vi.fn()}
+      />,
+    );
+
+  it('does not offer to switch to Accept edits, which would not stop the question', () => {
+    draw(false);
+    fireEvent.click(screen.getByTestId('permission-more'));
+    expect(screen.queryByTestId('permission-menu-acceptEdits')).not.toBeInTheDocument();
+  });
+
+  it('offers it where it holds', () => {
+    draw(true);
+    fireEvent.click(screen.getByTestId('permission-more'));
+    expect(screen.getByTestId('permission-menu-acceptEdits')).toBeInTheDocument();
+  });
+});

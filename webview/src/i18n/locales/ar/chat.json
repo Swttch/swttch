@@ -230,6 +230,7 @@
       "thinking": "التفكير",
       "verbose": "مفصّل",
       "setDefault": "اجعل {{mode}} الافتراضي",
+      "defaultBadge": "افتراضي",
       "defaultOffer": {
         "title": "هل تريد جعل {{mode}} عرضك الافتراضي؟",
         "action": "اجعله افتراضيًا",
@@ -492,6 +493,9 @@
       "deny": "رفض",
       "alwaysAllow": "السماح دائمًا",
       "alwaysAllowHint": "عدم السؤال مرة أخرى لهذه الأداة",
+      "alwaysCovers": "يشمل «السماح دائمًا»:",
+      "alwaysCoversSession": "يستمر «السماح دائمًا» طوال هذه الجلسة ويشمل:",
+      "everyUseOf": "كل استخدام لـ {{tool}}",
       "allowOnce": "السماح مرة واحدة",
       "allowAndSwitchToAuto": "السماح والتبديل إلى Auto",
       "acceptEditsHint": "يحوّل هذه الجلسة إلى وضع قبول التعديلات",
@@ -521,6 +525,12 @@
     "yes": "نعم",
     "no": "لا",
     "enableSessionOption": "تفعيل",
+    "alwaysLabel": {
+      "toolInProject": "نعم، السماح بجميع {{tool}} في هذا المشروع",
+      "rulesInProject": "نعم، السماح بـ {{rules}} في هذا المشروع",
+      "toolEverywhere": "نعم، السماح بجميع {{tool}} في كل المشاريع",
+      "rulesEverywhere": "نعم، السماح بـ {{rules}} في كل المشاريع"
+    },
     "allowMcpTool": "السماح بـ {{tool}}؟",
     "editWithFile": "إجراء هذا التعديل على {{file}}؟",
     "editNoFile": "إجراء هذا التعديل؟",

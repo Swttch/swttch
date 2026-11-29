@@ -11,12 +11,23 @@ import { useOpenDiffReview } from '../../hooks/useOpenDiffReview';
 import { useAutoOpenDiffReview } from '../../hooks/useAutoOpenDiffReview';
 import { PendingPermission } from '../../hooks/usePendingPermissions';
 import { parseWorkflowName } from '@/utils/workflowName';
-import { humanizeMcpToolName, mcpToolSessionScopeLabel } from './message-renderers/ToolRenderers/Mcp/humanize';
+import { humanizeMcpToolName } from './message-renderers/ToolRenderers/Mcp/humanize';
+import { formatToolName } from '@/utils/formatToolName';
 import { useTranslation } from '@/i18n';
 import { useSessionContext } from '@/contexts/SessionContext';
 import { useEnableAllowAllCommands } from '@/hooks/useEnableAllowAllCommands';
 import { InputModeValues } from '@/types/chatInput';
-import { FILE_EDIT_TOOLS, claudeFolderOf, type ClaudeFolder } from '@/shared';
+import {
+  FILE_EDIT_TOOLS,
+  alwaysAllowFromSuggestions,
+  allowsEveryUse,
+  claudeFolderOf,
+  isKeptBeyondSession,
+  permissionRuleText,
+  sessionAllowHolds,
+  type ClaudeFolder,
+  type PermissionUpdate,
+} from '@/shared';
 import { useWorkingDirOrNull } from '@/contexts/WorkingDirContext';
 import { useClaudeHomeDir } from '@/contexts/ClaudeSettingsContext';
 
@@ -24,7 +35,10 @@ interface Props {
   permission: PendingPermission;
   onApprove: () => void;
   onApproveForSession: () => void;
-  /** Approve and install the narrow rule the CLI suggested, for this session (the desktop card's "Always allow"). */
+  /**
+   * Approve and install what the CLI suggested keeping: the desktop card's "Always allow", the classic prompt's
+   * "don't ask again".
+   */
   onApproveAlways?: () => void;
   /** Approve a file change on its way to Accept edits, adding the folder the CLI suggested (the card's "Always allow"). */
   onApproveAcceptEdits?: () => void;
@@ -93,10 +107,26 @@ function getSessionLabel(t: TFunction, toolName: string, claudeFolder?: ClaudeFo
       return t('permissionBanner.sessionLabel.workflow');
     default:
       if (toolName.startsWith('mcp__')) {
-        return t('permissionBanner.sessionLabel.mcp', { scope: mcpToolSessionScopeLabel(toolName) });
+        return t('permissionBanner.sessionLabel.mcp', { scope: formatToolName(toolName) });
       }
-      return t('permissionBanner.sessionLabel.default', { tool: toolName });
+      return t('permissionBanner.sessionLabel.default', { tool: formatToolName(toolName) });
   }
+}
+
+/**
+ * The wording for "yes, and keep it" (#777), set beside the session line and worded as it is, with how far it reaches
+ * in place of "this session".
+ *
+ * A rule for the whole tool names the tool as the session line does. A narrower one (a command, a web page's domain)
+ * names the rule itself: "all Bash" would promise far more than the one command that is saved.
+ */
+function getAlwaysLabel(t: TFunction, toolName: string, updates: PermissionUpdate[]): string {
+  const reach = updates.every((update) => update.destination === 'userSettings') ? 'Everywhere' : 'InProject';
+  if (allowsEveryUse(updates)) {
+    return t(`permissionBanner.alwaysLabel.tool${reach}`, { tool: formatToolName(toolName) });
+  }
+  const rules = updates.flatMap((update) => update.rules.map(permissionRuleText)).join(', ');
+  return t(`permissionBanner.alwaysLabel.rules${reach}`, { rules });
 }
 
 /**
@@ -219,6 +249,9 @@ export function PermissionBanner(props: Props) {
   /*
    * What "allow for the session" can honestly promise for this request.
    *
+   * Where the CLI would ask again after it (an `ask` rule, a hook, a safety check: see sessionAllowHolds), it is
+   * left out (#777).
+   *
    * When the CLI will not keep a rule for it (`suppressAlwaysAllowRule`), the
    * option would approve once and then ask again on the next command, which
    * reads as the button not working. So it is either:
@@ -232,44 +265,74 @@ export function PermissionBanner(props: Props) {
   const { inputMode } = useSessionContext();
   const allowAll = useEnableAllowAllCommands();
   const suppressed = permission.suppressAlwaysAllowRule;
-  const sessionOption = !suppressed || allowAll.enabled
-    ? 'enabled'
-    : inputMode === InputModeValues.BYPASS
-      ? 'locked'
+  const sessionHolds = sessionAllowHolds(permission.request, claudeFolder);
+  const sessionOption = suppressed
+    ? allowAll.enabled
+      ? 'enabled'
+      : inputMode === InputModeValues.BYPASS
+        ? 'locked'
+        : 'hidden'
+    : sessionHolds
+      ? 'enabled'
       : 'hidden';
 
-  const options: OptionItem[] = useMemo(() => {
-    const yes = { key: '1', label: t('permissionBanner.yes') };
-    const no = (key: string) => ({ key, label: t('permissionBanner.no') });
-    if (sessionOption === 'hidden') return [yes, no('2')];
-    const session = { key: '2', label: getSessionLabel(t, permission.toolName, claudeFolder) };
-    if (sessionOption === 'enabled') return [yes, session, no('3')];
-    return [
-      yes,
-      {
-        ...session,
-        disabled: true,
-        trailing: (
-          <button
-            type="button"
-            onClick={() => void allowAll.enable()}
-            className="text-[1rem] font-medium text-accent-claude underline underline-offset-2 transition-opacity hover:opacity-80"
-          >
-            {t('permissionBanner.enableSessionOption')}
-          </button>
-        ),
-      },
-      no('3'),
+  /*
+   * The terminal's "don't ask again": what the CLI suggested keeping in a settings file (#777). A suggestion kept for
+   * the session only is not offered here, where the session line already stands.
+   */
+  const keptRules = useMemo(() => {
+    if (suppressed) return undefined;
+    const updates = alwaysAllowFromSuggestions(permission.toolName, permission.suggestions);
+    return updates && isKeptBeyondSession(updates) ? updates : undefined;
+  }, [suppressed, permission.toolName, permission.suggestions]);
+
+  const choices = useMemo(() => {
+    const rows: Array<{ action: 'once' | 'session' | 'deny' | 'always'; option: Omit<OptionItem, 'key'> }> = [
+      { action: 'once', option: { label: t('permissionBanner.yes') } },
     ];
+    if (sessionOption !== 'hidden') {
+      const label = getSessionLabel(t, permission.toolName, claudeFolder);
+      rows.push({
+        action: 'session',
+        option:
+          sessionOption === 'enabled'
+            ? { label }
+            : {
+                label,
+                disabled: true,
+                trailing: (
+                  <button
+                    type="button"
+                    onClick={() => void allowAll.enable()}
+                    className="text-[1rem] font-medium text-accent-claude underline underline-offset-2 transition-opacity hover:opacity-80"
+                  >
+                    {t('permissionBanner.enableSessionOption')}
+                  </button>
+                ),
+              },
+      });
+    }
+    // Under the session line, where the terminal puts its "don't ask again".
+    if (keptRules) {
+      rows.push({ action: 'always', option: { label: getAlwaysLabel(t, permission.toolName, keptRules) } });
+    }
+    rows.push({ action: 'deny', option: { label: t('permissionBanner.no') } });
+    return rows;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, permission.toolName, claudeFolder, sessionOption, allowAll.enable]);
+  }, [t, permission.toolName, claudeFolder, sessionOption, keptRules, allowAll.enable]);
+
+  const options: OptionItem[] = useMemo(
+    () => choices.map((choice, index) => ({ ...choice.option, key: String(index + 1) })),
+    [choices],
+  );
 
   const handleOptionSelect = useCallback((index: number) => {
-    const denyIndex = sessionOption === 'hidden' ? 1 : 2;
-    if (index === 0) onApprove();
-    else if (index === denyIndex) onDeny();
-    else if (index === 1) onApproveForSession();
-  }, [onApprove, onApproveForSession, onDeny, sessionOption]);
+    const action = choices[index]?.action;
+    if (action === 'once') onApprove();
+    else if (action === 'session') onApproveForSession();
+    else if (action === 'deny') onDeny();
+    else if (action === 'always') (onApproveAlways ?? onApprove)();
+  }, [choices, onApprove, onApproveForSession, onApproveAlways, onDeny]);
 
   /**
    * Cancelling is "stop what you are doing", not "no to this one file".
@@ -307,6 +370,7 @@ export function PermissionBanner(props: Props) {
         onApproveAlways={onApproveAlways ?? onApprove}
         onApproveAcceptEdits={onApproveAcceptEdits}
         claudeFolder={claudeFolder}
+        sessionAllowHolds={sessionHolds}
         onOpenReview={openDiff}
         // The same three outcomes the classic prompt's session line has (sessionOption above): answerable, a link that turns
         // the "Allow all command" switch on, or nothing.

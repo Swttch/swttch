@@ -76,6 +76,18 @@ describe('SettingsLayout scope', () => {
     },
   );
 
+  // #777: what is changed outside the settings screen belongs to the user, whichever tab was last looked at.
+  it('puts both stores back on global when the screen is closed', () => {
+    mockRoute = Route.SETTINGS_PERMISSIONS;
+    const { unmount } = render(<SettingsLayout>content</SettingsLayout>);
+    expect(setScopeMock).not.toHaveBeenCalled();
+
+    unmount();
+
+    expect(setScopeMock).toHaveBeenCalledWith('global');
+    expect(setClaudeScopeMock).toHaveBeenCalledWith('global');
+  });
+
   it('does nothing on a page without the switch when the scope is already global', () => {
     mockRoute = Route.SETTINGS_IDE;
     mockScope = 'global';

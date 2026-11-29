@@ -5,11 +5,11 @@ import { useTranslation } from '@/i18n';
 import { Tooltip } from '@/components/Tooltip';
 import { useSessionContext } from '@/contexts/SessionContext';
 import { InputModeValues } from '@/types/chatInput';
-import { alwaysAllowFromSuggestions, alwaysAllowScope, type ClaudeFolder } from '@/shared';
+import { alwaysAllowFromSuggestions, alwaysAllowScope, allowsEveryUse, type ClaudeFolder } from '@/shared';
 import type { TranscriptViewMode } from '@/types/settings';
 import type { PendingPermission } from '../../../hooks/usePendingPermissions';
 import { getLastAllowChoice, setLastAllowChoice } from './lastAllowChoice';
-import { mcpToolSessionScopeLabel } from '../message-renderers/ToolRenderers/Mcp/humanize';
+import { formatToolName } from '@/utils/formatToolName';
 import { TitleWithFileLink } from './TitleWithFileLink';
 
 /**
@@ -54,6 +54,11 @@ interface Props {
    * rule the CLI honours for it), and there is no "switch to Accept edits", which would not stop it asking.
    */
   claudeFolder?: ClaudeFolder;
+  /**
+   * False when the CLI would ask again after a session-long answer (an `ask` rule, a hook, a safety check): "switch to
+   * Accept edits" is such an answer too, so it is not offered either.
+   */
+  sessionAllowHolds?: boolean;
   /** Open the review of this file change again. The file name in the heading is the way to it. */
   onOpenReview?: () => void;
   /**
@@ -72,7 +77,7 @@ interface Props {
   onDeny: () => void;
 }
 
-/** Stands where the file name goes while the heading is translated; no translation can contain it. */
+/** Stands where a file or tool name goes while a sentence is translated; no translation can contain it. */
 const FILE_MARKER = '\u0000file\u0000';
 
 function fileNameOf(permission: PendingPermission): string {
@@ -92,9 +97,9 @@ function sessionAllowLabel(
   if (toolName === 'Bash') return t('permissionBanner.card.sessionAllow.bash');
   if (toolName === 'Read') return t('permissionBanner.card.sessionAllow.read');
   if (toolName.startsWith('mcp__')) {
-    return t('permissionBanner.card.sessionAllow.mcp', { scope: mcpToolSessionScopeLabel(toolName) });
+    return t('permissionBanner.card.sessionAllow.mcp', { scope: formatToolName(toolName) });
   }
-  return t('permissionBanner.card.sessionAllow.default', { tool: toolName });
+  return t('permissionBanner.card.sessionAllow.default', { tool: formatToolName(toolName) });
 }
 
 function fileChangeQuestionKey(toolName: string): string {
@@ -149,14 +154,15 @@ function isTypingTarget(target: EventTarget | null): boolean {
  */
 export function DesktopPermissionCard(props: Props) {
   const { permission, subtitle, preview, onApprove, onApproveAlways, onApproveForSession, onEnableSessionAllow, keyboardPaused, onDeny } = props;
-  const { onApproveAcceptEdits = onApprove, claudeFolder, onOpenReview } = props;
+  const { onApproveAcceptEdits = onApprove, claudeFolder, sessionAllowHolds = true, onOpenReview } = props;
   const { t } = useTranslation('chat');
   const { inputMode, availableModes, setInputMode } = useSessionContext();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const alwaysAvailable =
-    !permission.suppressAlwaysAllowRule &&
-    alwaysAllowFromSuggestions(permission.toolName, permission.suggestions) !== undefined;
+  const alwaysRules = permission.suppressAlwaysAllowRule
+    ? undefined
+    : alwaysAllowFromSuggestions(permission.toolName, permission.suggestions);
+  const alwaysAvailable = alwaysRules !== undefined;
 
   // Switching to Auto is offered from the modes that ask, and only where the CLI allows Auto at all.
   const canSwitchToAuto =
@@ -172,10 +178,10 @@ export function DesktopPermissionCard(props: Props) {
 
   // A file change offers "Always allow" as "switch this session to Accept edits" (the desktop app's menu for an edit says
   // so under it), where the CLI suggested no rule to keep. It answers this request first and changes the mode after.
-  // Not for a guarded .claude folder: the CLI keeps asking about it in that mode, and the terminal does not offer it.
+  // Not for a guarded .claude folder, or any request the CLI keeps asking about in that mode (#777).
   const isFileChange = permission.toolName === 'Edit' || permission.toolName === 'Write';
   const canAcceptEdits =
-    isFileChange && !claudeFolder && !alwaysAvailable && inputMode === InputModeValues.ASK_BEFORE_EDIT && availableModes.includes(InputModeValues.AUTO_EDIT);
+    isFileChange && !claudeFolder && sessionAllowHolds && !alwaysAvailable && inputMode === InputModeValues.ASK_BEFORE_EDIT && availableModes.includes(InputModeValues.AUTO_EDIT);
   const allowAndAcceptEdits = useCallback(() => {
     void Promise.resolve(onApproveAcceptEdits()).then(() => setInputMode(InputModeValues.AUTO_EDIT));
   }, [setInputMode, onApproveAcceptEdits]);
@@ -183,6 +189,11 @@ export function DesktopPermissionCard(props: Props) {
   const alwaysLeads = alwaysAvailable && getLastAllowChoice() === 'always';
   const scope = alwaysAllowScope(permission.toolName, permission.suggestions);
   const scopeLine = scope ? t(`permissionBanner.card.scope.${scope}`) : t('permissionBanner.card.alwaysAllowHint');
+  // A rule for the whole tool is far more than the command or page in front of the person, so the card says so, as the
+  // desktop app does: "“Always allow” covers: every use of …" (#777).
+  const coversEveryUse = alwaysRules !== undefined && allowsEveryUse(alwaysRules);
+  // The sentence around the tool name, so the name can be set in the code face wherever this language puts it.
+  const [everyUseBefore, everyUseAfter = ''] = t('permissionBanner.card.everyUseOf', { tool: FILE_MARKER }).split(FILE_MARKER);
 
   const menuItems: Array<{ key: string; label: string; description?: string; onSelect: () => void }> = [];
   if (alwaysAvailable) {
@@ -333,9 +344,20 @@ export function DesktopPermissionCard(props: Props) {
           {/* A long file or command scrolls here, so the question, its description and the buttons stay on screen
               (#761): 400px of the desktop app's, less in a short window. A block, not a flex column, which would squeeze
               the content to fit instead of scrolling it. */}
-          <div data-testid="permission-preview-scroll" className="max-h-[min(27.7778rem,45vh)] overflow-y-auto">
+          <div
+            data-testid="permission-preview-scroll"
+            className={`max-h-[min(27.7778rem,45vh)] overflow-y-auto${coversEveryUse ? ' mb-[0.75rem]' : ''}`}
+          >
             {preview}
           </div>
+          {coversEveryUse && (
+            <p data-testid="permission-always-covers" className="text-[0.9rem] leading-[1.5] text-text-secondary">
+              {t(scope === 'session' ? 'permissionBanner.card.alwaysCoversSession' : 'permissionBanner.card.alwaysCovers')}{' '}
+              {everyUseBefore}
+              <code className="break-all font-mono text-[0.85rem] text-text-primary">{permission.toolName}</code>
+              {everyUseAfter}
+            </p>
+          )}
         </div>
 
         {/* 24px under a command's box; 5px more under the value box of a read or a web search (measured on the desktop app). */}

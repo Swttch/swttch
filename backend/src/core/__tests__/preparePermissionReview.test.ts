@@ -54,7 +54,7 @@ afterEach(async () => {
   if (dir) await rm(dir, { recursive: true, force: true });
 });
 
-function request(bridge: unknown) {
+function request(bridge: unknown, raised?: Record<string, unknown>) {
   return preparePermissionReview({
     bridge: bridge as never,
     sessionId: 'sess-1',
@@ -63,6 +63,7 @@ function request(bridge: unknown) {
     toolInput: { file_path: filePath, content: 'after\n' },
     toolUseId: 'toolu_1',
     controlRequestId: 'ctrl-1',
+    request: raised,
   });
 }
 
@@ -71,6 +72,16 @@ describe('preparePermissionReview', () => {
     await request(fakeBridge());
 
     expect(peekPreview('toolu_1')).toBeDefined();
+  });
+
+  // #777: a review leaves "Allow all edits" out where the CLI would ask again after it.
+  it('stores whether a session-long answer would hold for this request', async () => {
+    await request(fakeBridge());
+    expect(peekPreview('toolu_1')?.sessionAllowHolds).toBe(true);
+
+    clearPreviews();
+    await request(fakeBridge(), { decision_reason_type: 'safetyCheck', classifier_approvable: true });
+    expect(peekPreview('toolu_1')?.sessionAllowHolds).toBe(false);
   });
 
   /*

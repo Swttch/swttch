@@ -230,6 +230,7 @@
       "thinking": "思考",
       "verbose": "详细",
       "setDefault": "将“{{mode}}”设为默认",
+      "defaultBadge": "默认",
       "defaultOffer": {
         "title": "将“{{mode}}”设为默认视图？",
         "action": "设为默认",
@@ -479,6 +480,9 @@
       "deny": "拒绝",
       "alwaysAllow": "始终允许",
       "alwaysAllowHint": "不再针对此工具询问",
+      "alwaysCovers": "“始终允许”适用于:",
+      "alwaysCoversSession": "“始终允许”在本次会话中有效,适用于:",
+      "everyUseOf": "{{tool}} 的每次使用",
       "allowOnce": "仅允许一次",
       "allowAndSwitchToAuto": "允许并切换到 Auto",
       "acceptEditsHint": "将此会话切换为接受编辑模式",
@@ -508,6 +512,12 @@
     "yes": "是",
     "no": "否",
     "enableSessionOption": "启用",
+    "alwaysLabel": {
+      "toolInProject": "是,在此项目中允许所有 {{tool}}",
+      "rulesInProject": "是,在此项目中允许 {{rules}}",
+      "toolEverywhere": "是,在所有项目中允许所有 {{tool}}",
+      "rulesEverywhere": "是,在所有项目中允许 {{rules}}"
+    },
     "allowMcpTool": "允许 {{tool}}?",
     "editWithFile": "对 {{file}} 执行此编辑?",
     "editNoFile": "执行此编辑?",

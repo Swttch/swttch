@@ -19,7 +19,8 @@ import { restoreSchedulesForSession } from './features/scheduled-messages';
 import { takeMessagesForFinishedTurn, clearMessagesForSession } from './features/afterTurn';
 import { dequeueNextMessage, getQueuedMessages, clearQueuedMessages } from './features/messageQueue';
 import { rememberPreview, resolveDiffPreview } from './features/diffPreview';
-import { readMergedSettings, readSettingsFile } from './features/settings';
+import { readMergedSettings } from './features/settings';
+import { readSessionView } from './features/sessionViews';
 import { readMergedClaudeSettings } from './features/claude-settings';
 import { readLastRecordedSend } from './features/lastRecordedSend';
 import { readLastRecordedEffort } from './features/lastRecordedEffort';
@@ -41,7 +42,7 @@ import {
   writeSessionGrantSettings,
 } from './features/sessionGrants';
 import { homedir } from 'os';
-import { MessageType, SessionActivity, type WorkflowTask } from '../shared';
+import { MessageType, SessionActivity, claudeFolderOf, sessionAllowHolds, type WorkflowTask } from '../shared';
 import { ingestRateLimitWindows } from './handlers/getUsage';
 import { SESSION_MCP_AREAS, resolveInstalledSessionMcp, type InstalledSessionMcp } from './session-mcp';
 import { announceSessionsUpdated } from './features/sessionsUpdated';
@@ -226,15 +227,10 @@ export function resolveThinkingDisplayFlag(settings: Record<string, unknown>, wa
 }
 
 /**
- * Whether the chat view this session is shown in draws thinking: the view picked for the session itself, or, when
- * none was, the one picked for all chats. `classic` and no pick at all draw none.
+ * Whether the chat view this session is in draws thinking. `classic` and an unknown view draw none.
  */
-export function viewModeShowsThinking(ownSettings: Record<string, unknown>, sessionId: string): boolean {
-  const bySession = ownSettings.transcriptViewModeBySession;
-  const picked =
-    bySession && typeof bySession === 'object' ? (bySession as Record<string, unknown>)[sessionId] : undefined;
-  const mode = picked ?? ownSettings.transcriptViewMode;
-  return mode === 'thinking' || mode === 'verbose';
+export function viewModeShowsThinking(view: string | null): boolean {
+  return view === 'thinking' || view === 'verbose';
 }
 
 /**
@@ -942,7 +938,7 @@ export async function ensureClaudeProcess(
   );
   const thinkingDisplay = resolveThinkingDisplayFlag(
     claudeSettings,
-    viewModeShowsThinking(await readSettingsFile().catch(() => ({})), targetSessionId),
+    viewModeShowsThinking(await readSessionView(targetSessionId, workingDir).catch(() => null)),
   );
 
   const existingSession = connections.getSession(targetSessionId);
@@ -1635,6 +1631,7 @@ function maybeOpenPermissionDiff(
     toolInput,
     toolUseId,
     controlRequestId: String(event.request_id ?? ''),
+    request,
     connections,
   }).catch((err) => {
     console.error('[node-backend]', 'Permission diff preview failed:', err);
@@ -1657,6 +1654,8 @@ export async function preparePermissionReview(params: {
   toolInput: Record<string, unknown>;
   toolUseId: string | undefined;
   controlRequestId: string;
+  /** The `can_use_tool` request as the CLI sent it; decides whether the review offers "Allow all edits" (#777). */
+  request?: Record<string, unknown>;
   /**
    * Who to tell when the reviewed file moves while the question is open (#359).
    * Optional so the existing tests, which only assert what gets stored and
@@ -1684,6 +1683,10 @@ export async function preparePermissionReview(params: {
       toolName: params.toolName,
       sessionId: params.sessionId,
       controlRequestId: params.controlRequestId,
+      sessionAllowHolds: sessionAllowHolds(
+        params.request,
+        claudeFolderOf(params.toolName, params.toolInput, params.workingDir, process.env.HOME ?? process.env.USERPROFILE ?? homedir()),
+      ),
     });
 
     // Watch from the moment the review exists, so a change that lands while the

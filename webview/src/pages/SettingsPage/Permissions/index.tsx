@@ -1,5 +1,6 @@
 import { SettingSection } from '../common';
 import { AllowAllCommandsRow } from './AllowAllCommands';
+import { AllowedToolsRow } from './AllowedTools';
 import { BypassModeRow } from './BypassMode';
 import { DefaultModeRow } from './DefaultMode';
 import { useTranslation } from '@/i18n';
@@ -22,6 +23,7 @@ export function PermissionsSettings() {
         <BypassModeRow />
         <DefaultModeRow />
         <AllowAllCommandsRow />
+        <AllowedToolsRow />
       </SettingSection>
     </div>
   );

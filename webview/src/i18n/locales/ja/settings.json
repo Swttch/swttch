@@ -539,6 +539,22 @@
     "allowAllCommands": {
       "label": "すべてのセッションですべてのコマンドを許可",
       "description": "すべてのセッションが「このセッションですべてのコマンドを許可」をオンにした状態で始まり、モデルが送るリスク警告を承認パネルなしで自動承認します。各セッションで個別にオフにできます。"
+    },
+    "allowedTools": {
+      "label": "許可されたツール",
+      "description": "リストされたツールの使用を確認なしで承認します\nキー: permissions.allow",
+      "source": {
+        "userSettings": "ユーザー設定（すべてのプロジェクト）",
+        "projectSettings": "プロジェクト設定",
+        "localSettings": "ローカルプロジェクト設定"
+      },
+      "empty": "許可ルールはまだありません。権限の確認で「常に許可」を選ぶと、ここに追加されます。",
+      "loading": "読み込み中…",
+      "remove": "{{rule}} の承認を解除",
+      "confirmTitle": "許可ルールを削除しますか？",
+      "confirmMessage": "Claude Code はこのルールを適用しなくなります。",
+      "confirm": "削除",
+      "unreadable": "このファイルを読み込めませんでした: {{reason}}"
     }
   },
   "about": {

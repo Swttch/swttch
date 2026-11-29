@@ -230,6 +230,7 @@
       "thinking": "思考",
       "verbose": "詳細",
       "setDefault": "{{mode}}をデフォルトにする",
+      "defaultBadge": "デフォルト",
       "defaultOffer": {
         "title": "{{mode}}をデフォルトの表示にしますか？",
         "action": "デフォルトに設定",
@@ -479,6 +480,9 @@
       "deny": "拒否",
       "alwaysAllow": "常に許可",
       "alwaysAllowHint": "このツールについて今後確認しない",
+      "alwaysCovers": "「常に許可」の適用範囲：",
+      "alwaysCoversSession": "「常に許可」はこのセッションの間有効で、次の対象に適用されます：",
+      "everyUseOf": "{{tool}} のすべての使用",
       "allowOnce": "一度だけ許可",
       "allowAndSwitchToAuto": "許可して Auto に切り替え",
       "acceptEditsHint": "このセッションを「編集を承認」モードに切り替えます",
@@ -508,6 +512,12 @@
     "yes": "はい",
     "no": "いいえ",
     "enableSessionOption": "有効にする",
+    "alwaysLabel": {
+      "toolInProject": "はい、このプロジェクトではすべての{{tool}}を許可する",
+      "rulesInProject": "はい、このプロジェクトでは{{rules}}を許可する",
+      "toolEverywhere": "はい、すべてのプロジェクトですべての{{tool}}を許可する",
+      "rulesEverywhere": "はい、すべてのプロジェクトで{{rules}}を許可する"
+    },
     "allowMcpTool": "{{tool}} を許可しますか?",
     "editWithFile": "{{file}} にこの編集を行いますか?",
     "editNoFile": "この編集を行いますか?",

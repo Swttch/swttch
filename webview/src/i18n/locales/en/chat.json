@@ -230,6 +230,7 @@
       "thinking": "Thinking",
       "verbose": "Verbose",
       "setDefault": "Make {{mode}} the default",
+      "defaultBadge": "Default",
       "defaultOffer": {
         "title": "Make {{mode}} your default view?",
         "action": "Make default",
@@ -484,6 +485,9 @@
       "deny": "Deny",
       "alwaysAllow": "Always allow",
       "alwaysAllowHint": "Don’t ask again for this tool",
+      "alwaysCovers": "“Always allow” covers:",
+      "alwaysCoversSession": "“Always allow” lasts for this session and covers:",
+      "everyUseOf": "every use of {{tool}}",
       "allowOnce": "Allow once",
       "allowAndSwitchToAuto": "Allow and switch to Auto",
       "acceptEditsHint": "Switches this session to Accept edits",
@@ -513,6 +517,12 @@
     "yes": "Yes",
     "no": "No",
     "enableSessionOption": "Enable",
+    "alwaysLabel": {
+      "toolInProject": "Yes, allow all {{tool}} in this project",
+      "rulesInProject": "Yes, allow {{rules}} in this project",
+      "toolEverywhere": "Yes, allow all {{tool}} in all projects",
+      "rulesEverywhere": "Yes, allow {{rules}} in all projects"
+    },
     "allowMcpTool": "Allow {{tool}}?",
     "editWithFile": "Make this edit to {{file}}?",
     "editNoFile": "Make this edit?",

@@ -230,6 +230,7 @@
       "thinking": "사고 과정",
       "verbose": "자세히",
       "setDefault": "{{mode}} 보기를 기본값으로 설정",
+      "defaultBadge": "기본값",
       "defaultOffer": {
         "title": "{{mode}} 보기를 기본값으로 설정할까요?",
         "action": "기본값으로 설정",
@@ -479,6 +480,9 @@
       "deny": "거부",
       "alwaysAllow": "항상 허용",
       "alwaysAllowHint": "이 도구에 대해 다시 묻지 않기",
+      "alwaysCovers": "“항상 허용” 적용 대상:",
+      "alwaysCoversSession": "“항상 허용”은 이 세션 동안 유지되며 다음 항목에 적용됩니다:",
+      "everyUseOf": "{{tool}} 도구를 사용할 때마다",
       "allowOnce": "한 번만 허용",
       "allowAndSwitchToAuto": "허용하고 Auto 모드로 전환",
       "acceptEditsHint": "이 세션을 편집 수락 모드로 전환합니다",
@@ -508,6 +512,12 @@
     "yes": "예",
     "no": "아니요",
     "enableSessionOption": "활성화",
+    "alwaysLabel": {
+      "toolInProject": "예, 이 프로젝트에서 모든 {{tool}} 허용",
+      "rulesInProject": "예, 이 프로젝트에서 {{rules}} 허용",
+      "toolEverywhere": "예, 모든 프로젝트에서 모든 {{tool}} 허용",
+      "rulesEverywhere": "예, 모든 프로젝트에서 {{rules}} 허용"
+    },
     "allowMcpTool": "{{tool}}을(를) 허용하시겠습니까?",
     "editWithFile": "{{file}}에 이 편집을 적용하시겠습니까?",
     "editNoFile": "이 편집을 적용하시겠습니까?",

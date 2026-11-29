@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { PermissionBanner } from '../PermissionBanner';
 import type { PendingPermission } from '../../../hooks/usePendingPermissions';
 
@@ -191,5 +191,68 @@ describe('a file in a .claude folder', () => {
     mockViewMode = null;
     renderBanner(write('/repo/src/a.ts'));
     expect(screen.getByText('Yes, allow all edits this session')).toBeInTheDocument();
+  });
+});
+
+// #777: the terminal's "don't ask again" on the classic prompt, and no session line where it would not hold.
+describe('the classic prompt — keeping the answer', () => {
+  const MCP = 'mcp__probe_server__echo_value';
+  const NAME = 'Probe Server [echo_value]';
+  const suggestions = (destination: string, ruleContent?: string) => [
+    { type: 'addRules', behavior: 'allow', destination, rules: [{ toolName: MCP, ...(ruleContent && { ruleContent }) }] },
+  ];
+  const mcp: PendingPermission = { ...bash, toolName: MCP, input: {}, suggestions: suggestions('localSettings') };
+
+  beforeEach(() => {
+    mockViewMode = null;
+  });
+
+  it('is the third line, under the session line and worded as it is', () => {
+    const h = renderBanner(mcp);
+    expect(screen.getByText(`Yes, allow all ${NAME} this session`)).toBeInTheDocument();
+    expect(screen.getByText(`Yes, allow all ${NAME} in this project`)).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: '3' });
+    expect(h.onApproveAlways).toHaveBeenCalledTimes(1);
+    expect(h.onDeny).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: '4' });
+    expect(h.onDeny).toHaveBeenCalledTimes(1);
+  });
+
+  it('says every project where the rule is the user’s', () => {
+    renderBanner({ ...mcp, suggestions: suggestions('userSettings') });
+    expect(screen.getByText(`Yes, allow all ${NAME} in all projects`)).toBeInTheDocument();
+  });
+
+  // "All" of a tool would promise more than the one narrow rule that is saved.
+  it('names a narrow rule itself, without "all"', () => {
+    renderBanner({ ...mcp, suggestions: suggestions('localSettings', 'read:*') });
+    expect(screen.getByText(`Yes, allow ${MCP}(read:*) in this project`)).toBeInTheDocument();
+  });
+
+  it('is left out where the suggestion lasts for the session only, or the CLI keeps no rule', () => {
+    renderBanner({ ...mcp, suggestions: suggestions('session') });
+    expect(screen.queryByText(/in this project/)).not.toBeInTheDocument();
+    cleanup();
+    renderBanner({ ...mcp, suppressAlwaysAllowRule: true });
+    expect(screen.queryByText(/in this project/)).not.toBeInTheDocument();
+  });
+
+  it('leaves the session line out where the CLI would ask again, and "No" is then the second line', () => {
+    const h = renderBanner({ ...bash, request: { decision_reason_type: 'rule' } });
+    expect(screen.queryByText('Yes, allow all commands this session')).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: '2' });
+    expect(h.onDeny).toHaveBeenCalledTimes(1);
+    expect(h.onApproveForSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('the new permission card — a request the CLI would ask about again', () => {
+  it('offers no session line', () => {
+    renderBanner({ ...bash, request: { decision_reason_type: 'subcommandResults', classifier_approvable: true } });
+    expect(screen.queryByTestId('permission-menu-session')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('permission-more')).not.toBeInTheDocument();
   });
 });

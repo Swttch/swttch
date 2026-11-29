@@ -394,6 +394,7 @@ export class JetBrainsBridge implements Bridge {
     toolUseId?: string;
     sessionId?: string;
     controlRequestId?: string;
+    sessionAllowHolds?: boolean;
   }): Promise<void> {
     await this.request(MessageType.OPEN_DIFF, params);
   }

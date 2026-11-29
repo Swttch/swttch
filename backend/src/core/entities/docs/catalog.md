@@ -1,7 +1,7 @@
 # Catalog
 
 Status: Implemented
-Last verified: 2026-11-27 on branch `fix/735-input-history` (not yet merged)
+Last verified: 2026-11-29 on branch `feat/777-permanent-tool-allow` (not yet merged)
 
 The tables of the entity system. Each row of this index points at the code that owns the table. What a table's columns mean is in its entity class; how a feature uses it is in that feature's documentation.
 
@@ -15,6 +15,7 @@ The tables of the entity system. Each row of this index points at the code that 
 | `prompt_categories` | `prompt` | Prompt categories, shared by every project | `prompt/PromptCategory.entity.ts` |
 | `prompt_category_item_links` | `prompt` | Which prompt sits in which category, and its place there | `prompt/PromptCategoryItemLink.entity.ts` |
 | `composer_drafts` | `composer` | The composer draft of a session: the message being written and the edits made to sends recalled from the history. Pictures are files under `composer-drafts/<sessionId>/` | `composer/ComposerDraft.entity.ts`; `features/composerDrafts.ts` |
+| `session_views` | `session` | The chat view each session is in: what its screen was switched to, or the default in effect when it was first shown | `session/SessionView.entity.ts`; `features/sessionViews.ts` |
 
 When you add a table, add a row here.
 

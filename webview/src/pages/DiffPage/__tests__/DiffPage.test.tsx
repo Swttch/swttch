@@ -9,7 +9,7 @@
  * the container changed, the contract did not.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
 import { DiffPage } from '..';
 // The same two the page uses to work out what the reviewer is deciding on, so
 // these tests expect what it will actually produce rather than a copy of it.
@@ -161,6 +161,17 @@ describe('DiffPage', () => {
     const sent = answer();
     expect(sent.editedContent).toBeUndefined();
     expect(sent.acceptedRanges).toEqual([]);
+  });
+
+  it('offers "Allow all edits" unless the CLI would ask again after it (#777)', async () => {
+    render(<DiffPage toolUseId="toolu_1" />);
+    expect(await screen.findByText('diffPage.allowAllEdits')).toBeInTheDocument();
+    cleanup();
+
+    getDiffPreview.mockResolvedValue({ ...preview, sessionAllowHolds: false });
+    render(<DiffPage toolUseId="toolu_1" />);
+    expect(await screen.findByText('diffPage.confirm')).toBeInTheDocument();
+    expect(screen.queryByText('diffPage.allowAllEdits')).not.toBeInTheDocument();
   });
 
   it('quotes the ids the CLI is waiting on', async () => {

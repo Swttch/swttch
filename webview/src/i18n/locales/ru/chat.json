@@ -230,6 +230,7 @@
       "thinking": "Рассуждения",
       "verbose": "Подробный",
       "setDefault": "Сделать «{{mode}}» видом по умолчанию",
+      "defaultBadge": "По умолчанию",
       "defaultOffer": {
         "title": "Сделать «{{mode}}» видом по умолчанию?",
         "action": "Сделать по умолчанию",
@@ -486,6 +487,9 @@
       "deny": "Отклонить",
       "alwaysAllow": "Всегда разрешать",
       "alwaysAllowHint": "Больше не спрашивать для этого инструмента",
+      "alwaysCovers": "«Всегда разрешать» распространяется на:",
+      "alwaysCoversSession": "«Всегда разрешать» действует в этой сессии и распространяется на:",
+      "everyUseOf": "любое использование {{tool}}",
       "allowOnce": "Разрешить один раз",
       "allowAndSwitchToAuto": "Разрешить и переключить на Auto",
       "acceptEditsHint": "Переключает эту сессию в режим принятия правок",
@@ -515,6 +519,12 @@
     "yes": "Да",
     "no": "Нет",
     "enableSessionOption": "Включить",
+    "alwaysLabel": {
+      "toolInProject": "Да, разрешить все {{tool}} в этом проекте",
+      "rulesInProject": "Да, разрешить {{rules}} в этом проекте",
+      "toolEverywhere": "Да, разрешить все {{tool}} во всех проектах",
+      "rulesEverywhere": "Да, разрешить {{rules}} во всех проектах"
+    },
     "allowMcpTool": "Разрешить {{tool}}?",
     "editWithFile": "Внести это изменение в {{file}}?",
     "editNoFile": "Внести это изменение?",

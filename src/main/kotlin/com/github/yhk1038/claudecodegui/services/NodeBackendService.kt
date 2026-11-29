@@ -240,8 +240,9 @@ class NodeBackendService : Disposable {
                 toolUseId: String?,
                 sessionId: String?,
                 controlRequestId: String?,
+                sessionAllowHolds: Boolean,
             ) {
-                any()?.openDiff(filePath, oldContent, newContent, toolUseId, sessionId, controlRequestId)
+                any()?.openDiff(filePath, oldContent, newContent, toolUseId, sessionId, controlRequestId, sessionAllowHolds)
                     ?: warn("openDiff")
             }
 

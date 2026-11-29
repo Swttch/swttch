@@ -539,6 +539,22 @@
     "allowAllCommands": {
       "label": "모든 세션에서 모든 명령어 허용",
       "description": "모든 세션이 “이번 세션에서 모든 명령어 허용”이 켜진 채로 시작해서, 모델이 보내는 위험 경고를 승인 패널 없이 자동으로 승인합니다. 세션마다 따로 끌 수 있습니다."
+    },
+    "allowedTools": {
+      "label": "허용된 도구",
+      "description": "나열된 도구 사용을 확인 요청 없이 승인합니다\n키: permissions.allow",
+      "source": {
+        "userSettings": "사용자 설정(모든 프로젝트)",
+        "projectSettings": "프로젝트 설정",
+        "localSettings": "로컬 프로젝트 설정"
+      },
+      "empty": "아직 허용 규칙이 없습니다. 권한 요청에서 “항상 허용”을 고르면 여기에 추가됩니다.",
+      "loading": "불러오는 중…",
+      "remove": "{{rule}} 승인 제거",
+      "confirmTitle": "허용 규칙을 삭제할까요?",
+      "confirmMessage": "Claude Code가 이 규칙을 더 이상 적용하지 않습니다.",
+      "confirm": "삭제",
+      "unreadable": "이 파일을 읽을 수 없습니다: {{reason}}"
     }
   },
   "about": {

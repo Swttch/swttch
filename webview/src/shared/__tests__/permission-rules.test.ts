@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   alwaysAllowFromSuggestions,
   alwaysAllowScope,
+  allowsEveryUse,
+  isKeptBeyondSession,
+  permissionRuleText,
+  sessionAllowHolds,
   buildClaudeFolderPermissionUpdate,
   buildSessionPermissionUpdate,
   claudeFolderOf,
@@ -59,9 +63,10 @@ describe('buildSessionPermissionUpdate', () => {
  * "Always allow" (#673): the narrow rule the CLI itself suggested, kept where the CLI said (the desktop
  * app does the same: its button says "Saves to local project settings").
  *
- * It is not "allow every command", which is the other answer. What these guard is that the two
- * never drift into each other: a suggestion that names no content must not widen into a whole-tool
- * rule, and a destination that is not a known one must not decide to write anywhere: it is the session.
+ * It installs what the CLI proposed and nothing wider: a suggestion that names content stays that narrow, one whose
+ * content is unusable is dropped rather than read as "the whole tool", and a destination that is not a known one must
+ * not decide to write anywhere: it is the session. A whole-tool rule is installed only where the CLI itself proposed
+ * one, as it does for an MCP tool and a web search (#777).
  */
 describe('alwaysAllowFromSuggestions', () => {
   const suggestion = (rules: Array<Record<string, unknown>>, destination = 'localSettings') => [
@@ -103,8 +108,24 @@ describe('alwaysAllowFromSuggestions', () => {
     ]);
   });
 
-  it('does not turn a suggestion with no content into a rule for the whole tool', () => {
-    expect(alwaysAllowFromSuggestions('Bash', suggestion([{ toolName: 'Bash' }]))).toBeUndefined();
+  // The two the CLI sends this way, as measured on CLI 2.1.332.
+  it('installs the whole-tool rule the CLI proposes for an MCP tool and a web search, where it said (#777)', () => {
+    for (const toolName of ['mcp__probe_server__echo_value', 'WebSearch']) {
+      expect(alwaysAllowFromSuggestions(toolName, suggestion([{ toolName }]))).toEqual([
+        { type: 'addRules', rules: [{ toolName }], behavior: 'allow', destination: 'localSettings' },
+      ]);
+    }
+  });
+
+  it('keeps one whole-tool rule when the CLI repeats it', () => {
+    const result = alwaysAllowFromSuggestions('WebSearch', suggestion([{ toolName: 'WebSearch' }, { toolName: 'WebSearch' }]));
+    expect(result?.[0].rules).toEqual([{ toolName: 'WebSearch' }]);
+  });
+
+  it('never reads unusable content as "the whole tool"', () => {
+    for (const ruleContent of [null, 7, ['ls'], {}]) {
+      expect(alwaysAllowFromSuggestions('Bash', suggestion([{ toolName: 'Bash', ruleContent }]))).toBeUndefined();
+    }
   });
 
   it('ignores rules for other tools and suggestions that are not allow-rules', () => {
@@ -217,5 +238,67 @@ describe('directoryUpdatesFromSuggestions', () => {
     expect(directoryUpdatesFromSuggestions([{ type: 'addDirectories', directories: [] }])).toEqual([]);
     expect(directoryUpdatesFromSuggestions([{ type: 'addDirectories', directories: [1, ''] }])).toEqual([]);
     expect(directoryUpdatesFromSuggestions([{ type: 'addRules', rules: [], behavior: 'allow' }])).toEqual([]);
+  });
+});
+
+describe('what a screen says about an always-allow', () => {
+  const update = (ruleContent: string | undefined, destination: 'session' | 'localSettings') => [
+    { type: 'addRules' as const, behavior: 'allow' as const, destination, rules: [{ toolName: 'Bash', ...(ruleContent && { ruleContent }) }] },
+  ];
+
+  it('knows when every use is covered, and when it outlives the session', () => {
+    expect(allowsEveryUse(update(undefined, 'localSettings'))).toBe(true);
+    expect(allowsEveryUse(update('ls:*', 'localSettings'))).toBe(false);
+    expect(isKeptBeyondSession(update('ls:*', 'localSettings'))).toBe(true);
+    expect(isKeptBeyondSession(update('ls:*', 'session'))).toBe(false);
+  });
+
+  it('spells a rule as the CLI does', () => {
+    expect(permissionRuleText({ toolName: 'WebSearch' })).toBe('WebSearch');
+    expect(permissionRuleText({ toolName: 'Bash', ruleContent: 'ls:*' })).toBe('Bash(ls:*)');
+  });
+});
+
+/**
+ * Whether "allow for this session" would hold (#777). Each request below is the shape CLI 2.1.332 sent in the
+ * measurement, with what it did when the same call was repeated after a whole-tool session rule.
+ */
+describe('sessionAllowHolds', () => {
+  const rules = [{ type: 'addRules', behavior: 'allow', destination: 'localSettings', rules: [{ toolName: 'Bash', ruleContent: 'touch a' }] }];
+
+  it('holds where the CLI stopped asking', () => {
+    for (const request of [
+      { permission_suggestions: rules },
+      { permission_suggestions: [{ type: 'setMode', mode: 'acceptEdits', destination: 'session' }] },
+      { decision_reason_type: 'workingDir' },
+      // A command the CLI cannot read: no suggestion, and the whole-tool rule still held.
+      { decision_reason_type: 'other', permission_suggestions: [] },
+      { decision_reason_type: 'subcommandResults', permission_suggestions: rules },
+    ]) {
+      expect(sessionAllowHolds(request)).toBe(true);
+    }
+    expect(sessionAllowHolds(undefined)).toBe(true);
+  });
+
+  it('does not hold where the CLI asked again', () => {
+    for (const request of [
+      // The person's own `ask` rule, and a hook that asks.
+      { decision_reason_type: 'rule' },
+      { decision_reason_type: 'hook' },
+      // A write into `.vscode` or `.mcp.json`.
+      { decision_reason_type: 'safetyCheck', classifier_approvable: true, permission_suggestions: [] },
+      // A command writing into a guarded folder: the safety check is inside a compound command.
+      { decision_reason_type: 'subcommandResults', classifier_approvable: true, permission_suggestions: [] },
+      { decision_reason_type: 'subcommandResults', classifier_approvable: false },
+      // A compound command one part of which matched an `ask` rule: no suggestion at all.
+      { decision_reason_type: 'subcommandResults' },
+    ]) {
+      expect(sessionAllowHolds(request)).toBe(false);
+    }
+  });
+
+  it('holds for a file in a guarded .claude folder, whose own rule answers the safety check, but not past an ask rule', () => {
+    expect(sessionAllowHolds({ decision_reason_type: 'safetyCheck', classifier_approvable: true }, 'project')).toBe(true);
+    expect(sessionAllowHolds({ decision_reason_type: 'rule' }, 'project')).toBe(false);
   });
 });

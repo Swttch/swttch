@@ -230,6 +230,7 @@
       "thinking": "Raciocínio",
       "verbose": "Detalhado",
       "setDefault": "Tornar {{mode}} o padrão",
+      "defaultBadge": "Padrão",
       "defaultOffer": {
         "title": "Tornar {{mode}} sua visualização padrão?",
         "action": "Tornar padrão",
@@ -480,6 +481,9 @@
       "deny": "Negar",
       "alwaysAllow": "Sempre permitir",
       "alwaysAllowHint": "Não perguntar novamente para esta ferramenta",
+      "alwaysCovers": "“Sempre permitir” se aplica a:",
+      "alwaysCoversSession": "“Sempre permitir” vale para esta sessão e abrange:",
+      "everyUseOf": "todo uso de {{tool}}",
       "allowOnce": "Permitir uma vez",
       "allowAndSwitchToAuto": "Permitir e mudar para Auto",
       "acceptEditsHint": "Muda esta sessão para o modo Aceitar edições",
@@ -509,6 +513,12 @@
     "yes": "Sim",
     "no": "Não",
     "enableSessionOption": "Ativar",
+    "alwaysLabel": {
+      "toolInProject": "Sim, permitir todo(a) {{tool}} neste projeto",
+      "rulesInProject": "Sim, permitir {{rules}} neste projeto",
+      "toolEverywhere": "Sim, permitir todo(a) {{tool}} em todos os projetos",
+      "rulesEverywhere": "Sim, permitir {{rules}} em todos os projetos"
+    },
     "allowMcpTool": "Permitir {{tool}}?",
     "editWithFile": "Fazer esta edição em {{file}}?",
     "editNoFile": "Fazer esta edição?",

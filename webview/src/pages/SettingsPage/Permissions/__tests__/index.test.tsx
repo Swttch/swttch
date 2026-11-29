@@ -64,6 +64,11 @@ vi.mock('@/contexts/ChatStreamContext', () => ({
   useChatStreamContext: () => ({ sessionModel: mockSessionModel }),
 }));
 
+// The allowed-tools row asks the backend for its list; its own tests cover that.
+vi.mock('@/hooks/queries/usePermissionRules', () => ({
+  usePermissionRules: () => ({ files: [], error: null, deleting: false, deleteRule: vi.fn() }),
+}));
+
 import { PermissionsSettings } from '../index';
 
 const AUTO_MODEL: ModelInfo = ModelInfo.from({
@@ -152,6 +157,7 @@ describe('PermissionsSettings — one card', () => {
     expect(screen.getByText('Disable Bypass Mode')).toBeInTheDocument();
     expect(screen.getByText('Default Input Mode')).toBeInTheDocument();
     expect(screen.getByText('Allow all command in all sessions')).toBeInTheDocument();
+    expect(screen.getByText('Allowed tools')).toBeInTheDocument();
   });
 });
 

@@ -2,12 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { SettingKey } from '@/types/settings';
 
-const { mockSettings, mockSession } = vi.hoisted(() => ({
+const { mockSettings, mockSession, mockSessionView } = vi.hoisted(() => ({
   mockSettings: vi.fn(),
   mockSession: vi.fn(),
+  mockSessionView: vi.fn(),
 }));
 vi.mock('@/contexts/SettingsContext', () => ({ useSettingsOrNull: mockSettings }));
 vi.mock('@/contexts/SessionContext', () => ({ useSessionContextOrNull: mockSession }));
+vi.mock('@/contexts/SessionViewContext', () => ({ useSessionViewOrNull: mockSessionView }));
 
 import { useTranscriptViewMode } from '../transcriptViewMode';
 
@@ -19,6 +21,7 @@ function settingsWith(values: Record<string, unknown>) {
 describe('useTranscriptViewMode', () => {
   beforeEach(() => {
     mockSession.mockReturnValue({ currentSessionId: 's1' });
+    mockSessionView.mockReturnValue(null);
   });
 
   it('draws the classic chat without a settings provider', () => {
@@ -40,16 +43,20 @@ describe('useTranscriptViewMode', () => {
     expect(renderHook(() => useTranscriptViewMode()).result.current).toBeNull();
   });
 
-  it('lets the session own pick win over the default', () => {
-    settingsWith({
-      [SettingKey.TRANSCRIPT_VIEW_MODE]: 'verbose',
-      [SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION]: { s1: 'classic' },
-    });
+  // The view a session is in is kept apart from the settings, which only say what it starts in (#777).
+  it('draws the view the session is in, whatever the default says', () => {
+    settingsWith({ [SettingKey.TRANSCRIPT_VIEW_MODE]: 'verbose' });
+    mockSessionView.mockReturnValue({ view: 'classic' });
     expect(renderHook(() => useTranscriptViewMode()).result.current).toBeNull();
-    settingsWith({
-      [SettingKey.TRANSCRIPT_VIEW_MODE]: 'classic',
-      [SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION]: { s1: 'thinking' },
-    });
+
+    settingsWith({ [SettingKey.TRANSCRIPT_VIEW_MODE]: 'classic' });
+    mockSessionView.mockReturnValue({ view: 'thinking' });
     expect(renderHook(() => useTranscriptViewMode()).result.current).toBe('thinking');
+  });
+
+  it('draws the default while the session view is being asked for', () => {
+    settingsWith({ [SettingKey.TRANSCRIPT_VIEW_MODE]: 'verbose' });
+    mockSessionView.mockReturnValue({ view: undefined });
+    expect(renderHook(() => useTranscriptViewMode()).result.current).toBe('verbose');
   });
 });

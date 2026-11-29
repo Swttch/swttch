@@ -6,6 +6,7 @@ import { Claude } from '../claude';
 import { desktopSyncSettingChanged } from '../features/desktopSync';
 import { MessageType } from '../../shared';
 import { applyDebugLogging } from '../features/debugLogging';
+import { releaseViewOnDefaultChange } from '../features/currentChatScreen';
 
 export async function saveSettingsHandler(
   connectionId: string,
@@ -17,6 +18,10 @@ export async function saveSettingsHandler(
   const value = message.payload?.value;
   const scope = (message.payload?.scope as 'global' | 'project') || 'global';
   const workingDir = message.payload?.workingDir as string | undefined;
+
+  // A change of the default view applies to the chat screen the user was on last, whatever view it is in (#777).
+  // What that screen's default was has to be read before the file changes.
+  const releaseView = key === 'transcriptViewMode' ? await releaseViewOnDefaultChange(connections) : null;
 
   const result = await saveSettingToScope(key, value, scope, workingDir);
 
@@ -55,6 +60,7 @@ export async function saveSettingsHandler(
   if (result.status === 'ok') {
     const { settings, overrides } = await readMergedSettings(workingDir);
     connections.broadcastToAll(MessageType.SETTINGS_CHANGED, { settings, overrides });
+    await releaseView?.();
   }
 
   connections.sendTo(connectionId, MessageType.ACK, {

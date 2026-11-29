@@ -230,6 +230,7 @@
       "thinking": "Denkprozess",
       "verbose": "Ausführlich",
       "setDefault": "{{mode}} als Standard festlegen",
+      "defaultBadge": "Standard",
       "defaultOffer": {
         "title": "Möchtest du {{mode}} zu deiner Standardansicht machen?",
         "action": "Als Standard festlegen",
@@ -480,6 +481,9 @@
       "deny": "Ablehnen",
       "alwaysAllow": "Immer erlauben",
       "alwaysAllowHint": "Für dieses Tool nicht mehr fragen",
+      "alwaysCovers": "„Immer erlauben“ gilt für:",
+      "alwaysCoversSession": "„Immer erlauben“ gilt für diese Sitzung und umfasst:",
+      "everyUseOf": "jede Verwendung von {{tool}}",
       "allowOnce": "Einmal erlauben",
       "allowAndSwitchToAuto": "Erlauben und zu Auto wechseln",
       "acceptEditsHint": "Stellt diese Sitzung auf „Bearbeitungen akzeptieren“ um",
@@ -509,6 +513,12 @@
     "yes": "Ja",
     "no": "Nein",
     "enableSessionOption": "Aktivieren",
+    "alwaysLabel": {
+      "toolInProject": "Ja, alle {{tool}} in diesem Projekt erlauben",
+      "rulesInProject": "Ja, {{rules}} in diesem Projekt erlauben",
+      "toolEverywhere": "Ja, alle {{tool}} in allen Projekten erlauben",
+      "rulesEverywhere": "Ja, {{rules}} in allen Projekten erlauben"
+    },
     "allowMcpTool": "{{tool}} erlauben?",
     "editWithFile": "Diese Änderung an {{file}} vornehmen?",
     "editNoFile": "Diese Änderung vornehmen?",

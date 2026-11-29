@@ -543,6 +543,22 @@
     "allowAllCommands": {
       "label": "Autoriser toutes les commandes dans toutes les sessions",
       "description": "Chaque session démarre avec « Autoriser toutes les commandes dans cette session » déjà activé : les avertissements de risque envoyés par le modèle sont approuvés sans afficher le panneau d’approbation. Une session peut toujours le désactiver pour elle-même."
+    },
+    "allowedTools": {
+      "label": "Outils autorisés",
+      "description": "Approuver sans demande les utilisations d'outils listées\nClé: permissions.allow",
+      "source": {
+        "userSettings": "Paramètres utilisateur (tous les projets)",
+        "projectSettings": "Paramètres du projet",
+        "localSettings": "Paramètres locaux du projet"
+      },
+      "empty": "Aucune règle d’autorisation pour l’instant. « Toujours autoriser » sur une demande d’autorisation en ajoute une ici.",
+      "loading": "Chargement…",
+      "remove": "Retirer l’approbation de {{rule}}",
+      "confirmTitle": "Supprimer la règle d’autorisation ?",
+      "confirmMessage": "Claude Code n’appliquera plus cette règle.",
+      "confirm": "Supprimer",
+      "unreadable": "Impossible de lire ce fichier : {{reason}}"
     }
   },
   "about": {

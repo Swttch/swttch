@@ -6,6 +6,7 @@ import { useTranslation } from '@/i18n';
 import { Tooltip } from '@/components/Tooltip';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useSessionContextOrNull } from '@/contexts/SessionContext';
+import { useSessionViewOrNull } from '@/contexts/SessionViewContext';
 import { SettingKey, TRANSCRIPT_VIEW_MODES, type TranscriptViewMode } from '@/types/settings';
 import { useTranscriptViewMode } from '../../message-renderers/transcriptViewMode';
 import { useBelowXs } from '@/hooks/useBelowXs';
@@ -27,7 +28,7 @@ export const TRANSCRIPT_VIEW_SUBMENU_ATTRIBUTE = 'data-transcript-view-submenu';
  * it when the pointer rests on it, the way the desktop app's menu does. The
  * second menu picks how THIS session's chat is drawn, and the check marks the
  * view in use, which for a session that has not been picked is the default from
- * the settings screen. A pick is kept by session id in `transcriptViewModeBySession`.
+ * the settings screen. A pick is the session's own and changes no setting.
  *
  * The second menu is Tippy's, like the other menus in this UI, for what a hand
  * drawn box cannot do: it opens toward the start side of the row, and Popper
@@ -44,7 +45,8 @@ export const TRANSCRIPT_VIEW_SUBMENU_ATTRIBUTE = 'data-transcript-view-submenu';
  */
 export function TranscriptViewMenuSection({ onPick }: { onPick: () => void }) {
   const { t } = useTranslation('chat');
-  const { settings, updateSetting } = useSettings();
+  const { settings, overrides, updateSettingWithScope } = useSettings();
+  const setSessionView = useSessionViewOrNull()?.setSessionView;
   const sessionId = useSessionContextOrNull()?.currentSessionId ?? null;
   const current = useTranscriptViewMode() ?? CLASSIC;
   const narrow = useBelowXs();
@@ -59,14 +61,15 @@ export function TranscriptViewMenuSection({ onPick }: { onPick: () => void }) {
       onPick();
       return;
     }
-    const bySession = settings[SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION] ?? {};
-    void updateSetting(SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION, { ...bySession, [sessionId]: choice });
+    void setSessionView?.(sessionId, choice);
     onPick();
   };
 
   const defaultChoice: Choice = settings[SettingKey.TRANSCRIPT_VIEW_MODE] ?? 'normal';
   const makeDefault = () => {
-    void updateSetting(SettingKey.TRANSCRIPT_VIEW_MODE, current);
+    // A change of the default, kept where the default in effect is: the project's if it sets one, else the user's.
+    const scope = overrides?.includes(SettingKey.TRANSCRIPT_VIEW_MODE) ? 'project' : 'global';
+    void updateSettingWithScope(SettingKey.TRANSCRIPT_VIEW_MODE, current, scope);
     toast.success(t('sessionHeader.transcriptView.defaultOffer.saved', { mode: t(`sessionHeader.transcriptView.${current}`) }));
     onPick();
   };
@@ -84,8 +87,16 @@ export function TranscriptViewMenuSection({ onPick }: { onPick: () => void }) {
             onClick={() => pick(choice)}
             className="flex w-full items-center justify-between px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
           >
-            <span>{t(`sessionHeader.transcriptView.${choice}`)}</span>
-            {choice === current && <CheckIcon className="w-4 h-4 text-text-secondary" />}
+            <span className="flex min-w-0 items-center gap-2">
+              <span>{t(`sessionHeader.transcriptView.${choice}`)}</span>
+              {choice === defaultChoice && (
+                // Which view a new session opens in, whatever this one is switched to.
+                <span className="shrink-0 rounded-full border border-border-default px-1.5 text-[0.625rem] leading-4 text-text-secondary">
+                  {t('sessionHeader.transcriptView.defaultBadge')}
+                </span>
+              )}
+            </span>
+            {choice === current && <CheckIcon className="ms-2 w-4 h-4 shrink-0 text-text-secondary" />}
           </button>
         </Tooltip>
       ))}

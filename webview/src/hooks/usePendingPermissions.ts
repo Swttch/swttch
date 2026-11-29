@@ -35,6 +35,11 @@ export interface PendingPermission {
    * CLI sent it. Read through {@link alwaysAllowFromSuggestions}, never trusted as it stands.
    */
   suggestions?: unknown;
+  /**
+   * The `can_use_tool` request as the CLI sent it, for what is decided from fields this type does not name, such as
+   * whether a session-long answer would hold ({@link sessionAllowHolds}).
+   */
+  request?: Record<string, unknown>;
 }
 
 function assessRiskLevel(toolName: string, input: Record<string, unknown>): PermissionRiskLevel {
@@ -168,6 +173,7 @@ export function usePendingPermissions(): UsePendingPermissionsReturn {
         suppressAlwaysAllowRule,
         decisionReason: typeof request.decision_reason === 'string' ? request.decision_reason : undefined,
         suggestions: request.permission_suggestions,
+        request,
       }]);
     });
     return unsubscribe;

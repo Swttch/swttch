@@ -241,6 +241,8 @@ class NodeProcessManager(
             toolUseId: String?,
             sessionId: String?,
             controlRequestId: String?,
+            /** False leaves "Allow all edits" out of the review: the CLI would ask again after it (#777). */
+            sessionAllowHolds: Boolean,
         )
         suspend fun applyDiff(filePath: String, newContent: String, toolUseId: String?): Boolean
         suspend fun rejectDiff(toolUseId: String?)

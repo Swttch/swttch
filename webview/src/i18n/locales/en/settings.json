@@ -543,6 +543,22 @@
     "allowAllCommands": {
       "label": "Allow all command in all sessions",
       "description": "Every session starts with “Allow all command in this session” already on, so the risk warnings the model sends are approved without showing the approval panel. A session can still turn it off for itself."
+    },
+    "allowedTools": {
+      "label": "Allowed tools",
+      "description": "Approve listed tool uses without a prompt\nKey: permissions.allow",
+      "source": {
+        "userSettings": "User settings (all projects)",
+        "projectSettings": "Project settings",
+        "localSettings": "Local project settings"
+      },
+      "empty": "No allow rules yet. “Always allow” on a permission request adds one here.",
+      "loading": "Loading…",
+      "remove": "Remove approval for {{rule}}",
+      "confirmTitle": "Delete allow rule?",
+      "confirmMessage": "Claude Code stops applying this rule.",
+      "confirm": "Delete",
+      "unreadable": "Could not read this file: {{reason}}"
     }
   },
   "about": {

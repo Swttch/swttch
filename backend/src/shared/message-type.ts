@@ -178,6 +178,10 @@ export enum MessageType {
   GET_CLAUDE_SETTINGS = 'GET_CLAUDE_SETTINGS',
   /** Persist a single Claude Code setting at a given scope. */
   SAVE_CLAUDE_SETTINGS = 'SAVE_CLAUDE_SETTINGS',
+  /** Read the `permissions.allow` rules of each settings file the CLI reads them from, file by file. inbound webview→backend */
+  GET_PERMISSION_RULES = 'GET_PERMISSION_RULES',
+  /** Remove one `permissions.allow` rule from one of those files. inbound webview→backend */
+  DELETE_PERMISSION_RULE = 'DELETE_PERMISSION_RULE',
   /** Read the effective CLAUDE_CONFIG_DIR: active value, per-scope plugin settings, and the value inherited from the environment at startup. inbound webview→backend */
   GET_CLAUDE_CONFIG_DIR = 'GET_CLAUDE_CONFIG_DIR',
   /** Persist CLAUDE_CONFIG_DIR into the plugin settings `env` map at a scope (global/project) and re-apply it. inbound webview→backend */
@@ -804,6 +808,24 @@ export enum MessageType {
    * it received it and resolves to `{ status, editedAt }`. inbound webview→backend
    */
   SAVE_COMPOSER_DRAFT = 'SAVE_COMPOSER_DRAFT',
+  /**
+   * The chat view to show a session in (`{ sessionId, workingDir }`). A session shown for the first time keeps the
+   * default in effect then. inbound webview→backend
+   */
+  GET_SESSION_VIEW = 'GET_SESSION_VIEW',
+  /** Keep the chat view a screen switched a session to (`{ sessionId, viewMode }`). Changes no setting. inbound webview→backend */
+  SAVE_SESSION_VIEW = 'SAVE_SESSION_VIEW',
+  /**
+   * The chat screen the user is on (`{ sessionId, workingDir }`, `sessionId` null for a chat not started yet), sent
+   * whenever it gains focus. A change of the default view releases that screen's own view. Not answered.
+   * inbound webview→backend
+   */
+  SET_CURRENT_CHAT = 'SET_CURRENT_CHAT',
+  /**
+   * A session's own chat view was dropped, so it is shown in the default again (`{ sessionId }`). With `sessionId`
+   * null it is for the one screen holding a chat not started yet: its waiting pick is dropped. outbound backend→webview
+   */
+  SESSION_VIEW_DELETED = 'SESSION_VIEW_DELETED',
   /** Another window kept a new composer draft (`{ sessionId, draft, editedAt }`, without picture bytes). outbound backend→webview */
   COMPOSER_DRAFT_CHANGED = 'COMPOSER_DRAFT_CHANGED',
   /** Ask for the newest entries of one session without opening it, as {workingDir, sessionId, limit?}. The reply carries {messages}, the entries exactly as the session's record holds them, so the card of a session another session started can say what that session is doing or did last. It does not subscribe this connection to the session and does not mark it as spawned. inbound webview→backend */

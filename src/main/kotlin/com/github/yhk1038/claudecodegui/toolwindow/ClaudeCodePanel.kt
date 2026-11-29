@@ -2780,7 +2780,8 @@ class ClaudeCodePanel(
                 newContent: String,
                 toolUseId: String?,
                 sessionId: String?,
-                controlRequestId: String?
+                controlRequestId: String?,
+                sessionAllowHolds: Boolean,
             ) {
                 // Answering happens in the diff window itself, so the review and
                 // the decision sit together. The kept hunk numbers go back and
@@ -2819,7 +2820,10 @@ class ClaudeCodePanel(
                         }
                     } else null
 
-                diffService.openDiffViewer(filePath, oldContent, newContent, toolUseId, onResolve)
+                diffService.openDiffViewer(
+                    filePath, oldContent, newContent, toolUseId, onResolve,
+                    sessionAllowHolds = sessionAllowHolds,
+                )
                 logger.info("Opened diff viewer: $filePath (toolUseId=$toolUseId)")
             }
 

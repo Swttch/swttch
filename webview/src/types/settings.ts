@@ -108,11 +108,6 @@ export enum SettingKey {
   // bubble to the right and drop its collapse and sticky behaviour.
   TRANSCRIPT_VIEW_MODE = 'transcriptViewMode',
 
-  // The view the user picked from the header menu for one session, by session id. A session
-  // that has no entry here follows TRANSCRIPT_VIEW_MODE. The value 'classic' stands for the
-  // released chat UI, since a map value cannot be told apart from a missing entry as null.
-  TRANSCRIPT_VIEW_MODE_BY_SESSION = 'transcriptViewModeBySession',
-
   // Where a background task's run opens when it is clicked: beside the chat ('side'), over it ('center'), as a page
   // ('page') or in a tab of its own ('tab'). Pinned from the run view's "View options" menu and kept for the project
   // (the project scope). null is no pin: the run opens beside the chat.
@@ -543,7 +538,6 @@ export interface SettingsState {
   [SettingKey.CHAT_HISTORY_PAGES]: number;
   [SettingKey.HIDE_TOOL_CALLS]: boolean;
   [SettingKey.TRANSCRIPT_VIEW_MODE]: TranscriptViewMode | 'classic' | null;
-  [SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION]: Record<string, TranscriptViewMode | 'classic'>;
   [SettingKey.RUN_VIEW_PLACEMENT]: RunViewPlacement | null;
   [SettingKey.INCLUDE_NESTED_SESSIONS]: boolean;
   [SettingKey.UI_DIRECTION]: UiDirection;
@@ -606,7 +600,6 @@ export const DEFAULT_SETTINGS: SettingsState = {
   [SettingKey.CHAT_HISTORY_PAGES]: 5,
   [SettingKey.HIDE_TOOL_CALLS]: false,
   [SettingKey.TRANSCRIPT_VIEW_MODE]: 'normal',
-  [SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION]: {},
   [SettingKey.RUN_VIEW_PLACEMENT]: null,
   [SettingKey.INCLUDE_NESTED_SESSIONS]: false,
   [SettingKey.UI_DIRECTION]: UiDirection.LTR,

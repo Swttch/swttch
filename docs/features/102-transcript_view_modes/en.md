@@ -6,7 +6,7 @@
 
 ## What changed
 
-The chat can now be drawn the way the Claude desktop app draws its transcript. There are three new views, **Normal**, **Thinking** and **Verbose**, next to the chat you already know, which is now called **Classic**. You pick one for every session in Settings, or for one session at a time from the session's menu, or by pressing `Ctrl+Alt+I`.
+The chat can now be drawn the way the Claude desktop app draws its transcript. There are three new views, **Normal**, **Thinking** and **Verbose**, next to the chat you already know, which is now called **Classic**. Settings choose the view a new session starts in, and the session's menu or `Ctrl+Alt+I` switch the view of the session on screen.
 
 **Normal is the default.** The chat opens in Normal until you choose another view. A card titled **“The chat UI is new!”** appears in the middle of an empty chat to say so, and tells you how to go back: set **Settings → Appearance → Chat → Transcript view** to **Classic**. Close the card with its **X** and it does not come back; it is not shown at all to someone who already chose Classic.
 
@@ -21,21 +21,21 @@ The chat can now be drawn the way the Claude desktop app draws its transcript. T
 
 ## Switching the view
 
-**For one session: the session menu.** Open the **⋮** menu in the top bar of the chat, open **Transcript view**, and click a view. The check mark shows the current one. The choice is saved for that session only, so you can keep a session open in Verbose while the others stay in Normal.
+**For one session: the session menu.** Open the **⋮** menu in the top bar of the chat, open **Transcript view**, and click a view. The check mark shows the current one, and the **Default** badge shows the view a new session opens in. It switches that session only and changes no setting. The session comes back in the same view after a reload or when you open it again, so you can keep one session in Verbose while the others stay in Normal.
 
 ![The ⋮ menu of the top bar with the Transcript view row open: Normal (checked), Thinking, Verbose and Classic.](./assets/header-menu.png)
 
-**For every session: Settings.** Open **Settings → Appearance → Chat → Transcript view** and pick a view. Sessions that you have not given a view of their own follow this one. Until you choose, it is Normal. The same row appears in the settings of Claude Desktop, so the label carries the "Claude Desktop app setting" badge.
+**The default for new sessions: Settings.** Open **Settings → Appearance → Chat → Transcript view** and pick a view. You can set it in the user settings and in a project's settings, and the project's value wins. A session takes the default of the moment it is first opened and keeps it. When you change the default, one chat moves to it: the one you were on just before, even if you had picked another view in it. Every other session you have already opened stays as it is. Until you choose, it is Normal. The same row appears in the settings of Claude Desktop, so the label carries the "Claude Desktop app setting" badge.
 
 ![Settings, Appearance page, the Chat section: the Transcript view row with a drop-down that reads Normal.](./assets/settings-transcript-view.png)
 
 **By keyboard: `Ctrl+Alt+I` (`Ctrl+Option+I` on a Mac).** It is not plain `Ctrl+I`, because Chrome keeps that key for itself and the standalone page would never see it. Each press moves the current session to the next view: Normal, Thinking, Verbose, Classic, and around again. The view changes when you let go of the key, so holding it down moves only one step. It works everywhere in the chat: while you type in the input, while the settings page is open, and in the Classic view. In JetBrains IDEs the default keymap binds `Ctrl+Alt+I` to other actions ((Auto-Indent Lines)); while the chat has focus, the chat takes the key instead. A short toast at the top names the view you landed on.
 
-About two seconds after you stop pressing it, a small banner asks **"Make … your default view?"**. Click **Make default** to apply that view to every session, or close it with the **X**. It closes itself after five seconds. The same option is in the session menu as **Make … the default**.
+About two seconds after you stop pressing it, a small banner asks **"Make … your default view?"**. Click **Make default** to start new sessions in that view (saved in the project settings if the project sets a default, else in your user settings), or close it with the **X**. It closes itself after five seconds. The same option is in the session menu as **Make … the default**.
 
 ### A chat that has not started yet
 
-A new chat has no session yet, so there is nothing to save a choice into. You can still pick a view in it. The choice is held for the moment and applied when you send the first message; from that point it is saved for the new session like any other. **Make … the default** works the same way before the first message.
+A new chat has no session yet, so there is nothing to save a choice into. You can still pick a view in it. The choice is held for the moment and applied when you send the first message; from that point the new session keeps it like any other. **Make … the default** works the same way before the first message.
 
 ## What each view draws
 
@@ -116,9 +116,9 @@ Not included: a setting to read replies automatically.
 
 | Setting | Where | Effect |
 |---------|-------|--------|
-| **Transcript view** | Settings → Appearance → Chat | The view of every session without a view of its own. Normal until you choose another. |
+| **Transcript view** | Settings → Appearance → Chat | The view new sessions start in. Normal until you choose another. |
 | **Hide tool calls** | Settings → Appearance → Chat | Hides the cards of commands and lookups. File changes, questions and plans stay visible. |
-| The session's own view | Top bar ⋮ → Transcript view | Overrides the setting above for that session only. |
+| The session's view | Top bar ⋮ → Transcript view, `Ctrl+Alt+I` | Switches that session only. Changes no setting. |
 
 You can also hand two values in through the page address, which is useful in the browser: `?pageSize=100` loads 100 entries per page and `?fontSize=15` draws the chat at 15 px. A value in the address wins over the settings until the address stops carrying it. The new views load 150 entries per page when nothing else says so.
 

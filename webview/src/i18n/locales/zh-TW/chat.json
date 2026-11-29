@@ -230,6 +230,7 @@
       "thinking": "思考",
       "verbose": "詳細",
       "setDefault": "將「{{mode}}」設為預設",
+      "defaultBadge": "預設",
       "defaultOffer": {
         "title": "要將「{{mode}}」設為預設檢視嗎？",
         "action": "設為預設",
@@ -479,6 +480,9 @@
       "deny": "拒絕",
       "alwaysAllow": "一律允許",
       "alwaysAllowHint": "不再針對此工具詢問",
+      "alwaysCovers": "「一律允許」適用於：",
+      "alwaysCoversSession": "「一律允許」在本次工作階段中有效，適用於：",
+      "everyUseOf": "{{tool}} 的每次使用",
       "allowOnce": "僅允許一次",
       "allowAndSwitchToAuto": "允許並切換至 Auto",
       "acceptEditsHint": "將此工作階段切換為接受編輯模式",
@@ -508,6 +512,12 @@
     "yes": "是",
     "no": "否",
     "enableSessionOption": "啟用",
+    "alwaysLabel": {
+      "toolInProject": "是，在此專案中允許所有 {{tool}}",
+      "rulesInProject": "是，在此專案中允許 {{rules}}",
+      "toolEverywhere": "是，在所有專案中允許所有 {{tool}}",
+      "rulesEverywhere": "是，在所有專案中允許 {{rules}}"
+    },
     "allowMcpTool": "是否允許 {{tool}}？",
     "editWithFile": "是否對 {{file}} 執行此編輯？",
     "editNoFile": "是否執行此編輯？",

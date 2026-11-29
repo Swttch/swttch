@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useSessionContextOrNull } from '@/contexts/SessionContext';
+import { useSessionViewOrNull } from '@/contexts/SessionViewContext';
 import { getBridge } from '@/api/bridge/Bridge';
 import { isJetBrains } from '@/config/environment';
 import { setPendingTranscriptView } from '@/utils/pendingTranscriptView';
@@ -58,16 +59,17 @@ export interface DefaultViewOffer {
  * different character. Ctrl+I alone is not used: Chrome takes it before the page sees it and moves to another
  * tab, and a page cannot stop a key the browser keeps for itself.
  *
- * The pick is the session's, kept by session id as the header menu keeps it (a chat not started yet holds it in the page). When the pressing has stopped for
+ * The pick is the session's, kept as the header menu keeps it and changing no setting (a chat not started yet holds it in the page). When the pressing has stopped for
  * two seconds on a view that is not yet the default, `offer` says so, and it goes away after five seconds
  * unless it is taken or dismissed.
  */
 export function useCycleTranscriptViewMode(): DefaultViewOffer {
-  const { settings, updateSetting } = useSettings();
+  const { settings, overrides, updateSettingWithScope } = useSettings();
+  const setSessionView = useSessionViewOrNull()?.setSessionView;
   const sessionId = useSessionContextOrNull()?.currentSessionId ?? null;
   const current: ViewChoice = useTranscriptViewMode() ?? 'classic';
-  const latest = useRef({ settings, updateSetting, sessionId, current });
-  latest.current = { settings, updateSetting, sessionId, current };
+  const latest = useRef({ settings, overrides, updateSettingWithScope, setSessionView, sessionId, current });
+  latest.current = { settings, overrides, updateSettingWithScope, setSessionView, sessionId, current };
 
   const [offer, setOffer] = useState<ViewChoice | null>(null);
   const waitTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -90,7 +92,9 @@ export function useCycleTranscriptViewMode(): DefaultViewOffer {
     const choice = offer;
     if (!choice) return;
     dismiss();
-    void latest.current.updateSetting(SettingKey.TRANSCRIPT_VIEW_MODE, choice);
+    // A change of the default, kept where the default in effect is: the project's if it sets one, else the user's.
+    const scope = latest.current.overrides?.includes(SettingKey.TRANSCRIPT_VIEW_MODE) ? 'project' : 'global';
+    void latest.current.updateSettingWithScope(SettingKey.TRANSCRIPT_VIEW_MODE, choice, scope);
     const name = tRef.current(`sessionHeader.transcriptView.${choice}`);
     toast.success(tRef.current('sessionHeader.transcriptView.defaultOffer.saved', { mode: name }));
   }, [offer, dismiss]);
@@ -98,13 +102,12 @@ export function useCycleTranscriptViewMode(): DefaultViewOffer {
   useEffect(() => {
     /** Moves the chat on screen to the next view: its session's, or the waiting pick of a chat not started yet. */
     const cycle = (): boolean => {
-      const { settings, updateSetting, sessionId, current } = latest.current;
+      const { setSessionView, sessionId, current } = latest.current;
       const next = nextTranscriptViewChoice(current);
       // A press that follows before the setting has come back must continue from this one, not from the old view.
       latest.current.current = next;
       if (sessionId) {
-        const bySession = settings[SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION] ?? {};
-        void updateSetting(SettingKey.TRANSCRIPT_VIEW_MODE_BY_SESSION, { ...bySession, [sessionId]: next });
+        void setSessionView?.(sessionId, next);
       } else {
         // No session to keep it under yet: the pick waits in the page for the first message.
         setPendingTranscriptView(next);

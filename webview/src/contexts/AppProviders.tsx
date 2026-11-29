@@ -8,6 +8,7 @@ import { SessionProvider, useSessionContext } from './SessionContext';
 import { ChatStreamProvider, useChatStreamContext } from './ChatStreamContext';
 import { ThemeProvider } from './ThemeContext';
 import { SettingsProvider } from './SettingsContext';
+import { SessionViewProvider } from './SessionViewContext';
 import { ZoomProvider } from './ZoomContext';
 import { useChatWindowConfig } from '@/hooks/useChatWindowConfig';
 import { ClaudeSettingsProvider, useClaudeSettings } from './ClaudeSettingsContext';
@@ -375,6 +376,7 @@ export function AppProviders({ children }: AppProvidersProps) {
                 <ClaudeSettingsProvider>
                   <AuthProvider>
                     <SessionProvider>
+                      <SessionViewProvider>
                       <WorkflowStateProvider>
                         <ScheduledMessagesProvider>
                           <AutoResumeOverrideProvider>
@@ -386,6 +388,7 @@ export function AppProviders({ children }: AppProvidersProps) {
                           </AutoResumeOverrideProvider>
                         </ScheduledMessagesProvider>
                       </WorkflowStateProvider>
+                      </SessionViewProvider>
                     </SessionProvider>
                   </AuthProvider>
                 </ClaudeSettingsProvider>

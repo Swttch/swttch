@@ -98,6 +98,8 @@ private const val ALLOW_ALL_MIN_WIDTH = 520
 
 class DiffReviewPanel(
     private val selection: HunkSelection,
+    /** False leaves "Allow all edits" out: the CLI would ask again after it (#777). */
+    private val sessionAllowHolds: Boolean = true,
     /**
      * Answer the request. [keepEdits] separates the two ways of keeping
      * nothing: Apply with every box unticked can still carry the reviewer's own
@@ -358,7 +360,7 @@ class DiffReviewPanel(
         // First to go when space runs short: it is an offer, while Apply and
         // Reject answer the request that is open and must survive any width.
         // Width 0 means "not laid out yet", which is not narrow.
-        allowAllButton.isVisible = width == 0 || width >= JBUI.scale(ALLOW_ALL_MIN_WIDTH)
+        allowAllButton.isVisible = sessionAllowHolds && (width == 0 || width >= JBUI.scale(ALLOW_ALL_MIN_WIDTH))
 
         // A button keeps the size it last worked out, and its horizontal margin
         // is sized for text — so dropping the label alone leaves it as wide as

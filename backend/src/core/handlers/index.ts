@@ -158,6 +158,8 @@ import { getPluginUpdatesHandler } from './getPluginUpdates';
 import { updatePluginHandler } from './updatePlugin';
 import { getClaudeSettingsHandler } from './getClaudeSettings';
 import { saveClaudeSettingsHandler } from './saveClaudeSettings';
+import { deletePermissionRuleHandler, getPermissionRulesHandler } from './permissionRules';
+import { getSessionViewHandler, saveSessionViewHandler } from './sessionViews';
 import { setModelHandler } from './setModel';
 import { setEffortHandler } from './setEffort';
 import { setPermissionModeHandler } from './setPermissionMode';
@@ -189,6 +191,7 @@ import {
 import { clientInfoHandler } from './clientInfo';
 import { clientErrorHandler } from './clientError';
 import { panelFocusedHandler } from './panelFocused';
+import { setCurrentChatHandler } from './setCurrentChat';
 import { imageAttachedHandler } from './imageAttached';
 import {
   getPromptsHandler,
@@ -724,6 +727,18 @@ export async function handleMessage(
     case MessageType.SAVE_CLAUDE_SETTINGS:
       await saveClaudeSettingsHandler(connectionId, message, connections, bridge);
       break;
+    case MessageType.GET_SESSION_VIEW:
+      await getSessionViewHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.SAVE_SESSION_VIEW:
+      await saveSessionViewHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.GET_PERMISSION_RULES:
+      await getPermissionRulesHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.DELETE_PERMISSION_RULE:
+      await deletePermissionRuleHandler(connectionId, message, connections, bridge);
+      break;
     case MessageType.SET_MODEL:
       setModelHandler(connectionId, message, connections, bridge);
       break;
@@ -810,6 +825,9 @@ export async function handleMessage(
       break;
     case MessageType.PANEL_FOCUSED:
       panelFocusedHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.SET_CURRENT_CHAT:
+      setCurrentChatHandler(connectionId, message, connections, bridge);
       break;
     case MessageType.IMAGE_ATTACHED:
       imageAttachedHandler(connectionId, message, connections, bridge);
