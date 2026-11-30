@@ -11,11 +11,18 @@ import { isIOS } from '@/config/environment';
  * by the whole correction 15 to 420 ms after it was made, with nothing else on the page changing. WebKit bug 310358
  * describes the part of it that happens under a finger.
  *
- * So on iOS those changes wait until scrolling has stopped: no finger on the chat and no scroll event for QUIET_MS.
- * What goes in below the user needs no correction and does not wait: held back, it would let them scroll over the
- * stretch it fills. On other devices nothing waits.
+ * So on iOS those changes wait until scrolling has stopped: no finger on the chat, the browser has sent `scrollend`
+ * for the last scroll, and no scroll event for QUIET_MS. What goes in below the user needs no correction and does not
+ * wait: held back, it would let them scroll over the stretch it fills. On other devices nothing waits.
+ *
+ * Why `scrollend`: a finger that stops a coasting scroll is not reported to the page on iOS (no `touchstart`, no
+ * `pointerdown`; WebKit bug 191218), so a quiet time alone opened the gate under that resting finger, and the page that
+ * went in then jumped. iOS sends `scrollend` when the coasting runs out by itself, when such a finger has rested still
+ * for about a second, or when it is lifted after moving. Measured on iOS 27.
  */
 const QUIET_MS = 150;
+/** If `scrollend` never comes, the gate opens anyway this long after the last scroll event, so it cannot stay shut. */
+const SCROLLEND_MAX_WAIT_MS = 2500;
 
 /** The fingers that touched the chat and have not been lifted yet, by their identifier. */
 const fingers = new Set<number>();
@@ -26,9 +33,26 @@ let held: Array<() => void> = [];
 const quietCalls = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-/** True while the user is scrolling on iOS: a finger is on the chat, or it scrolled less than QUIET_MS ago. */
+/** True from a scroll event until the browser sends `scrollend`. */
+let awaitingScrollEnd = false;
+/**
+ * Whether the last scroll event was at the top or bottom edge. Coasting into an edge ends with a bounce, after which
+ * iOS does not always send `scrollend`; the edge stopped it, not a finger, so `scrollend` is not waited for there. It
+ * is also where the next page loads, which should not be kept waiting.
+ */
+let lastScrollAtEdge = false;
+
+/** How long after the last scroll event the gate stays closed (when no finger is on the chat). */
+function closedFor(): number {
+  return awaitingScrollEnd && !lastScrollAtEdge ? SCROLLEND_MAX_WAIT_MS : QUIET_MS;
+}
+
+/**
+ * True while the user is scrolling on iOS: a finger is on the chat, the last scroll has not ended yet, or it scrolled
+ * less than the quiet time ago.
+ */
 export function scrollGateBusy(): boolean {
-  return isIOS() && (fingers.size > 0 || Date.now() - lastScrollAt < QUIET_MS);
+  return isIOS() && (fingers.size > 0 || Date.now() - lastScrollAt < closedFor());
 }
 
 /** One of them failing must not keep the rest from running: the end of a loading is among them. */
@@ -51,7 +75,7 @@ export function flushHeldPages(): void {
 
 function flushWhenQuiet(): void {
   if (timer !== null) return;
-  const wait = fingers.size > 0 ? QUIET_MS : Math.max(0, QUIET_MS - (Date.now() - lastScrollAt)) + 10;
+  const wait = fingers.size > 0 ? QUIET_MS : Math.max(0, closedFor() - (Date.now() - lastScrollAt)) + 10;
   timer = setTimeout(() => {
     timer = null;
     if (scrollGateBusy()) {
@@ -93,14 +117,30 @@ export function onScrollQuiet(fn: () => void): void {
   flushWhenQuiet();
 }
 
-/** Call on every scroll event of the chat. */
-export function noteScroll(): void {
+/** Call on every scroll event of the chat, with its `scrollTop` and the largest `scrollTop` it can have. */
+export function noteScroll(top: number, maxTop: number): void {
+  // Within a few px of an edge counts as at it.
+  lastScrollAtEdge = top <= 2 || top >= maxTop - 2;
+  awaitingScrollEnd = true;
   lastScrollAt = Date.now();
 }
 
+/** The browser says the scroll is over: what waits only for that need not wait any longer. */
+function noteScrollEnd(): void {
+  if (!awaitingScrollEnd) return;
+  awaitingScrollEnd = false;
+  // What waits may be on the long timer: look again now.
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+    flushWhenQuiet();
+  }
+}
+
 /**
- * Keep track of the fingers on the chat, so page changes can wait until the last one is lifted. Lifting counts as a
- * scroll, so the coasting that may follow is waited out too. Returns what stops the watching.
+ * Keep track of the fingers on the chat, so page changes can wait until the last one is lifted, and of the chat's
+ * `scrollend`. Lifting counts as a scroll, so the coasting that may follow is waited out too. Returns what stops the
+ * watching.
  *
  * The end of a touch is listened for on the element the finger came down on, not on the chat: a streaming reply can
  * draw that element anew while the finger is on it, and its events then no longer reach the chat. A finger resting
@@ -141,8 +181,10 @@ export function watchTouches(element: HTMLElement): () => void {
   };
 
   element.addEventListener('touchstart', down, { passive: true });
+  element.addEventListener('scrollend', noteScrollEnd);
   return () => {
     element.removeEventListener('touchstart', down);
+    element.removeEventListener('scrollend', noteScrollEnd);
     stopListeningToTargets();
     if (fingers.size > 0) {
       fingers.clear();

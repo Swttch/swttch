@@ -89,9 +89,10 @@ function arrived(payload: Record<string, unknown>): void {
   act(() => handler({ payload: { sessionId: 'long', messages: [{ type: 'user', uuid: 'u1' }], hasMore: true, ...payload } }));
 }
 
+/** No `scrollend` here: the gate opens once it gives up waiting for one. */
 function stopScrolling(): void {
   act(() => {
-    vi.advanceTimersByTime(300);
+    vi.advanceTimersByTime(3000);
   });
 }
 
@@ -112,7 +113,7 @@ describe('SessionLoader: a page that arrives while an iPhone is being scrolled',
   });
 
   it('holds an older page until scrolling stops', () => {
-    noteScroll();
+    noteScroll(500, 1000);
     arrived({ prepend: true, beforeUuid: 'u2' });
     expect(mockPrepend).not.toHaveBeenCalled();
 
@@ -121,7 +122,7 @@ describe('SessionLoader: a page that arrives while an iPhone is being scrolled',
   });
 
   it('shows a newer page below the reader at once', () => {
-    noteScroll();
+    noteScroll(500, 1000);
     arrived({ append: true });
 
     expect(mockAppend).toHaveBeenCalledTimes(1);
@@ -129,7 +130,7 @@ describe('SessionLoader: a page that arrives while an iPhone is being scrolled',
 
   it('holds a newer page the reader has already passed', () => {
     gate.gapAbove = true;
-    noteScroll();
+    noteScroll(500, 1000);
     arrived({ append: true });
     expect(mockAppend).not.toHaveBeenCalled();
 
@@ -138,7 +139,7 @@ describe('SessionLoader: a page that arrives while an iPhone is being scrolled',
   });
 
   it('drops a held page once the transcript it belonged to has been replaced', () => {
-    noteScroll();
+    noteScroll(500, 1000);
     arrived({ prepend: true, beforeUuid: 'u2' });
     // The newest page again, as after a reconnection: what is held is another run of messages now.
     arrived({});
@@ -149,7 +150,7 @@ describe('SessionLoader: a page that arrives while an iPhone is being scrolled',
   });
 
   it('drops a held page once a jump has taken its place', () => {
-    noteScroll();
+    noteScroll(500, 1000);
     arrived({ prepend: true, beforeUuid: 'u2' });
     arrived({ around: true });
     stopScrolling();

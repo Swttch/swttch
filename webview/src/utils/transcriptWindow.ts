@@ -469,7 +469,7 @@ export function nextStep<T extends WindowEntry>(
   config: WindowConfig,
   readerTop: number,
   readerBottom: number = readerTop,
-  { onlyBelow = false }: { onlyBelow?: boolean } = {},
+  { onlyBelow = false, noDrop = false }: { onlyBelow?: boolean; noDrop?: boolean } = {},
 ): WindowStep {
   const spans = pageSpans(messages, state, config);
   if (spans.length === 0) return { kind: 'none' };
@@ -498,14 +498,18 @@ export function nextStep<T extends WindowEntry>(
   }
 
   // Dropping. Only recycler pages (older than the fixed ones) can be dropped.
-  // 1. From the oldest end: pages older than the screen's first by more than `above`.
-  if (fixedStart > 0 && top - above > 0) return { kind: 'drop', start: spans[0].start };
-  // 2. After the gap, the pages that are no longer fixed (the stream pushed them out) and that the
-  //    reader is not near go from the gap's side first.
-  if (hole && gb < fixedStart && gb > bottom + below) return { kind: 'drop', start: spans[gb].start };
-  // 3. The recycler's newest page, when it is more than `below` pages newer than the screen's last.
-  const recyclerLast = hole ? gb - 1 : fixedStart - 1;
-  if (recyclerLast >= 1 && recyclerLast > bottom + below) return { kind: 'drop', start: spans[recyclerLast].start };
+  // With `noDrop` (the reader is scrolling on iOS) nothing is dropped, but pages are still asked for, so an older page
+  // is fetched while they scroll; the loader holds it until they stop (#747, utils/scrollGate).
+  if (!noDrop) {
+    // 1. From the oldest end: pages older than the screen's first by more than `above`.
+    if (fixedStart > 0 && top - above > 0) return { kind: 'drop', start: spans[0].start };
+    // 2. After the gap, the pages that are no longer fixed (the stream pushed them out) and that the
+    //    reader is not near go from the gap's side first.
+    if (hole && gb < fixedStart && gb > bottom + below) return { kind: 'drop', start: spans[gb].start };
+    // 3. The recycler's newest page, when it is more than `below` pages newer than the screen's last.
+    const recyclerLast = hole ? gb - 1 : fixedStart - 1;
+    if (recyclerLast >= 1 && recyclerLast > bottom + below) return { kind: 'drop', start: spans[recyclerLast].start };
+  }
 
   // Loading.
   // 4. Fewer pages older than the screen's first than the recycler keeps.

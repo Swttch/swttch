@@ -633,10 +633,13 @@ function ChatPageContent() {
     if (range === null) return;
     const state = windowStateRef.current;
     const config = windowConfigRef.current;
-    // While the reader scrolls (iOS) or the screen settles, only the page that goes into the stretch below them is
-    // asked for: it moves nothing they read, and made to wait it is overtaken by a quick scroll (#747).
-    const onlyBelow = scrolling || settlingFor > 0;
-    let step = nextStep(messagesRef.current, state, config, range.top, range.bottom, { onlyBelow });
+    // While the screen settles, only the page that goes into the stretch below the reader is asked for: it moves
+    // nothing they read, and made to wait it is overtaken by a quick scroll (#747). While they scroll (iOS), pages
+    // above them are asked for too, so one is ready when they reach it: the loader holds it until they stop
+    // (utils/scrollGate). Only dropping a page waits.
+    const onlyBelow = settlingFor > 0;
+    const noDrop = scrolling && !onlyBelow;
+    let step = nextStep(messagesRef.current, state, config, range.top, range.bottom, { onlyBelow, noDrop });
     if (step.kind === 'none' && config.recycle === false && !onlyBelow) {
       // The way the chat loaded before the window: the next older page is asked for once the reader is within
       // a screen (at least 400px) of the top, and nothing is ever dropped.
@@ -676,7 +679,7 @@ function ChatPageContent() {
     const el = scrollContainerRef.current;
     if (!el) return;
 
-    noteScroll(); // lets page changes wait until scrolling stops (utils/scrollGate)
+    noteScroll(el.scrollTop, el.scrollHeight - el.clientHeight); // lets page changes wait until scrolling stops (utils/scrollGate)
     // A scroll stops where the held messages end.
     gapWall.onScroll(el, autoFollowRef.current || scrollingToBottomRef.current);
 

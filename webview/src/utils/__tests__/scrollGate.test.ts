@@ -20,6 +20,11 @@ function touch(target: EventTarget, type: string, changed: number[], all: number
   target.dispatchEvent(event);
 }
 
+/** A scroll at the top of the chat: there the gate does not wait for `scrollend`, only for QUIET_MS of quiet. */
+function scrollAtTop(gate: Gate): void {
+  gate.noteScroll(0, 1000);
+}
+
 /** A chat with one message in it, watched for touches. */
 function chat(gate: Gate) {
   const container = document.createElement('div');
@@ -54,15 +59,87 @@ describe('scrollGate', () => {
     const gate = await loadGate();
     const fn = vi.fn();
 
-    gate.noteScroll();
+    scrollAtTop(gate);
     gate.whenScrollQuiet(fn);
     vi.advanceTimersByTime(100);
-    gate.noteScroll();
+    scrollAtTop(gate);
     vi.advanceTimersByTime(100);
     expect(fn).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(100);
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for scrollend after a scroll away from the edges, however long the quiet', async () => {
+    const gate = await loadGate();
+    const { container } = chat(gate);
+    const fn = vi.fn();
+
+    // A finger the page is not told about stopped the coasting and rests on the chat: no scroll events come.
+    gate.noteScroll(500, 1000);
+    gate.whenScrollQuiet(fn);
+    vi.advanceTimersByTime(1000);
+    expect(fn).not.toHaveBeenCalled();
+
+    container.dispatchEvent(new Event('scrollend'));
+    vi.advanceTimersByTime(20);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('still waits for the quiet time when scrollend comes right after the last scroll', async () => {
+    const gate = await loadGate();
+    const { container } = chat(gate);
+    const fn = vi.fn();
+
+    gate.noteScroll(500, 1000);
+    gate.whenScrollQuiet(fn);
+    container.dispatchEvent(new Event('scrollend'));
+    vi.advanceTimersByTime(100);
+    expect(fn).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(100);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes again on the next scroll after a scrollend', async () => {
+    const gate = await loadGate();
+    const { container } = chat(gate);
+
+    gate.noteScroll(500, 1000);
+    container.dispatchEvent(new Event('scrollend'));
+    vi.advanceTimersByTime(200);
+    expect(gate.scrollGateBusy()).toBe(false);
+
+    gate.noteScroll(400, 1000);
+    vi.advanceTimersByTime(1000);
+    expect(gate.scrollGateBusy()).toBe(true);
+  });
+
+  it('opens 2500ms after the last scroll when scrollend never comes', async () => {
+    const gate = await loadGate();
+    chat(gate);
+    const fn = vi.fn();
+
+    gate.noteScroll(500, 1000);
+    gate.whenScrollQuiet(fn);
+    vi.advanceTimersByTime(2400);
+    expect(fn).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(200);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not wait for scrollend at the top or the bottom edge', async () => {
+    const gate = await loadGate();
+    chat(gate);
+
+    gate.noteScroll(1, 1000);
+    vi.advanceTimersByTime(200);
+    expect(gate.scrollGateBusy()).toBe(false);
+
+    gate.noteScroll(999, 1000);
+    vi.advanceTimersByTime(200);
+    expect(gate.scrollGateBusy()).toBe(false);
   });
 
   it('waits while a finger is on the chat, and for the quiet time after it lifts', async () => {
@@ -148,7 +225,7 @@ describe('scrollGate', () => {
     const gate = await loadGate();
     const order: string[] = [];
 
-    gate.noteScroll();
+    scrollAtTop(gate);
     gate.whenScrollQuiet(() => order.push('page'));
     gate.afterHeldPages(() => order.push('loading done'));
     vi.advanceTimersByTime(150);
@@ -163,7 +240,7 @@ describe('scrollGate', () => {
     const gate = await loadGate();
     const fn = vi.fn();
 
-    gate.noteScroll();
+    scrollAtTop(gate);
     gate.afterHeldPages(fn);
 
     expect(fn).toHaveBeenCalledTimes(1);
@@ -174,7 +251,7 @@ describe('scrollGate', () => {
     const quiet = vi.fn();
     const after = vi.fn();
 
-    gate.noteScroll();
+    scrollAtTop(gate);
     gate.onScrollQuiet(quiet);
     gate.onScrollQuiet(quiet);
     gate.afterHeldPages(after);
@@ -189,7 +266,7 @@ describe('scrollGate', () => {
     const gate = await loadGate();
     const fn = vi.fn();
 
-    gate.noteScroll();
+    scrollAtTop(gate);
     gate.whenScrollQuiet(fn);
     gate.flushHeldPages();
 
@@ -203,7 +280,7 @@ describe('scrollGate', () => {
     const failure = vi.spyOn(console, 'error').mockImplementation(() => {});
     const fn = vi.fn();
 
-    gate.noteScroll();
+    scrollAtTop(gate);
     gate.whenScrollQuiet(() => {
       throw new Error('broken page');
     });
@@ -222,7 +299,7 @@ describe('scrollGate', () => {
     const fn = vi.fn();
 
     touch(message, 'touchstart', [1], [1]);
-    gate.noteScroll();
+    scrollAtTop(gate);
     gate.whenScrollQuiet(fn);
 
     expect(gate.scrollGateBusy()).toBe(false);
