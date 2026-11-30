@@ -946,7 +946,7 @@
       },
       "shortcut": {
         "label": "快速鍵",
-        "description": "在 Commit 視窗中執行「Generate Commit Message」，執行時再按一次即可停止。儲存於 IDE 的按鍵對應中，適用於所有專案。",
+        "description": "Commit 視窗開啟時，執行「Generate Commit Message」，執行時再按一次即可停止。儲存於 IDE 的按鍵對應中，適用於所有專案。",
         "remove": "移除",
         "conflicts": "同時指派給：{{actions}}",
         "failed": "無法儲存快速鍵。"

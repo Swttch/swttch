@@ -950,7 +950,7 @@
       },
       "shortcut": {
         "label": "Atalho",
-        "description": "Inicia \"Generate Commit Message\" na janela Commit e o interrompe quando pressionado novamente. Salvo no mapa de teclas da IDE, para todos os projetos.",
+        "description": "Com a janela Commit aberta, inicia \"Generate Commit Message\" e o interrompe quando pressionado novamente. Salvo no mapa de teclas da IDE, para todos os projetos.",
         "remove": "Remover",
         "conflicts": "Também atribuído a: {{actions}}",
         "failed": "Não foi possível salvar o atalho."

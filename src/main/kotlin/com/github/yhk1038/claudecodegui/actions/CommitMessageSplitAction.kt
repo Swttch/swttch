@@ -40,6 +40,11 @@ class CommitMessageSplitAction : SplitButtonAction(CommitMessageMenu()) {
     // By default the row picked last takes over the button. Opening the settings once
     // must not leave the button opening them from then on.
     public override fun useDynamicSplitButton(): Boolean = false
+
+    // The IDE otherwise takes the first row that is switched on, so a button built while
+    // generating is off would open the settings from then on.
+    override fun getMainAction(e: AnActionEvent): AnAction? =
+        ActionManager.getInstance().getAction(GENERATE_ACTION_ID) ?: super.getMainAction(e)
 }
 
 /** Opens the settings that steer the generated commit message. */

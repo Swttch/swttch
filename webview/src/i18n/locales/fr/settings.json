@@ -950,7 +950,7 @@
       },
       "shortcut": {
         "label": "Raccourci clavier",
-        "description": "Lance « Generate Commit Message » dans la fenêtre Commit et l’arrête si vous appuyez de nouveau. Enregistré dans la configuration clavier de l’IDE, pour tous les projets.",
+        "description": "Quand la fenêtre Commit est ouverte, lance « Generate Commit Message » et l’arrête si vous appuyez de nouveau. Enregistré dans la configuration clavier de l’IDE, pour tous les projets.",
         "remove": "Supprimer",
         "conflicts": "Également attribué à : {{actions}}",
         "failed": "Impossible d’enregistrer le raccourci."

@@ -6,6 +6,10 @@ import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ContentRevision
 import com.intellij.openapi.vcs.history.VcsRevisionNumber
 import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.DataContext
+import com.intellij.openapi.vcs.VcsDataKeys
+import com.intellij.vcs.commit.CommitWorkflowHandler
+import java.lang.reflect.Proxy
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.fileTypes.PlainTextFileType
@@ -194,6 +198,18 @@ class GenerateCommitMessageActionTest {
     @Test
     fun `runs action updates on the EDT`() {
         assertEquals(ActionUpdateThread.EDT, GenerateCommitMessageAction().actionUpdateThread)
+    }
+
+    @Test
+    fun `tells a press inside a commit UI from a press anywhere else`() {
+        val handler = Proxy.newProxyInstance(
+            javaClass.classLoader,
+            arrayOf(CommitWorkflowHandler::class.java),
+        ) { _, _, _ -> null }
+        val inCommitUi = DataContext { id -> handler.takeIf { id == VcsDataKeys.COMMIT_WORKFLOW_HANDLER.name } }
+
+        assertTrue(CommitWindow.reachesCommit(inCommitUi))
+        assertFalse(CommitWindow.reachesCommit(DataContext { null }))
     }
 
     @Test

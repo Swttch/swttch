@@ -946,7 +946,7 @@
       },
       "shortcut": {
         "label": "快捷键",
-        "description": "在 Commit 窗口中运行“Generate Commit Message”，运行时再次按下即可停止。保存在 IDE 的按键映射中，对所有项目生效。",
+        "description": "Commit 窗口打开时，运行“Generate Commit Message”，运行时再次按下即可停止。保存在 IDE 的按键映射中，对所有项目生效。",
         "remove": "移除",
         "conflicts": "同时分配给：{{actions}}",
         "failed": "无法保存快捷键。"

@@ -950,7 +950,7 @@
       },
       "shortcut": {
         "label": "Atajo de teclado",
-        "description": "Inicia \"Generate Commit Message\" en la ventana Commit y lo detiene al pulsarlo de nuevo. Se guarda en el mapa de teclas del IDE, para todos los proyectos.",
+        "description": "Con la ventana Commit abierta, inicia \"Generate Commit Message\" y lo detiene al pulsarlo de nuevo. Se guarda en el mapa de teclas del IDE, para todos los proyectos.",
         "remove": "Quitar",
         "conflicts": "También asignado a: {{actions}}",
         "failed": "No se pudo guardar el atajo."

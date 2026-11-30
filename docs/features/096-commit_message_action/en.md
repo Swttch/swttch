@@ -86,9 +86,14 @@ mode, with no IDE at all, it is greyed out.
 
 Click the **Shortcut** box and press the key combination you want. It is
 assigned to **Generate Commit Message** in the IDE keymap, and appears on the
-right of that row in the menu beside the Commit window button. Press it with the
-cursor in the Commit window to start generating, and press it again while it
-runs to stop, exactly like **Stop**. **Remove** takes the binding away.
+right of that row in the menu beside the Commit window button. **Remove** takes
+the binding away.
+
+The shortcut works only while the Commit window is open. Then it works wherever
+the cursor is, the editor included: it starts generating from what is selected
+in that window, and pressed again while it runs it stops, exactly like **Stop**.
+With the Commit window closed it does nothing, and another IDE action bound to
+the same keys receives them.
 
 The shortcut is kept in the IDE keymap, not in Swttch's settings. There is one
 for the whole IDE and no project value, and a change made in the IDE's

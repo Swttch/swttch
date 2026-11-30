@@ -950,7 +950,7 @@
       },
       "shortcut": {
         "label": "Shortcut",
-        "description": "Starts \"Generate Commit Message\" in the Commit window, and stops it when pressed again. Saved in the IDE keymap, for every project.",
+        "description": "While the Commit window is open, starts \"Generate Commit Message\" and stops it when pressed again. Saved in the IDE keymap, for every project.",
         "remove": "Remove",
         "conflicts": "Also assigned to: {{actions}}",
         "failed": "Could not save the shortcut."

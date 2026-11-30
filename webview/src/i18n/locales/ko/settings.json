@@ -946,7 +946,7 @@
       },
       "shortcut": {
         "label": "단축키",
-        "description": "Commit 창에서 \"Generate Commit Message\"를 실행하고, 실행 중에 다시 누르면 중단합니다. IDE의 Keymap에 저장되며 모든 프로젝트에 적용됩니다.",
+        "description": "Commit 창이 열려 있을 때 \"Generate Commit Message\"를 실행하고, 실행 중에 다시 누르면 중단합니다. IDE의 Keymap에 저장되며 모든 프로젝트에 적용됩니다.",
         "remove": "지우기",
         "conflicts": "다음 기능에도 지정되어 있습니다: {{actions}}",
         "failed": "단축키를 저장하지 못했습니다."

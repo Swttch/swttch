@@ -950,7 +950,7 @@
       },
       "shortcut": {
         "label": "Tastenkürzel",
-        "description": "Startet „Generate Commit Message“ im Commit-Fenster und bricht es beim erneuten Drücken ab. Wird in der Tastenbelegung der IDE gespeichert und gilt für alle Projekte.",
+        "description": "Bei geöffnetem Commit-Fenster startet es „Generate Commit Message“ und bricht es beim erneuten Drücken ab. Wird in der Tastenbelegung der IDE gespeichert und gilt für alle Projekte.",
         "remove": "Entfernen",
         "conflicts": "Auch zugewiesen an: {{actions}}",
         "failed": "Das Tastenkürzel konnte nicht gespeichert werden."

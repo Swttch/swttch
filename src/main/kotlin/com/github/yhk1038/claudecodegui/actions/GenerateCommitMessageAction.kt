@@ -168,6 +168,7 @@ class GenerateCommitMessageAction : AnAction() {
 
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
+        val context = CommitWindow.dataContext(project, e.dataContext) ?: return
         project.getUserData(ACTIVE_COMMIT_MESSAGE_REQUEST)?.let { current ->
             current.cancel()
             return
@@ -175,10 +176,10 @@ class GenerateCommitMessageAction : AnAction() {
         // Qoder reads the selected changes through the handler's UI, not through
         // COMMIT_WORKFLOW_UI. The concrete handler class is platform-internal to
         // older compile targets, so bridge the public getUi() reflectively.
-        val handler = e.getData(VcsDataKeys.COMMIT_WORKFLOW_HANDLER)
+        val handler = context.getData(VcsDataKeys.COMMIT_WORKFLOW_HANDLER)
         val workflow = commitWorkflowUi(handler)
-            ?: e.getData(VcsDataKeys.COMMIT_WORKFLOW_UI)
-        val field = e.getData(VcsDataKeys.COMMIT_MESSAGE_CONTROL) as? CommitMessageUi
+            ?: context.getData(VcsDataKeys.COMMIT_WORKFLOW_UI)
+        val field = context.getData(VcsDataKeys.COMMIT_MESSAGE_CONTROL) as? CommitMessageUi
             ?: workflow?.commitMessageUi
         if (workflow == null || field == null) {
             logger.info(
@@ -298,9 +299,11 @@ class GenerateCommitMessageAction : AnAction() {
     }
 
     override fun update(e: AnActionEvent) {
-        // Match Qoder: stay visible and let the action report an empty selection.
-        e.presentation.isVisible = e.project != null
-        e.presentation.isEnabled = true
+        // Match Qoder: stay visible and let the action report an empty selection. Off only
+        // with no Commit window to act on, which leaves its shortcut to other actions.
+        val project = e.project
+        e.presentation.isVisible = project != null
+        e.presentation.isEnabled = project != null && CommitWindow.dataContext(project, e.dataContext) != null
         val isGenerating = e.project?.getUserData(ACTIVE_COMMIT_MESSAGE_REQUEST) != null
         e.presentation.text = if (isGenerating) "Stop" else "Generate Commit Message"
         e.presentation.icon = if (isGenerating) AllIcons.Actions.Suspend else CLAUDE_ACTION_ICON
