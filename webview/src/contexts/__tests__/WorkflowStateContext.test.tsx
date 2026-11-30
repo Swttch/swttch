@@ -77,6 +77,24 @@ describe('WorkflowStateContext', () => {
     expect(ctx.runningTasks).toHaveLength(0);
   });
 
+  it('keeps each run it saw end, so a resumed agent does not lose its earlier one', () => {
+    const started = (n: number) => ({ task_started: Array.from({ length: n }, () => ({})) });
+    emit({ toolUseId: 't1', status: 'running', events: started(1) });
+    emit({ toolUseId: 't1', status: 'completed', endedAt: 10, events: started(1) });
+    // A later word about the same run takes its place.
+    emit({ toolUseId: 't1', status: 'completed', endedAt: 11, events: started(1) });
+    emit({ toolUseId: 't1', status: 'running', events: started(2) });
+    expect(ctx.liveEndedRuns?.map((run) => run.endedAt)).toEqual([11]);
+
+    emit({ toolUseId: 't1', status: 'completed', endedAt: 20, events: started(2) });
+    expect(ctx.liveEndedRuns?.map((run) => run.endedAt)).toEqual([11, 20]);
+  });
+
+  it('keeps no run of a task it did not see running', () => {
+    emit({ toolUseId: 't1', status: 'completed' });
+    expect(ctx.liveEndedRuns).toEqual([]);
+  });
+
   it('lists the running tasks by when they started and the finished ones by when they ended, the newest first, as the desktop app does', () => {
     // Three tasks started at once, in this order; the Bash one took longest, so it ended last.
     emit({ toolUseId: 'agent', status: 'completed', startedAt: 1000, endedAt: 25_000 });

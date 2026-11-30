@@ -170,3 +170,8 @@ export function taskSubagentType(task: WorkflowTask): string | undefined {
     const fromCall = input && typeof input === 'object' ? (input as Record<string, unknown>)['subagent_type'] : undefined;
     return typeof fromCall === 'string' && fromCall.trim() ? fromCall.trim() : undefined;
 }
+
+/** Which run of the task this is, from 1: a resumed agent is started again under the same row. */
+export function taskRunNumber(task: WorkflowTask): number {
+  return task.events?.task_started?.length || 1;
+}

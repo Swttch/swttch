@@ -599,6 +599,34 @@ function ToolDetail({ calls, withPictures = true }: { calls: ToolCall[]; withPic
 }
 
 /**
+ * A name in a row that is a way into a task's run. Not a button: the row is one itself, and a click on the name opens
+ * the run without opening the row.
+ */
+function RunLink({ testId, onOpen, children }: { testId: string; onOpen: () => void; children: ReactNode }) {
+  return (
+    <span
+      role="link"
+      tabIndex={0}
+      data-testid={testId}
+      className={`ms-[0.45rem] min-w-0 cursor-pointer truncate ${LINK_TEXT} hover:underline`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter') return;
+        // Or the row's button would take the same key press as its own.
+        event.preventDefault();
+        event.stopPropagation();
+        onOpen();
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/**
  * What a row's call was about, after its text. A message sent to another session names that session by its title:
  * when the answer to the call did not, Desktop's own session file does, as the classic chat looks it up.
  */
@@ -619,18 +647,9 @@ function RowMeta({ call, meta }: { call: ToolCall; meta?: string }) {
   if (!shown) return null;
   if (agentTask && workflow) {
     return (
-      <button
-        type="button"
-        data-testid="agent-message-target"
-        className={`ms-[0.45rem] ${LINK_TEXT} hover:underline`}
-        // The row toggles open on a click; going to the agent is not that.
-        onClick={(event) => {
-          event.stopPropagation();
-          workflow.openRun(agentTask.toolUseId);
-        }}
-      >
+      <RunLink testId="agent-message-target" onOpen={() => workflow.openRun(agentTask.toolUseId)}>
         {shown}
-      </button>
+      </RunLink>
     );
   }
   // The session a message came from, or went to, or a call dealt with, is a way into that session, named by the title it has now.
@@ -924,24 +943,9 @@ function TranscriptToolRow({ calls, defaultOpen, inBox, live: turnLive, liveTool
               )}
               {label.after}
               {overRun && runTask ? (
-                <span
-                  role="link"
-                  tabIndex={0}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    workflowState?.openRun(runTask.toolUseId);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.stopPropagation();
-                      workflowState?.openRun(runTask.toolUseId);
-                    }
-                  }}
-                  data-testid="finished-run-link"
-                  className={`ms-[0.45rem] min-w-0 cursor-pointer truncate ${LINK_TEXT} hover:underline`}
-                >
+                <RunLink testId="finished-run-link" onOpen={() => workflowState?.openRun(runTask.toolUseId)}>
                   {label.meta}
-                </span>
+                </RunLink>
               ) : (
                 <RowMeta call={call} meta={label.meta} />
               )}

@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/adapters';
 import { runToPath, withWorkingDir } from '@/router';
 import { MessageType } from '@/shared';
+import { taskRunNumber } from '@/utils/workflowFormat';
 import type { WorkflowTask } from '@/shared';
 
 interface WorkflowStateValue {
@@ -57,11 +58,12 @@ interface WorkflowStateValue {
    */
   placeRun: (toolUseId: string, placement: RunViewPlacement) => void;
   /**
-   * The tasks whose end this screen saw happen: heard running, then heard over. The CLI does not write the notice of
-   * a task's end into the chat until the session is read again, so the chat draws it from these (a task read back
-   * already over is not here: its notice is in the record).
+   * The runs whose end this screen saw happen: heard running, then heard over, each as it stood at its end. A resumed
+   * agent runs again in the same row, so it has one here for each run. The CLI does not write the notice of a run's
+   * end into the chat until the session is read again, so the chat draws it from these (a task read back already over
+   * is not here: its notice is in the record).
    */
-  liveEndedIds?: ReadonlySet<string>;
+  liveEndedRuns?: readonly WorkflowTask[];
 }
 
 const WorkflowStateContext = createContext<WorkflowStateValue | null>(null);
@@ -85,13 +87,14 @@ export function WorkflowStateProvider({ children }: { children: ReactNode }) {
   const [transcriptToolUseId, setTranscriptToolUseId] = useState<string | null>(null);
   const [sideRunToolUseId, setSideRunToolUseId] = useState<string | null>(null);
   const heardRunningRef = useRef<Set<string>>(new Set());
-  const [liveEndedIds, setLiveEndedIds] = useState<ReadonlySet<string>>(new Set());
+  const [endedRunMap, setEndedRunMap] = useState<ReadonlyMap<string, WorkflowTask>>(new Map());
+  const liveEndedRuns = useMemo(() => Array.from(endedRunMap.values()), [endedRunMap]);
 
   // currentSessionId is derived from the URL (SSOT) — clear when it changes.
   useEffect(() => {
     setTaskMap(new Map());
     heardRunningRef.current = new Set();
-    setLiveEndedIds(new Set());
+    setEndedRunMap(new Map());
     setDismissedIds(new Set());
     setPanelOpen(false);
     setFocusedToolUseId(null);
@@ -171,7 +174,8 @@ export function WorkflowStateProvider({ children }: { children: ReactNode }) {
       if (task.status === 'running') {
         heardRunningRef.current.add(task.toolUseId);
       } else if (heardRunningRef.current.has(task.toolUseId)) {
-        setLiveEndedIds((prev) => (prev.has(task.toolUseId) ? prev : new Set(prev).add(task.toolUseId)));
+        // A later word about the same run takes its place.
+        setEndedRunMap((prev) => new Map(prev).set(`${task.toolUseId}#${taskRunNumber(task)}`, task));
       }
       setTaskMap((prev) => {
         const next = new Map(prev);
@@ -229,9 +233,9 @@ export function WorkflowStateProvider({ children }: { children: ReactNode }) {
       closeRunInSide,
       openRun,
       placeRun,
-      liveEndedIds,
+      liveEndedRuns,
     };
-  }, [sideRunToolUseId, openRunInSide, closeRunInSide, openRun, placeRun, liveEndedIds, taskMap, dismissedIds, panelOpen, openPanel, closePanel, focusedToolUseId, transcriptToolUseId, openTranscript, closeTranscript]);
+  }, [sideRunToolUseId, openRunInSide, closeRunInSide, openRun, placeRun, liveEndedRuns, taskMap, dismissedIds, panelOpen, openPanel, closePanel, focusedToolUseId, transcriptToolUseId, openTranscript, closeTranscript]);
 
   return <WorkflowStateContext.Provider value={value}>{children}</WorkflowStateContext.Provider>;
 }

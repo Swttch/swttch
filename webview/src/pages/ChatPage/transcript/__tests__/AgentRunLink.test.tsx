@@ -10,7 +10,13 @@ let provided = true;
 const openRun = vi.fn();
 vi.mock('@/contexts/WorkflowStateContext', () => ({
   useOptionalWorkflowState: () =>
-    provided ? { getByToolUseId: (id: string) => tasks[id], openRun } : null,
+    provided ? { getByToolUseId: (id: string) => tasks[id], tasks: Object.values(tasks), openRun } : null,
+}));
+
+// A row that names a session or an agent asks what is known of it, which needs the app's providers.
+vi.mock('@/contexts/BacklinkedSessionsContext', async (importActual) => ({
+  ...(await importActual<typeof import('@/contexts/BacklinkedSessionsContext')>()),
+  useBacklinkedSession: () => undefined,
 }));
 
 import { AgentRunLink, TranscriptToolRun, useRunningAgentLive } from '../TranscriptToolRun';
@@ -217,5 +223,30 @@ describe('a workflow that was stopped', () => {
     tasks = { toolu_a: task({ status: 'stopped' }) };
     render(<TranscriptToolRun calls={[workflowCall()]} />);
     expect(screen.queryByTestId('end-note')).toBeNull();
+  });
+});
+
+describe('the name of the agent a message went to', () => {
+  const sendCall = () =>
+    ({ toolUse: { id: 'toolu_send', name: 'SendMessage', input: { to: 'a1b2c3', message: 'hi', summary: 'say hi' }, tool_result: { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_send', content: 'ok' }] } } }, message: {} }) as unknown as ToolCall;
+
+  // A button inside the row's own button is not valid HTML, and the console says so.
+  it('opens the run without opening the row, and puts no button inside the row button', () => {
+    tasks = { toolu_a: task({ taskType: 'local_agent', status: 'completed', description: 'final check' }) };
+    const { container } = render(<TranscriptToolRun calls={[sendCall()]} />);
+    const row = container.querySelector('button[aria-expanded]') as HTMLElement;
+    expect(row.querySelector('button')).toBeNull();
+
+    const name = screen.getByTestId('agent-message-target');
+    fireEvent.click(name);
+    expect(openRun).toHaveBeenCalledWith('toolu_a');
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens the run from the keyboard too', () => {
+    tasks = { toolu_a: task({ taskType: 'local_agent', status: 'completed' }) };
+    render(<TranscriptToolRun calls={[sendCall()]} />);
+    fireEvent.keyDown(screen.getByTestId('agent-message-target'), { key: 'Enter' });
+    expect(openRun).toHaveBeenCalledWith('toolu_a');
   });
 });

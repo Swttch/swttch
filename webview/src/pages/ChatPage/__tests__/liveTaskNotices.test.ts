@@ -13,7 +13,7 @@ const msg = (uuid: string, timestamp: string) =>
 
 describe('withLiveTaskNotices', () => {
   it('adds the notice of a task whose end was seen, with how long it took', () => {
-    const out = withLiveTaskNotices([msg('a', new Date(2000).toISOString())], [task()], new Set(['u1']));
+    const out = withLiveTaskNotices([msg('a', new Date(2000).toISOString())], [task()]);
     const added = out.find(isTaskNoticeEntry)!;
     expect(taskNoticeOf(added)).toMatchObject({ noun: 'agent', status: 'completed', detail: 'final check', durationMs: 78000, toolUseId: 'u1' });
   });
@@ -21,8 +21,8 @@ describe('withLiveTaskNotices', () => {
   it('places it before the first message that came after the end, and at the end when none did', () => {
     const early = msg('a', new Date(2000).toISOString());
     const late = msg('b', new Date(90000).toISOString());
-    expect(withLiveTaskNotices([early, late], [task()], new Set(['u1'])).map((m) => m.uuid)).toEqual(['a', 'live-task-notice-u1', 'b']);
-    expect(withLiveTaskNotices([early], [task()], new Set(['u1'])).map((m) => m.uuid)).toEqual(['a', 'live-task-notice-u1']);
+    expect(withLiveTaskNotices([early, late], [task()]).map((m) => m.uuid)).toEqual(['a', 'live-task-notice-u1', 'b']);
+    expect(withLiveTaskNotices([early], [task()]).map((m) => m.uuid)).toEqual(['a', 'live-task-notice-u1']);
   });
 
   it('adds nothing for a task read back already over, a running one, or one whose own notice is there', () => {
@@ -33,22 +33,98 @@ describe('withLiveTaskNotices', () => {
       message: { role: 'user', content: '<task-notification>\n<tool-use-id>u1</tool-use-id>\n<status>completed</status>\n<summary>Agent "final check" finished</summary>\n</task-notification>' },
     });
     const messages = [msg('a', new Date(2000).toISOString())];
-    expect(withLiveTaskNotices(messages, [task()], new Set())).toBe(messages);
-    expect(withLiveTaskNotices(messages, [task({ status: 'running' })], new Set(['u1']))).toBe(messages);
-    expect(withLiveTaskNotices([own], [task()], new Set(['u1']))).toEqual([own]);
+    expect(withLiveTaskNotices(messages, [])).toBe(messages);
+    expect(withLiveTaskNotices(messages, [task({ status: 'running' })])).toBe(messages);
+    expect(withLiveTaskNotices([own], [task()])).toEqual([own]);
   });
 
   it('says a failure and a stop as the line does', () => {
-    const failed = withLiveTaskNotices([], [task({ status: 'failed', taskType: 'local_bash', description: 'failing job' })], new Set(['u1']));
+    const failed = withLiveTaskNotices([], [task({ status: 'failed', taskType: 'local_bash', description: 'failing job' })]);
     expect(taskNoticeOf(failed[0])).toMatchObject({ noun: 'command', status: 'failed', detail: 'failing job' });
+  });
+});
+
+describe('a task the CLI ran in the foreground', () => {
+  const started = (backgrounded: boolean) => ({ subtype: 'task_started', is_backgrounded: backgrounded });
+  const messages = [msg('a', new Date(2000).toISOString())];
+
+  // The CLI writes no notice for it, so a line drawn here would be gone after a reload, and it was never in the background.
+  it('gets no notice', () => {
+    const front = task({ events: { task_started: [started(false)] } });
+    expect(withLiveTaskNotices(messages, [front])).toBe(messages);
+  });
+
+  it('gets one once it has been sent to the background', () => {
+    const moved = task({ events: { task_started: [started(false)], task_updated: [{ patch: { is_backgrounded: true } }, { patch: { status: 'completed' } }] } });
+    expect(withLiveTaskNotices(messages, [moved]).some(isTaskNoticeEntry)).toBe(true);
+  });
+
+  it('gets one for a later run of it in the background', () => {
+    const resumed = task({ events: { task_started: [started(false), started(true)] } });
+    expect(withLiveTaskNotices(messages, [resumed]).some(isTaskNoticeEntry)).toBe(true);
+  });
+
+  it('is not assumed of a task the CLI said nothing about', () => {
+    const workflow = task({ taskType: 'local_workflow', events: { task_started: [{ subtype: 'task_started' }] } });
+    expect(withLiveTaskNotices(messages, [workflow]).some(isTaskNoticeEntry)).toBe(true);
+  });
+});
+
+describe('an agent that was resumed', () => {
+  const background = { subtype: 'task_started', is_backgrounded: true };
+  const first = task({ endedAt: 4000, events: { task_started: [background] } });
+  const second = task({ endedAt: 9000, events: { task_started: [background, background] } });
+  const before = msg('a', new Date(2000).toISOString());
+  const between = msg('b', new Date(6000).toISOString());
+
+  // As the record has it after a reload: one notice for each run that ended.
+  it('keeps the notice of its first run and adds one for the next, each where it ended', () => {
+    const out = withLiveTaskNotices([before, between], [first, second]);
+    expect(out.map((m) => m.uuid)).toEqual(['a', 'live-task-notice-u1', 'b', 'live-task-notice-u1-2']);
+  });
+
+  it('adds only the runs whose notice is not among the messages', () => {
+    const own = toInstance(LoadedMessageDto, {
+      type: 'user',
+      uuid: 'n',
+      timestamp: new Date(4000).toISOString(),
+      origin: { kind: 'task-notification' },
+      message: { role: 'user', content: '<task-notification>\n<tool-use-id>u1</tool-use-id>\n<status>completed</status>\n<summary>Agent "final check" finished</summary>\n</task-notification>' },
+    });
+    const out = withLiveTaskNotices([before, own, between], [first, second]);
+    expect(out.map((m) => m.uuid)).toEqual(['a', 'n', 'b', 'live-task-notice-u1-2']);
+  });
+
+  it('draws one for the background run only, when the first was in the foreground', () => {
+    const front = task({ endedAt: 4000, events: { task_started: [{ is_backgrounded: false }] } });
+    const resumed = task({ endedAt: 9000, events: { task_started: [{ is_backgrounded: false }, background] } });
+    const out = withLiveTaskNotices([before], [front, resumed]);
+    expect(out.filter(isTaskNoticeEntry).map((m) => m.uuid)).toEqual(['live-task-notice-u1-2']);
+  });
+});
+
+describe('how long a run took, in its live notice', () => {
+  const start = (id: string) => ({ tool_use_id: id, is_backgrounded: true });
+  const told = (id: string, duration: number) => ({ tool_use_id: id, usage: { duration_ms: duration } });
+  const took = (run: WorkflowTask) => taskNoticeOf(withLiveTaskNotices([], [run]).find(isTaskNoticeEntry)!)!.durationMs;
+
+  // The CLI's recorded notice carries the same figure, and a resumed run's is its own, not counted from the launch.
+  it("is the CLI's own figure for the run", () => {
+    const resumed = task({ startedAt: 1000, endedAt: 79000, events: { task_started: [start('u1'), start('u2')], task_notification: told('u2', 1200) } });
+    expect(took(resumed)).toBe(1200);
+  });
+
+  it('is not the figure told for an earlier run', () => {
+    const resumed = task({ startedAt: 1000, endedAt: 79000, events: { task_started: [start('u1'), start('u2')], task_notification: told('u1', 1200) } });
+    expect(took(resumed)).toBe(78000);
   });
 });
 
 describe('a stopped task seen live', () => {
   it('is said as the CLI says it: an agent by its kind, anything else as a task', () => {
-    const workflow = withLiveTaskNotices([], [task({ status: 'stopped', taskType: 'local_workflow', description: 'a flow' })], new Set(['u1']));
+    const workflow = withLiveTaskNotices([], [task({ status: 'stopped', taskType: 'local_workflow', description: 'a flow' })]);
     expect(taskNoticeOf(workflow[0])).toMatchObject({ noun: 'task', status: 'stopped', detail: 'a flow' });
-    const agent = withLiveTaskNotices([], [task({ status: 'stopped', taskType: 'local_agent', description: 'an agent' })], new Set(['u1']));
+    const agent = withLiveTaskNotices([], [task({ status: 'stopped', taskType: 'local_agent', description: 'an agent' })]);
     expect(taskNoticeOf(agent[0])).toMatchObject({ noun: 'agent', status: 'stopped' });
   });
 });

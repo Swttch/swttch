@@ -6,6 +6,11 @@ interface Leaving {
   node: ReactNode;
 }
 
+/** Whether the box has less room than the sentence in it. */
+function isCut(box: HTMLElement): boolean {
+  return box.scrollWidth > box.clientWidth + 1;
+}
+
 /**
  * A line of text that is replaced by another one the way the desktop app's summary line is (measured on its
  * recording, frame by frame): the two sentences sit over each other in the same place and cross, and the line grows
@@ -46,15 +51,21 @@ export function MorphText({ id, children, className = '' }: { id: string; childr
     if (natural !== null && natural !== width) setWidth(natural);
     // The line is shorter than the sentence (the box stops at the room the line has): its end fades out, as the
     // summary line's end did before.
-    const box = boxRef.current;
-    const cut = !!box && box.scrollWidth > box.clientWidth + 1;
+    const cut = !!boxRef.current && isCut(boxRef.current);
     if (cut !== clipped) setClipped(cut);
   });
+  // The box is watched too: it takes a new width over a moment, so what it measured as the sentence changed is the
+  // old width, and nothing else draws again to take the fade away once it has grown.
   useEffect(() => {
     const layer = layerRef.current;
-    if (!layer || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => setWidth(layer.scrollWidth));
+    const box = boxRef.current;
+    if (!layer || !box || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      setWidth(layer.scrollWidth);
+      setClipped(isCut(box));
+    });
     observer.observe(layer);
+    observer.observe(box);
     return () => observer.disconnect();
   }, [id]);
 
