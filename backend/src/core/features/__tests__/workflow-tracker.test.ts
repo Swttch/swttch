@@ -1905,3 +1905,50 @@ describe('a resumed agent starts without the earlier run\'s figures', () => {
     expect(running.result).toBeUndefined();
   });
 });
+
+// A call the user refuses never starts a task, yet its tool_use alone left a row behind that a reload showed as
+// running, with a stop button, for as long as the session lived (#782).
+describe('a call that was refused before its task began', () => {
+  const use = (id: string, name: string, input: Record<string, unknown>) => ({
+    type: 'assistant',
+    message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] },
+  });
+  const refused = (id: string) => ({
+    type: 'user',
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, is_error: true, content: 'User declined to run this tool.' }] },
+  });
+  const command = use('toolu_cmd', 'Bash', { command: 'node tick.js', description: 'tick', run_in_background: true });
+  const tracker = () => WorkflowProgressTracker.create({ broadcastToSession: vi.fn() } as unknown as ConnectionManager);
+
+  it('is not running work, and is not handed to a screen that attaches', () => {
+    const t = tracker();
+    t.handleEvent('s1', command);
+    t.handleEvent('s1', refused('toolu_cmd'));
+
+    expect(t.liveTask('s1', 'toolu_cmd')).toBeUndefined();
+    expect(t.isRunning('s1', 'toolu_cmd')).toBe(false);
+    expect(t.hasRunning('s1')).toBe(false);
+  });
+
+  it('has no task to hand over while it waits for an answer', () => {
+    const t = tracker();
+    t.handleEvent('s1', command);
+
+    expect(t.liveTask('s1', 'toolu_cmd')).toBeUndefined();
+    expect(t.hasRunning('s1')).toBe(false);
+  });
+
+  it('is not rebuilt as a task from the record', async () => {
+    const agent = use('toolu_agent', 'Agent', { description: 'work', run_in_background: true });
+    const tasks = await reconstructWorkflowTasks([command, refused('toolu_cmd'), agent, refused('toolu_agent')]);
+
+    expect(tasks).toEqual([]);
+  });
+
+  it('leaves a foreground agent whose report is an error as a failed one', async () => {
+    const agent = use('toolu_fg', 'Agent', { description: 'work', run_in_background: false });
+    const tasks = await reconstructWorkflowTasks([agent, refused('toolu_fg')]);
+
+    expect(tasks.map((task) => task.status)).toEqual(['failed']);
+  });
+});

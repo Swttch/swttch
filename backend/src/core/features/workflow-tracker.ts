@@ -202,6 +202,11 @@ function backgroundTaskType(block: Record<string, unknown>): BackgroundTaskType 
   return undefined;
 }
 
+/** Whether the CLI has said anything of the task itself; a `tool_use` alone only says a call was made. */
+function hasBegun(task: WorkflowTask): boolean {
+  return Object.keys(task.events ?? {}).some((name) => name !== 'tool_use');
+}
+
 /** Whether an Agent call ran in the foreground: its first tool_result is its final report, not a launch notice. */
 function isForegroundAgent(block: Record<string, unknown> | undefined): boolean {
   if (!block || block['name'] !== 'Agent') return false;
@@ -587,6 +592,12 @@ export async function reconstructWorkflowTasks(
       }
       const task = tasks.get(toolUseId);
       if (!task) continue;
+      // A background call that comes back as an error was refused, or failed to launch: no task began. A foreground
+      // agent's error is its report, so it stays.
+      if (block['is_error'] === true && !task.taskId && !isForegroundAgent(task.events?.tool_use)) {
+        tasks.delete(toolUseId);
+        continue;
+      }
       // A result is a string, or a list of blocks. A subagent's report arrives as the list, and the line that names
       // its agent is in it, so a string-only read would never learn the id.
       const text = typeof content === 'string' ? content : blockListText(content) || getEventText(msg);
@@ -1048,6 +1059,11 @@ export class WorkflowProgressTracker {
       if (typeof toolUseId !== 'string') continue;
       const entry = this.entries.get(this.resolveKey(sessionId, toolUseId));
       if (!entry) continue;
+      // Refused, or failed, before any task began: what its tool_use alone started tracking is let go of.
+      if (block['is_error'] === true && !hasBegun(entry.task)) {
+        this.entries.delete(this.resolveKey(sessionId, toolUseId));
+        continue;
+      }
       const content = block['content'];
       const text = typeof content === 'string' ? content : getEventText(event);
 
@@ -1158,13 +1174,13 @@ export class WorkflowProgressTracker {
    */
   liveTask(sessionId: string, toolUseId: string): WorkflowTask | undefined {
     const entry = this.entries.get(this.resolveKey(sessionId, toolUseId));
-    return entry && entry.backgrounded && entry.task.status === 'running' ? entry.task : undefined;
+    return entry && entry.backgrounded && entry.task.status === 'running' && hasBegun(entry.task) ? entry.task : undefined;
   }
 
   /** Whether any workflow of the session is still running, i.e. the CLI has work going on its own. */
   hasRunning(sessionId: string): boolean {
     for (const entry of this.entries.values()) {
-      if (entry.sessionId === sessionId && entry.task.status === 'running') return true;
+      if (entry.sessionId === sessionId && entry.task.status === 'running' && hasBegun(entry.task)) return true;
     }
     return false;
   }
