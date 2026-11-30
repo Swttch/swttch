@@ -45,6 +45,16 @@ export function isMobile(): boolean {
 }
 
 /**
+ * An iPhone, iPod or iPad, whatever the browser: all of them draw with iOS's WebKit. An iPad asks for the desktop site
+ * by default and then names itself a Mac; no Mac has a touch screen.
+ */
+export function isIOS(): boolean {
+  const userAgent = navigator.userAgent;
+  if (/iphone|ipad|ipod/i.test(userAgent)) return true;
+  return /macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
+}
+
+/**
  * True when the client OS is macOS. Used to label the send-modifier as Cmd (⌘)
  * instead of Ctrl. Browser-only (no SSR): reads `navigator.platform`, falling
  * back to the user-agent string on engines that leave `platform` empty.

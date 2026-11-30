@@ -95,6 +95,8 @@ import { carriedSend } from './SendIndex/carriedSend';
 import { useSessionSends } from '@/hooks/useSessionSends';
 import type { SessionSend } from '@/shared';
 import { rectMetrics } from '@/utils/zoomRects';
+import { createGapWall, isGapAboveView } from '@/utils/gapWall';
+import { haltCoasting } from '@/utils/haltCoasting';
 
 /** Stable empty list, so a session with no index yet does not re-render everything each time. */
 const EMPTY_SENDS: SessionSend[] = [];
@@ -324,6 +326,8 @@ function ChatPageContent() {
   }, []);
   const isHeldUuid = useCallback((uuid: string) => heldIndexOf().has(uuid), [heldIndexOf]);
   const { capture: captureScrollAnchor, restore: restoreScrollAnchor, forget: forgetScrollAnchor } = useScrollAnchor(scrollContainerRef, isHeldUuid);
+  // Stops a scroll where the held messages end, until the next page is in (#747, see utils/gapWall).
+  const [gapWall] = useState(createGapWall);
   const prevOldestUuidRef = useRef<string | null>(null);
   const prevGapKeyRef = useRef<string | null>(null);
   // Set while a scroll to the bottom is on its way, so the pages it passes are not loaded for nothing.
@@ -334,6 +338,11 @@ function ChatPageContent() {
   // The window is brought back in line with the reader's page by `reconcile`, defined further down; the
   // scroll to the bottom asks for one more pass when it is over.
   const reconcileRef = useRef<() => void>(() => {});
+  // A jump to a send is a move made on purpose: the follow lets go, and the wall at the gap lets the move through.
+  const releaseForJump = useCallback(() => {
+    gapWall.release();
+    releaseFollow();
+  }, [gapWall, releaseFollow]);
   // The last page asked for and when, so a page that adds nothing new is not asked for again at once.
   const lastRequestRef = useRef<{ key: string; at: number } | null>(null);
 
@@ -347,10 +356,11 @@ function ChatPageContent() {
     prevGapKeyRef.current = null;
     lastRequestRef.current = null;
     forgetScrollAnchor();
+    gapWall.release();
     windowSettlingUntilRef.current = 0;
     isLoadingMoreRef.current = false;
     setLoadingPage(null);
-  }, [currentSessionId, forgetScrollAnchor]);
+  }, [currentSessionId, forgetScrollAnchor, gapWall]);
 
   // restoreQueuedMessages runs first: it turns the CLI's queue bookkeeping back
   // into the user messages it never wrote to the session file, so mergeToolResults
@@ -427,6 +437,7 @@ function ChatPageContent() {
         prevScrollTopRef.current = el.scrollTop;
         lastScrollHeightRef.current = el.scrollHeight;
       }
+      gapWall.note(el);
     }
 
     prevOldestUuidRef.current = oldestLoadedUuid;
@@ -434,12 +445,13 @@ function ChatPageContent() {
     // The screen is now as the reader sees it: note the place for the next change.
     captureScrollAnchor();
     if (topMoved || gapMoved) noteManualAnchor();
-  }, [messages, oldestLoadedUuid, windowGapKey, currentSessionId, restoreScrollAnchor, captureScrollAnchor, noteManualAnchor, prevScrollTopRef, lastScrollHeightRef]);
+  }, [messages, oldestLoadedUuid, windowGapKey, currentSessionId, restoreScrollAnchor, captureScrollAnchor, noteManualAnchor, prevScrollTopRef, lastScrollHeightRef, gapWall]);
 
   const scrollToBottom = useCallback(() => {
     // The newest pages are always held, so the way down never waits for the backend: the
     // pages the scroll passes on the way are not worth loading.
     scrollingToBottomRef.current = true;
+    gapWall.release();
     window.setTimeout(() => {
       scrollingToBottomRef.current = false;
       reconcileRef.current();
@@ -448,7 +460,7 @@ function ChatPageContent() {
     // pages still being drawn) and stutters while they come in. The newest pages are held, so go straight there.
     // The follow is switched on again by the same call, so what streams in afterwards is followed (#701).
     followToBottom({ instant: true });
-  }, [followToBottom]);
+  }, [followToBottom, gapWall]);
 
   useAwaitingNotifications(currentSession?.title ?? null, {
     pendingPermission: pendingPermission !== null,
@@ -461,6 +473,14 @@ function ChatPageContent() {
   // would then hold is the one from before that page arrived.
   const oldestLoadedUuidRef = useRef<string | null>(null);
   oldestLoadedUuidRef.current = oldestLoadedUuid;
+
+  // Right before the window changes: note where the reader is, and when the change is above them, see that nothing
+  // coasts while it is made up for (#747, see utils/haltCoasting). A page filling the stretch below them moves nothing.
+  const noteBeforeWindowChange = useCallback(() => {
+    captureScrollAnchor();
+    const el = scrollContainerRef.current;
+    if (el && (prevOldestUuidRef.current !== oldestLoadedUuidRef.current || isGapAboveView())) haltCoasting(el);
+  }, [captureScrollAnchor, scrollContainerRef]);
 
   // The guard is let go once the screen says nothing is loading, which is when the page asked for is on it. Let go
   // earlier, the window would be judged on the screen without the page and would ask for it again.
@@ -507,11 +527,12 @@ function ChatPageContent() {
   // history was. A scroll prefetch may already be running, so it is waited out first rather than
   // answered with a second request for the same page.
   const loadThrough = useCallback(async (uuid: string): Promise<void> => {
+    gapWall.release();
     for (let waited = 0; isLoadingMoreRef.current && waited < 100; waited++) {
       await new Promise(resolve => setTimeout(resolve, 50));
     }
     await requestPage('older', sessionId => api.sessions.loadAround(sessionId, uuid));
-  }, [requestPage, api.sessions]);
+  }, [requestPage, api.sessions, gapWall]);
 
   // Which entries the transcript holds, asked about from outside the render.
   // The set is rebuilt only when the messages are not the ones it was built from.
@@ -538,8 +559,9 @@ function ChatPageContent() {
     // The frame loop cannot be left to notice it: see `beforeJump`.
     beforeJump: () => {
       autoFollowRef.current = false;
+      gapWall.release();
     },
-  }), [currentSessionId, api.sessions, isEntryLoaded, loadThrough, autoFollowRef]);
+  }), [currentSessionId, api.sessions, isEntryLoaded, loadThrough, autoFollowRef, gapWall]);
 
   /**
    * The indexes, among the held messages, of the first and the last entry on the screen. Both ends and
@@ -597,14 +619,16 @@ function ChatPageContent() {
           reconcileRef.current();
         }, settlingFor + 20);
       }
-      return;
     }
     const range = readerRange();
     if (range === null) return;
     const state = windowStateRef.current;
     const config = windowConfigRef.current;
-    let step = nextStep(messagesRef.current, state, config, range.top, range.bottom);
-    if (step.kind === 'none' && config.recycle === false) {
+    // While the screen settles, only the page that goes into the stretch below the reader is asked for: it moves
+    // nothing they read, and made to wait it is overtaken by a quick scroll (#747).
+    const settling = settlingFor > 0;
+    let step = nextStep(messagesRef.current, state, config, range.top, range.bottom, { onlyBelow: settling });
+    if (step.kind === 'none' && config.recycle === false && !settling) {
       // The way the chat loaded before the window: the next older page is asked for once the reader is within
       // a screen (at least 400px) of the top, and nothing is ever dropped.
       const el = scrollContainerRef.current;
@@ -643,6 +667,9 @@ function ChatPageContent() {
     const el = scrollContainerRef.current;
     if (!el) return;
 
+    // A scroll stops where the held messages end.
+    gapWall.onScroll(el, autoFollowRef.current || scrollingToBottomRef.current);
+
     // 1. Debounced save scroll position to localStorage
     rememberScrollPosition();
 
@@ -651,7 +678,7 @@ function ChatPageContent() {
 
     // 3. Note the entry in view, so a page added above it does not move the reader (see useScrollAnchor).
     captureScrollAnchor();
-  }, [rememberScrollPosition, reconcile, captureScrollAnchor]);
+  }, [rememberScrollPosition, reconcile, captureScrollAnchor, gapWall, autoFollowRef]);
 
   // After the held messages change, or a request ends, ask again: the page that just arrived may not
   // have been enough, and no scroll event is coming to say so.
@@ -664,7 +691,7 @@ function ChatPageContent() {
   // selection anywhere in the chat.
   return (
     /* A jump to a send (the send index, a pinned send's button) stops the follow before it starts (#701). */
-    <ChatFollowContext.Provider value={releaseFollow}>
+    <ChatFollowContext.Provider value={releaseForJump}>
     {/* While the preview pane is a column, the chat is narrowed to what is left of the window. The
         transform makes the chat the frame its fixed header is placed in, so the header narrows with it. */}
     <div
@@ -726,7 +753,7 @@ function ChatPageContent() {
         reserved: every block there carries its own side padding.
       */}
       <SendIndex sections={sections} sessionSends={sessionSends} side={railAtStart ? 'start' : 'end'} />
-      <ReadBeforeCommit when={`${oldestLoadedUuid}|${windowGapKey}`} read={captureScrollAnchor} />
+      <ReadBeforeCommit when={`${oldestLoadedUuid}|${windowGapKey}`} read={noteBeforeWindowChange} />
       <ReadBeforeCommit when={transcriptViewMode === null ? 'classic' : 'next-gen'} read={keepComposerCaret} />
       <div
         ref={scrollContainerRef}
@@ -814,6 +841,7 @@ function ChatPageContent() {
         <SendListContext.Provider value={sendList}>
         <div
           id={CHAT_FOOTER_ID}
+          data-chat-composer
           className={`sticky start-0 bottom-0 z-10 flex flex-col max-h-full ${transcriptViewMode === null ? '' : 'bg-surface-base'}`}
           style={railAtStart ? undefined : { marginInlineEnd: -SEND_INDEX_RAIL_WIDTH }}
         >

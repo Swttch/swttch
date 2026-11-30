@@ -1,7 +1,6 @@
 import {Streamdown} from 'streamdown';
-import {math} from '@/utils/mathPlugin';
-import {code} from '@/utils/codePlugin';
-import {mermaid, MERMAID_CONTROLS, useMermaidOptions} from '@/utils/mermaidPlugin';
+import {useMermaidOptions} from '@/utils/mermaidPlugin';
+import {STREAMDOWN_CONTROLS, useStreamdownPlugins} from '@/utils/streamdownSettings';
 import {ToolUseBlockDto} from "@/dto";
 import {Container, RendererProps, ToolHeader, ToolWrapper} from "./common";
 
@@ -24,6 +23,7 @@ class StructuredOutputToolUseDto extends ToolUseBlockDto {
  */
 export function StructuredOutputRenderer(props: RendererProps) {
     const mermaidOptions = useMermaidOptions();
+    const plugins = useStreamdownPlugins(mermaidOptions);
     const toolUse = props.toolUse as unknown as StructuredOutputToolUseDto;
     const input = toolUse.input ?? {};
     const report = typeof input.report === 'string' ? input.report : undefined;
@@ -44,8 +44,8 @@ export function StructuredOutputRenderer(props: RendererProps) {
                 <div className="markdown-content mb-2 text-text-primary text-[1rem] leading-relaxed">
                     <Streamdown
                         mode="static"
-                        controls={{ code: true, table: true, mermaid: MERMAID_CONTROLS }}
-                        plugins={{ math, code, mermaid }}
+                        controls={STREAMDOWN_CONTROLS}
+                        plugins={plugins}
                         mermaid={mermaidOptions}
                     >
                         {report}

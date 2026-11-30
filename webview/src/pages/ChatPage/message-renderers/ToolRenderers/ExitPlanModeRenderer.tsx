@@ -1,7 +1,6 @@
 import {Streamdown} from 'streamdown';
-import {math} from '@/utils/mathPlugin';
-import {code} from '@/utils/codePlugin';
-import {mermaid, MERMAID_CONTROLS, useMermaidOptions} from '@/utils/mermaidPlugin';
+import {useMermaidOptions} from '@/utils/mermaidPlugin';
+import {STREAMDOWN_CONTROLS, useStreamdownPlugins} from '@/utils/streamdownSettings';
 import {ToolUseBlockDto} from "@/dto";
 import {useTranslation} from "@/i18n";
 import {useChatStreamContextOrNull} from "@/contexts/ChatStreamContext";
@@ -36,6 +35,7 @@ function promptFollows(messages: LoadedMessageDto[] | undefined, uuid: string | 
 
 export function ExitPlanModeRenderer(props: RendererProps) {
     const mermaidOptions = useMermaidOptions();
+    const plugins = useStreamdownPlugins(mermaidOptions);
     const {t} = useTranslation('chatTools');
     const toolUse = props.toolUse as unknown as ExitPlanModeToolUseDto;
     const messages = useChatStreamContextOrNull()?.messages;
@@ -91,7 +91,7 @@ export function ExitPlanModeRenderer(props: RendererProps) {
                 </button>
                 {open && plan && (
                     <div className="markdown-content mt-3 mb-1 text-text-primary text-[1rem] leading-relaxed">
-                        <Streamdown mode="static" controls={{ code: true, table: true, mermaid: MERMAID_CONTROLS }} plugins={{ math, code, mermaid }} mermaid={mermaidOptions}>
+                        <Streamdown mode="static" controls={STREAMDOWN_CONTROLS} plugins={plugins} mermaid={mermaidOptions}>
                             {plan}
                         </Streamdown>
                     </div>
@@ -111,8 +111,8 @@ export function ExitPlanModeRenderer(props: RendererProps) {
                 <div className="markdown-content mb-2 text-text-primary text-[1rem] leading-relaxed">
                     <Streamdown
                         mode="static"
-                        controls={{ code: true, table: true, mermaid: MERMAID_CONTROLS }}
-                        plugins={{ math, code, mermaid }}
+                        controls={STREAMDOWN_CONTROLS}
+                        plugins={plugins}
                         mermaid={mermaidOptions}
                     >
                         {plan}

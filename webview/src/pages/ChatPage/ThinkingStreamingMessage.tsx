@@ -1,9 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Streamdown} from 'streamdown';
 import {ChevronRightIcon} from '@heroicons/react/20/solid';
-import {math} from '../../utils/mathPlugin';
-import {code} from '../../utils/codePlugin';
-import {mermaid, MERMAID_CONTROLS, useMermaidOptions} from '../../utils/mermaidPlugin';
+import {useMermaidOptions} from '../../utils/mermaidPlugin';
+import {STREAMDOWN_CONTROLS, useStreamdownPlugins} from '@/utils/streamdownSettings';
 import './streaming.css';
 import {ToolWrapper} from "@/pages/ChatPage/message-renderers/ToolRenderers/common";
 import {useChatStreamContext} from '../../contexts/ChatStreamContext';
@@ -35,6 +34,7 @@ export const ThinkingStreamingMessage: React.FC<ThinkingStreamingMessageProps> =
     message,
 }) => {
     const mermaidOptions = useMermaidOptions();
+    const plugins = useStreamdownPlugins(mermaidOptions);
     const { t } = useTranslation('chat');
     const [shouldAnimate, setShouldAnimate] = useState(isStreaming);
     const markdownRef = useRef<HTMLDivElement>(null);
@@ -102,12 +102,8 @@ export const ThinkingStreamingMessage: React.FC<ThinkingStreamingMessageProps> =
                             parseIncompleteMarkdown={isStreaming}
                             isAnimating={isStreaming}
                             components={MARKDOWN_COMPONENTS}
-                            controls={{
-                                code: true,
-                                table: true,
-                                mermaid: MERMAID_CONTROLS,
-                            }}
-                            plugins={{ math, code, mermaid }}
+                            controls={STREAMDOWN_CONTROLS}
+                            plugins={plugins}
                             mermaid={mermaidOptions}
                         >
                             {prepareAssistantMarkdown(thinking, workingDirectory)}

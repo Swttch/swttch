@@ -8,9 +8,8 @@ import type { PendingPlanApproval } from '../../../hooks/usePendingPlanApproval'
 import { rectMetrics } from '@/utils/zoomRects';
 import { ActivityGlyph } from '../transcript/TranscriptActivity';
 import { Streamdown } from 'streamdown';
-import { math } from '@/utils/mathPlugin';
-import { code } from '@/utils/codePlugin';
-import { mermaid, MERMAID_CONTROLS, useMermaidOptions } from '@/utils/mermaidPlugin';
+import {useMermaidOptions} from '@/utils/mermaidPlugin';
+import {STREAMDOWN_CONTROLS, useStreamdownPlugins} from '@/utils/streamdownSettings';
 
 interface Props {
   pending: PendingPlanApproval;
@@ -27,6 +26,7 @@ export function PlanProposingLine({ title, plan, answerable = false, current = t
   const { t } = useTranslation('chat');
   const [open, setOpen] = useState(false);
   const mermaidOptions = useMermaidOptions();
+  const plugins = useStreamdownPlugins(mermaidOptions);
   // With the plan given, the line opens to it: that is for where no card shows it. Under the card the plan is already there.
   const openable = plan !== undefined && plan !== '';
   const className = 'flex w-full items-center gap-[0.5624rem] pt-1 pb-1 text-start leading-[0.9rem] text-[0.9375rem] text-[var(--tr-muted)]';
@@ -50,7 +50,7 @@ export function PlanProposingLine({ title, plan, answerable = false, current = t
       )}
       {openable && open && (
         <div className="markdown-content text-text-primary text-[1rem] leading-relaxed">
-          <Streamdown mode="static" controls={{ code: true, table: true, mermaid: MERMAID_CONTROLS }} plugins={{ math, code, mermaid }} mermaid={mermaidOptions}>
+          <Streamdown mode="static" controls={STREAMDOWN_CONTROLS} plugins={plugins} mermaid={mermaidOptions}>
             {plan}
           </Streamdown>
         </div>
@@ -87,6 +87,7 @@ export function DesktopPlanCard({ pending, onApprove, onDeny }: Props) {
   // Opened, the plan is held to the card's width and a height it scrolls in; expanded, it has neither limit.
   const [expanded, setExpanded] = useState(false);
   const mermaidOptions = useMermaidOptions();
+  const plugins = useStreamdownPlugins(mermaidOptions);
   const [revising, setRevising] = useState(false);
   const [feedback, setFeedback] = useState('');
   const cardRef = useRef<HTMLDivElement>(null);
@@ -172,7 +173,7 @@ export function DesktopPlanCard({ pending, onApprove, onDeny }: Props) {
             data-testid="plan-body"
             className={`markdown-content border-t border-text-primary/[0.06] px-[1.2188rem] py-[0.9rem] text-[0.8461rem] leading-[1.35] text-text-primary ${expanded ? '' : 'max-h-[18rem] overflow-y-auto'}`}
           >
-            <Streamdown mode="static" controls={{ code: true, table: true, mermaid: MERMAID_CONTROLS }} plugins={{ math, code, mermaid }} mermaid={mermaidOptions}>
+            <Streamdown mode="static" controls={STREAMDOWN_CONTROLS} plugins={plugins} mermaid={mermaidOptions}>
               {plan}
             </Streamdown>
           </div>
