@@ -166,8 +166,9 @@
         "empty": "(空)"
       }
     },
-    "renameSuggestion": {
-      "hint": "(Tabで補完)"
+    "inputSuggestion": {
+      "hint": "(Tabで補完)",
+      "accept": "採用"
     },
     "queuedMessages": {
       "remove": "キューから削除",

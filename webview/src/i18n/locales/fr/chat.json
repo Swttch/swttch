@@ -166,8 +166,9 @@
         "empty": "(vide)"
       }
     },
-    "renameSuggestion": {
-      "hint": "(Tab pour valider)"
+    "inputSuggestion": {
+      "hint": "(Tab pour valider)",
+      "accept": "Accepter"
     },
     "queuedMessages": {
       "remove": "Retirer de la file d’attente",

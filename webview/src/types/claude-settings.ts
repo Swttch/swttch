@@ -65,6 +65,9 @@ export interface ClaudeSettingsState {
    * backend reads this key to decide whether to inject it (issue #356).
    */
   fileCheckpointingEnabled?: boolean;
+  // Whether the CLI guesses the next message after an answer. Absent means on; the CLI
+  // reads it itself and a `false` outranks `--prompt-suggestions`.
+  promptSuggestionEnabled?: boolean;
   /**
    * Official key: `false` removes the Artifact tool and `/slides`, and no other file can turn
    * them back on. `true` or an absent key changes nothing, so an absent value reads as ON.

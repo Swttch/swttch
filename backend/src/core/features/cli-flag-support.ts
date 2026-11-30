@@ -118,6 +118,11 @@ export function cliTakesEffortFlag(): Promise<boolean> {
   return cliSupportsFlag('--effort', { probeValue: 'high' });
 }
 
+/** Whether the installed CLI takes `--prompt-suggestions`. */
+export function cliTakesPromptSuggestionsFlag(): Promise<boolean> {
+  return cliSupportsFlag('--prompt-suggestions', { probeValue: 'true' });
+}
+
 /** Forgets every answer. For tests. */
 export function forgetFlagSupport(): void {
   answers.clear();

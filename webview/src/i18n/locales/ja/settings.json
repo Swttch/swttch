@@ -156,6 +156,10 @@
       "label": "エディタコンテキストで.gitignoreを尊重",
       "description": "有効にすると、.gitignoreの対象ファイルの内容はエディタコンテキストから除外され、ファイルパスのみが送信されます。"
     },
+    "promptSuggestions": {
+      "label": "プロンプトの提案",
+      "description": "Claude の返信後に、次のプロンプトの候補をメッセージボックスに表示します。候補の生成により、使用量が少し増加します。\nキー: promptSuggestionEnabled"
+    },
     "fileCheckpointing": {
       "label": "ファイルチェックポイント",
       "description": "Claude がファイルを編集する前にスナップショットを保存し、コードの巻き戻しで復元できるようにします。"

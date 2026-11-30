@@ -166,8 +166,9 @@
         "empty": "(비어 있음)"
       }
     },
-    "renameSuggestion": {
-      "hint": "(Tab으로 완성)"
+    "inputSuggestion": {
+      "hint": "(Tab으로 완성)",
+      "accept": "수락"
     },
     "queuedMessages": {
       "remove": "대기열에서 제거",

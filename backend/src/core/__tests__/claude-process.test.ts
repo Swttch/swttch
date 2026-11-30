@@ -544,3 +544,17 @@ describe('buildEntrypointEnv', () => {
     expect(buildEntrypointEnv({ JETBRAINS_MODE: 'true' }, settings)).toEqual({});
   });
 });
+
+describe('buildClaudeArgs — prompt suggestions', () => {
+  it('asks for them with the documented flag where the CLI takes it', () => {
+    const args = buildClaudeArgs('--session-id', 's1', undefined, undefined, undefined, undefined, true);
+
+    expect(args.join(' ')).toContain('--prompt-suggestions true');
+  });
+
+  it('passes nothing to a CLI that does not take it', () => {
+    const args = buildClaudeArgs('--session-id', 's1', undefined, undefined, undefined, undefined, false);
+
+    expect(args).not.toContain('--prompt-suggestions');
+  });
+});

@@ -156,6 +156,10 @@
       "label": ".gitignore를 에디터 컨텍스트에 반영",
       "description": "켜면 .gitignore에 포함된 파일의 내용은 에디터 컨텍스트에서 제외되고 파일 경로만 전송됩니다."
     },
+    "promptSuggestions": {
+      "label": "프롬프트 제안",
+      "description": "Claude가 응답한 후 메시지 입력란에 다음 프롬프트 제안을 표시합니다. 제안은 사용량을 조금 더 사용합니다.\n키: promptSuggestionEnabled"
+    },
     "fileCheckpointing": {
       "label": "파일 체크포인트",
       "description": "Claude가 파일을 편집하기 전에 스냅샷을 남겨, 코드 되감기가 복원할 수 있게 합니다."

@@ -1,7 +1,7 @@
 import { expandElementTokens, getPendingElements, restorePendingElements, type PendingElement } from '@/utils/composerElements';
 import { expandReplyCards, getPendingReplies, restorePendingReplies, type PendingReply } from '@/utils/composerReplies';
 import { createContext, useContext, ReactNode, useEffect, useCallback, useState, useRef, useMemo } from 'react';
-import { useChatStream } from '../hooks/useChatStream';
+import { useChatStream, type PromptSuggestion } from '../hooks/useChatStream';
 import { useDiffs } from '../hooks/useDiffs';
 import { useTools } from '../hooks/useTools';
 import { useBridgeContext } from './BridgeContext';
@@ -112,6 +112,8 @@ interface ChatStreamContextType {
   streamingMessageId: string | null;
   error: Error | null;
   authDiagnosis: { envApiKeys: string[]; message: string } | null;
+  /** The CLI's guess at the next message, tagged with the session it is for. */
+  promptSuggestion: PromptSuggestion | null;
 
   // Actions
   sendMessage: (content: string, inputMode: InputMode, context?: Context[], attachments?: Attachment[], accountId?: string, inChatNow?: boolean, skipEcho?: boolean) => Promise<void>;
@@ -1179,6 +1181,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
     streamingMessageId: chatStream.streamingMessageId,
     error: chatStream.error,
     authDiagnosis: chatStream.authDiagnosis,
+    promptSuggestion: chatStream.promptSuggestion,
 
     // Actions
     sendMessage,
@@ -1265,6 +1268,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
     chatStream.streamingMessageId,
     chatStream.error,
     chatStream.authDiagnosis,
+    chatStream.promptSuggestion,
     chatStream.systemInit,
     chatStream.disconnectCountdown,
     chatStream.apiRetry,

@@ -181,7 +181,14 @@ export const LONG_REPLY_FLUSH_MS = 50;
  */
 export const DISCONNECT_GRACE_SECONDS = 10;
 
+/** What the CLI guesses the user will send next, for one session. */
+export interface PromptSuggestion {
+  sessionId: string;
+  text: string;
+}
+
 export interface UseChatStreamReturn {
+  promptSuggestion: PromptSuggestion | null;
   messages: LoadedMessageDto[];
   isStreaming: boolean;
   streamingMessageId: string | null;
@@ -327,6 +334,12 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
   const [error, setError] = useState<Error | null>(null);
   const [authDiagnosis, setAuthDiagnosis] = useState<{ envApiKeys: string[]; message: string } | null>(null);
   const [systemInit, setSystemInit] = useState<Record<string, unknown> | null>(null);
+  // The CLI's latest `prompt_suggestion`, with the session it was made for.
+  const [promptSuggestion, setPromptSuggestion] = useState<PromptSuggestion | null>(null);
+  // It guesses what follows the answer on screen: once another turn runs it is about the past.
+  useEffect(() => {
+    if (isStreaming) setPromptSuggestion(null);
+  }, [isStreaming]);
   const [contextWindowUsage, setContextWindowUsage] = useState<{
     totalTokens: number;
     contextWindow: number;
@@ -1847,6 +1860,17 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
         return;
       }
 
+      // ── prompt_suggestion ──
+      // Sent after a turn's `result`, when the CLI has a guess at the next message.
+      if (eventType === 'prompt_suggestion') {
+        const text = cliEvent.suggestion;
+        const sessionId = cliEvent.session_id;
+        if (typeof text === 'string' && text !== '' && typeof sessionId === 'string') {
+          setPromptSuggestion({ sessionId, text });
+        }
+        return;
+      }
+
       // ── 미지원 타입 — crash 방지 ──
       console.log('[useChatStream] Unhandled CLI_EVENT type:', eventType, cliEvent);
     });
@@ -2008,6 +2032,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
   }, []);
 
   return {
+    promptSuggestion,
     messages,
     isStreaming,
     streamingMessageId,

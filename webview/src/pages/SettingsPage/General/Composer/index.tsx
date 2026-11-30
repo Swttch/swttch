@@ -4,6 +4,7 @@ import { SendShortcutRow } from './SendShortcutRow';
 import { NewlineShortcutRow } from './NewlineShortcutRow';
 import { FollowUpBehaviorRow } from './FollowUpBehaviorRow';
 import { ContextBadgeDisplayRow } from './ContextBadgeDisplayRow';
+import { PromptSuggestionsRow } from './PromptSuggestionsRow';
 import { useSettings } from '@/contexts/SettingsContext';
 import { SettingKey } from '@/types/settings';
 import type { ComposerShortcutSettings } from '@/shared';
@@ -60,6 +61,7 @@ export function ComposerSection() {
       />
       <FollowUpBehaviorRow />
       <ContextBadgeDisplayRow />
+      <PromptSuggestionsRow />
     </SettingSection>
   );
 }

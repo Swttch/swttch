@@ -166,8 +166,9 @@
         "empty": "(خالی)"
       }
     },
-    "renameSuggestion": {
-      "hint": "(Tab برای تکمیل)"
+    "inputSuggestion": {
+      "hint": "(Tab برای تکمیل)",
+      "accept": "پذیرفتن"
     },
     "queuedMessages": {
       "remove": "حذف از صف",

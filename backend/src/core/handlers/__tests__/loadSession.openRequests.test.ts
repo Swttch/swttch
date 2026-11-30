@@ -18,6 +18,7 @@ describe('loadSessionHandler — the questions still waiting in the chat being o
     isSubscribed: ReturnType<typeof vi.fn>;
     subscribe: ReturnType<typeof vi.fn>;
     sendOpenRequests: ReturnType<typeof vi.fn>;
+    sendPromptSuggestion: ReturnType<typeof vi.fn>;
     sendTo: ReturnType<typeof vi.fn>;
   };
 
@@ -30,13 +31,14 @@ describe('loadSessionHandler — the questions still waiting in the chat being o
     );
 
   beforeEach(() => {
-    connections = { isSubscribed: vi.fn(() => false), subscribe: vi.fn(), sendOpenRequests: vi.fn(), sendTo: vi.fn() };
+    connections = { isSubscribed: vi.fn(() => false), subscribe: vi.fn(), sendOpenRequests: vi.fn(), sendPromptSuggestion: vi.fn(), sendTo: vi.fn() };
   });
 
   it('sends them to a screen that was already watching the chat', async () => {
     connections.isSubscribed.mockReturnValue(true);
     await load();
     expect(connections.sendOpenRequests).toHaveBeenCalledWith('conn-1', 'sess-1');
+    expect(connections.sendPromptSuggestion).toHaveBeenCalledWith('conn-1', 'sess-1');
   });
 
   it('leaves it to subscribing for a screen that was not watching, so they are sent once', async () => {

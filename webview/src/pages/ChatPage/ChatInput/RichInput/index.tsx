@@ -308,14 +308,16 @@ export const RichInput = forwardRef<HTMLDivElement, Props>((props: Props, ref) =
   let painted = 0;
 
   return (
-    <div className="relative">
+    // The editable layer sets the box's height, and it does not hold a suggestion. While
+    // there is one, both layers share a cell, so the box is as tall as the taller of them.
+    <div className={ghostText ? 'relative grid grid-cols-[minmax(0,1fr)]' : 'relative'}>
       {/* Mirror overlay — paints visible text + chips behind the editable div. */}
       <div
         ref={mirrorRef}
         aria-hidden="true"
         className={[
           'richInputMirror',
-          'absolute inset-0 pointer-events-none',
+          ghostText ? 'relative col-start-1 row-start-1 pointer-events-none' : 'absolute inset-0 pointer-events-none',
           'min-h-[20px] max-h-[200px] overflow-hidden',
           ...LAYOUT_CLASSES,
           className ?? '',
@@ -366,10 +368,12 @@ export const RichInput = forwardRef<HTMLDivElement, Props>((props: Props, ref) =
         contentEditable={disabled ? false : 'plaintext-only'}
         spellCheck={false}
         suppressContentEditableWarning
-        data-placeholder={placeholder}
+        // A suggestion takes the placeholder's place; both at once would be drawn over each other.
+        data-placeholder={ghostText ? '' : placeholder}
         className={[
           'richInputEditable',
           'relative z-10 cursor-text bg-transparent',
+          ghostText ? 'col-start-1 row-start-1' : '',
           'min-h-[20px] max-h-[200px] overflow-y-auto',
           'focus:outline-none',
           ...LAYOUT_CLASSES,
