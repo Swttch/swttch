@@ -67,6 +67,22 @@ describe('runningActivity across a send', () => {
     expect(runningActivity([oldCallWithNoResult, pictureOnly])).toBeNull();
   });
 
+  // The stream's own entries do not carry a call's result: it is a message of its own after the call (#782).
+  it('does not wait on a call whose result has come as a message of its own', () => {
+    const launched = { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'x', name: 'Agent', input: { description: 'work' } }] } };
+    const result = user([{ type: 'tool_result', tool_use_id: 'x', content: 'launched' }]);
+    const words = { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'writing' }] } };
+
+    expect(runningActivity([launched, result, words] as never)).toBeNull();
+  });
+
+  it('waits on the call that has had no result while another one beside it has', () => {
+    const both = { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'a', name: 'Bash', input: { description: 'first' } }, { type: 'tool_use', id: 'b', name: 'Bash', input: { description: 'second' } }] } };
+    const result = user([{ type: 'tool_result', tool_use_id: 'b', content: 'ok' }]);
+
+    expect(runningActivity([both, result] as never)?.toolUseId).toBe('a');
+  });
+
   it('still looks past what the CLI wrote for the call: its result, which is not a send', () => {
     const result = user([{ type: 'tool_result', tool_use_id: 'x', content: 'ok' }]);
     expect(runningActivity([oldCallWithNoResult, result])?.toolUseId).toBe('old');
