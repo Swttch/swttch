@@ -78,6 +78,24 @@ describe('WorkflowTaskSummary: the elapsed time of a running task', () => {
     expect(screen.getByText(/33s/)).toBeInTheDocument();
   });
 
+  // A resumed agent keeps its launch time, which can be days old (#782).
+  it('counts a resumed run from when that run started', () => {
+    render(<WorkflowTaskSummary task={running({ runStartedAt: 5_000_000 })} now={5_000_000 + 7_000} />);
+
+    expect(screen.getByText(/\b7s\b/)).toBeInTheDocument();
+  });
+
+  it('spans a resumed run that was cancelled from when it started', () => {
+    render(
+      <WorkflowTaskSummary
+        task={running({ status: 'stopped', runStartedAt: 5_000_000, endedAt: 5_000_000 + 15_000 })}
+        now={9_000_000}
+      />,
+    );
+
+    expect(screen.getByText(/\b15s\b/)).toBeInTheDocument();
+  });
+
   it('uses the span between start and end for a task that was cancelled, whose usage is stale', () => {
     render(
       <WorkflowTaskSummary

@@ -1465,6 +1465,26 @@ describe('a resumed agent stays one task', () => {
     expect(last().endedAt).toBeUndefined();
   });
 
+  // The run on screen is the resumed one, so its clock starts there; the row keeps the launch time (#782).
+  it('notes when the resumed run started, which the launch has no need of', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1_000);
+      const { tracker, last } = makeTracker();
+      tracker.handleEvent('s1', launch);
+      expect(last().runStartedAt).toBeUndefined();
+      tracker.handleEvent('s1', finished);
+
+      vi.setSystemTime(60_000);
+      tracker.handleEvent('s1', resume);
+
+      expect(last().runStartedAt).toBe(60_000);
+      expect(last().startedAt).toBe(1_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // A resume reports `description: "(resumed)"` and the resuming message as its
   // prompt. Writing those over the row would erase what it has been about.
   it('keeps the name and start time the launch gave it', () => {
@@ -1681,5 +1701,115 @@ describe('reconstructWorkflowTasks: a resumed agent', () => {
 
     expect(tasks[0].summary).toBe('first');
     expect(tasks[0].endedAt).toBe(Date.parse(at(2)));
+  });
+});
+
+// The CLI being closed, or this backend started again, drops what was tracked. An agent can still be resumed after
+// either, and the run has to join the task it was launched as, or the panel lists the one agent twice (#782).
+describe('a resumed agent the tracker had let go of', () => {
+  function makeTracker() {
+    const broadcasts: WorkflowTask[] = [];
+    const connections = {
+      broadcastToSession: (_sessionId: string, _type: string, payload: Record<string, unknown>) => {
+        broadcasts.push(JSON.parse(JSON.stringify(payload)) as WorkflowTask);
+      },
+    } as unknown as ConnectionManager;
+    const tracker = WorkflowProgressTracker.create(connections);
+    return { tracker, broadcasts, last: () => broadcasts[broadcasts.length - 1] };
+  }
+
+  const started = (toolUseId: string, description: string) => ({
+    type: 'system',
+    subtype: 'task_started',
+    tool_use_id: toolUseId,
+    task_id: 'a1',
+    task_type: 'local_agent',
+    description,
+  });
+
+  const ended = (toolUseId: string) => ({
+    type: 'system',
+    subtype: 'task_notification',
+    tool_use_id: toolUseId,
+    task_id: 'a1',
+    status: 'completed',
+  });
+
+  const rebuilt = (over: Partial<WorkflowTask> = {}): WorkflowTask => ({
+    toolUseId: 'toolu_a',
+    taskId: 'a1',
+    taskType: 'local_agent',
+    name: 'Twice check',
+    description: 'Twice check',
+    status: 'completed',
+    startedAt: 5,
+    endedAt: 9,
+    outputFile: '/tmp/a1.output',
+    phases: [],
+    agents: [],
+    ...over,
+  });
+
+  const expectOneTask = (broadcasts: WorkflowTask[]) =>
+    expect([...new Set(broadcasts.map((task) => task.toolUseId))]).toEqual(['toolu_a']);
+
+  it('joins the task it ran as before the CLI was closed', () => {
+    const { tracker, broadcasts, last } = makeTracker();
+    tracker.handleEvent('s1', started('toolu_a', 'Twice check'));
+    tracker.handleEvent('s1', ended('toolu_a'));
+    tracker.stopSession('s1');
+
+    tracker.handleEvent('s1', started('toolu_send', '(resumed)'));
+
+    expectOneTask(broadcasts);
+    expect(last()).toMatchObject({ name: 'Twice check', status: 'running' });
+    expect(last().endedAt).toBeUndefined();
+    expect(last().events?.task_started).toHaveLength(2);
+  });
+
+  it('joins the task a session read back from its record names', () => {
+    const { tracker, broadcasts, last } = makeTracker();
+    tracker.rememberAgents('s1', [rebuilt()]);
+
+    tracker.handleEvent('s1', started('toolu_send', '(resumed)'));
+
+    expect(last()).toMatchObject({ name: 'Twice check', status: 'running', startedAt: 5, outputFile: '/tmp/a1.output' });
+    expect(tracker.isRunning('s1', 'toolu_a')).toBe(true);
+    expect(tracker.liveTask('s1', 'toolu_a')?.taskId).toBe('a1');
+
+    tracker.handleEvent('s1', ended('toolu_send'));
+
+    expectOneTask(broadcasts);
+    expect(last().status).toBe('completed');
+  });
+
+  it('announces nothing for what it was only told to remember', () => {
+    const { tracker, broadcasts } = makeTracker();
+
+    tracker.rememberAgents('s1', [rebuilt()]);
+
+    expect(broadcasts).toEqual([]);
+    expect(tracker.hasRunning('s1')).toBe(false);
+  });
+
+  it('keeps what it heard over what a later read of the record says', () => {
+    const { tracker, last } = makeTracker();
+    tracker.handleEvent('s1', started('toolu_a', 'Twice check'));
+    tracker.handleEvent('s1', ended('toolu_a'));
+    tracker.stopSession('s1');
+    tracker.rememberAgents('s1', [rebuilt()]);
+
+    tracker.handleEvent('s1', started('toolu_send', '(resumed)'));
+
+    expect(last().events?.task_started).toHaveLength(2);
+  });
+
+  it('does not reach into another session', () => {
+    const { tracker, last } = makeTracker();
+    tracker.rememberAgents('s1', [rebuilt()]);
+
+    tracker.handleEvent('s2', started('toolu_send', 'Twice check'));
+
+    expect(last().toolUseId).toBe('toolu_send');
   });
 });

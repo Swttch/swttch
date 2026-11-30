@@ -97,6 +97,11 @@ export function getLiveWorkflowTask(sessionId: string, toolUseId: string): Workf
   return peekWorkflowTracker()?.liveTask(sessionId, toolUseId);
 }
 
+/** Keep a loaded session's agents, so resuming one joins its task (see WorkflowProgressTracker.rememberAgents). */
+export function rememberWorkflowAgents(connections: ConnectionManager, sessionId: string, tasks: WorkflowTask[]): void {
+  getWorkflowTracker(connections).rememberAgents(sessionId, tasks);
+}
+
 // InputMode -> CLI --permission-mode flag mapping
 const INPUT_MODE_TO_CLI_FLAG: Record<string, string> = {
   plan: 'plan',

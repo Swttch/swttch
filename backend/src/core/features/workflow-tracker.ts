@@ -673,6 +673,11 @@ export class WorkflowProgressTracker {
    * about ("the same task-id may notify more than once").
    */
   private readonly aliases = new Map<string, string>();
+  /**
+   * Agents this process may no longer be tracking, key = `${sessionId}::${taskId}`. One can be resumed after the CLI
+   * was closed or this process started again, and that run belongs to the task the agent was launched as (#782).
+   */
+  private readonly resumable = new Map<string, WorkflowTask>();
 
   private constructor(private readonly connections: ConnectionManager) {}
 
@@ -736,6 +741,28 @@ export class WorkflowProgressTracker {
     return undefined;
   }
 
+  /** Track again an agent that was let go of, as the task it was launched as. */
+  private recall(sessionId: string, taskId: string): WatchEntry | undefined {
+    const task = this.resumable.get(this.key(sessionId, taskId));
+    if (!task) return undefined;
+    const entry = this.ensureEntry(sessionId, task.toolUseId);
+    // The lists are copied because the events of the run about to start are added to them.
+    const events = { ...task.events };
+    if (events.task_started) events.task_started = [...events.task_started];
+    if (events.task_updated) events.task_updated = [...events.task_updated];
+    entry.task = { ...task, events };
+    return entry;
+  }
+
+  /** Keep the agents a session's record names, for a resume to join. What was heard here already says more. */
+  rememberAgents(sessionId: string, tasks: WorkflowTask[]): void {
+    for (const task of tasks) {
+      if (task.taskType !== 'local_agent' || !task.taskId) continue;
+      const key = this.key(sessionId, task.taskId);
+      if (!this.resumable.has(key)) this.resumable.set(key, task);
+    }
+  }
+
   /** Record the CLI's event on the task, whole. */
   private keepEvent(entry: WatchEntry, subtype: string, event: Record<string, unknown>): void {
     const events = (entry.task.events ??= {});
@@ -780,13 +807,15 @@ export class WorkflowProgressTracker {
     // than once". Left alone it became a second row for one agent — visibly, an
     // agent sitting in both "running" and "finished" at the same time.
     const taskId = str(event['task_id']);
-    const resumed = taskId ? this.findByTaskId(sessionId, taskId) : undefined;
+    const resumed = taskId ? (this.findByTaskId(sessionId, taskId) ?? this.recall(sessionId, taskId)) : undefined;
     if (resumed && resumed.task.toolUseId !== toolUseId) {
       this.aliases.set(this.key(sessionId, toolUseId), this.key(sessionId, resumed.task.toolUseId));
       this.keepEvent(resumed, 'task_started', event);
       // It is running again, and its previous ending is no longer its ending.
       resumed.task.status = 'running';
       resumed.task.endedAt = undefined;
+      // The clock on screen counts this run; `startedAt` stays the launch, which can be days old.
+      resumed.task.runStartedAt = Date.now();
       // Everything else is left as it was. A resume reports `description:
       // "(resumed)"` and a `prompt` that is the message which resumed it, not
       // the one it was launched with — overwriting the name and the start time
@@ -1139,6 +1168,8 @@ export class WorkflowProgressTracker {
       // terminal task_notification — settle + broadcast it as stopped before
       // dropping the entry, otherwise the webview hangs it on "running" forever.
       this.settleStopped(entry);
+      const { task } = entry;
+      if (task.taskType === 'local_agent' && task.taskId) this.resumable.set(this.key(sessionId, task.taskId), task);
       this.entries.delete(key);
     }
   }

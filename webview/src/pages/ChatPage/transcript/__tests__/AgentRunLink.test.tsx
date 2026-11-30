@@ -134,6 +134,13 @@ describe('useRunningAgentLive', () => {
     expect(result.current?.elapsed).toMatch(/21/);
   });
 
+  it('counts a resumed agent from when its run started, not from its launch', () => {
+    tasks = { toolu_a: task({ status: 'running', startedAt: 1, runStartedAt: 1_000_000 }) };
+    const { result } = renderHook(() => useRunningAgentLive([callOf({ description: 'x' })]));
+
+    expect(result.current?.elapsed).toMatch(/^21/);
+  });
+
   it('says what a running workflow is doing too, by its own name, for how long, as it does for an agent', () => {
     tasks = { toolu_a: task({ status: 'running', startedAt: 1_000_000, name: 'many-steps' }) };
     const workflowCall = { toolUse: { id: 'toolu_a', name: 'Workflow', input: { script: 'export const meta = {}' } }, message: {} } as unknown as ToolCall;

@@ -9,10 +9,11 @@ vi.mock('../../features/workflow-tracker', () => ({
 vi.mock('../../claude-process', () => ({
   isWorkflowRunning: vi.fn(() => false),
   getLiveWorkflowTask: vi.fn(() => undefined),
+  rememberWorkflowAgents: vi.fn(),
 }));
 
 import { loadAndSendSession } from '../loadAndSendSession';
-import { getLiveWorkflowTask } from '../../claude-process';
+import { getLiveWorkflowTask, rememberWorkflowAgents } from '../../claude-process';
 import { loadSessionMessages } from '../../features/loadSessionMessages';
 import { reconstructWorkflowTasks } from '../../features/workflow-tracker';
 import type { ConnectionManager } from '../../../ws/connection-manager';
@@ -132,6 +133,17 @@ describe('loadAndSendSession', () => {
   // #673: a reload in the middle of a run is handed the task as the live stream has
   // it (a foreground agent's id arrives with its report, so the transcript cannot
   // say it yet), and a task that is not live is sent as it was rebuilt.
+  // So a resume of one of them joins its row, though this process never heard the earlier runs (#782).
+  it('hands the rebuilt tasks to the tracker to remember', async () => {
+    const tasks = [{ toolUseId: 'toolu_a', taskId: 'a1', taskType: 'local_agent' }];
+    mockReconstruct.mockResolvedValue(tasks as never);
+    const { conn } = makeConnections();
+
+    await loadAndSendSession('conn-1', conn, '/work', 'sess-1', {});
+
+    expect(rememberWorkflowAgents).toHaveBeenCalledWith(conn, 'sess-1', tasks);
+  });
+
   describe('a task still running when the screen attaches', () => {
     const rebuilt = { toolUseId: 'toolu_a', name: 'agent', status: 'running', startedAt: 1, phases: [], agents: [] };
     const live = { ...rebuilt, taskId: 'a1b2c3', startedAt: 5 };

@@ -103,6 +103,38 @@ describe('an agent that was resumed', () => {
   });
 });
 
+// A resumed run is started, and later recorded, under the call that resumed the agent. After the CLI is started
+// again the earlier notices are already in the record while the screen has heard of this one run only (#782).
+describe('a run of an agent whose earlier runs are already recorded', () => {
+  const recordedNotice = (uuid: string, callId: string) =>
+    toInstance(LoadedMessageDto, {
+      type: 'user',
+      uuid,
+      timestamp: new Date(3000).toISOString(),
+      origin: { kind: 'task-notification' },
+      message: { role: 'user', content: `<task-notification>\n<task-id>a1</task-id>\n<tool-use-id>${callId}</tool-use-id>\n<status>completed</status>\n<summary>Agent "final check" finished</summary>\n</task-notification>` },
+    });
+  const earlier = [recordedNotice('n1', 'u1'), recordedNotice('n2', 'u2')];
+  const startedBy = (callId: string) => ({ events: { task_started: [{ tool_use_id: callId, is_backgrounded: true }] } });
+  const added = (out: LoadedMessageDto[]) => out.filter((m) => m.uuid?.startsWith('live-task-notice')).length;
+
+  it.each([
+    ['the row it was launched as', 'u1'],
+    ['a row of its own', 'u3'],
+  ])('gets its line, heard as %s', (_how, toolUseId) => {
+    const run = task({ toolUseId, taskId: 'a1', ...startedBy('u3') });
+
+    expect(added(withLiveTaskNotices(earlier, [run]))).toBe(1);
+  });
+
+  it('gets no second line once its own notice is recorded', () => {
+    const run = task({ taskId: 'a1', ...startedBy('u3') });
+    const messages = [...earlier, recordedNotice('n3', 'u3')];
+
+    expect(withLiveTaskNotices(messages, [run])).toBe(messages);
+  });
+});
+
 describe('how long a run took, in its live notice', () => {
   const start = (id: string) => ({ tool_use_id: id, is_backgrounded: true });
   const told = (id: string, duration: number) => ({ tool_use_id: id, usage: { duration_ms: duration } });
@@ -112,6 +144,11 @@ describe('how long a run took, in its live notice', () => {
   it("is the CLI's own figure for the run", () => {
     const resumed = task({ startedAt: 1000, endedAt: 79000, events: { task_started: [start('u1'), start('u2')], task_notification: told('u2', 1200) } });
     expect(took(resumed)).toBe(1200);
+  });
+
+  it('is measured from when a resumed run started, until the CLI says', () => {
+    const resumed = task({ startedAt: 1000, runStartedAt: 70000, endedAt: 79000, events: { task_started: [start('u1'), start('u2')] } });
+    expect(took(resumed)).toBe(9000);
   });
 
   it('is not the figure told for an earlier run', () => {

@@ -17,6 +17,11 @@ export function workflowTokens(usage?: WorkflowUsage): number | undefined {
     return usageNumber(usage, 'total_tokens') ?? usageNumber(usage, 'subagent_tokens');
 }
 
+/** When the run shown started: a resumed agent's latest run, otherwise the task itself. */
+export function runStartOf(task: WorkflowTask): number {
+    return task.runStartedAt ?? task.startedAt;
+}
+
 /** Tool-use count as the CLI reported it. */
 export function workflowToolUses(usage?: WorkflowUsage): number | undefined {
     return usageNumber(usage, 'tool_uses');

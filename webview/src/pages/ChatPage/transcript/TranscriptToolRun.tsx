@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { ChevronRightIcon, ClipboardDocumentIcon } from '@heroicons/react/20/solid';
 import { useTranslation } from '@/i18n';
 import { openChatFile } from '@/utils/openChatFile';
+import { runStartOf } from '@/utils/workflowFormat';
 import type { LoadedMessageDto } from '../../../types';
 import type { WorkflowTask } from '@/shared';
 import { ToolRenderer } from '../message-renderers/ToolRenderer';
@@ -829,7 +830,7 @@ export function useRunningAgentLive(calls: ToolCall[]): { label: string; elapsed
     label:
       (running.call.toolUse.name === 'Workflow' ? running.task.name : agentNameOf(running.call)) ||
       t('transcript.streaming.activity.agent'),
-    elapsed: formatElapsed(Math.max(0, Math.floor((now - running.task.startedAt) / 1000))),
+    elapsed: formatElapsed(Math.max(0, Math.floor((now - runStartOf(running.task)) / 1000))),
     mark: 'default',
   };
 }

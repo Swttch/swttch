@@ -2,7 +2,7 @@ import { toInstance } from '@/dto/common';
 import { LoadedMessageDto } from '@/types';
 import type { WorkflowTask } from '@/shared';
 import { isTaskNoticeEntry, taskNoticeOf, type TaskNotice } from './transcript/taskNotice';
-import { taskRunNumber } from '@/utils/workflowFormat';
+import { runStartOf, taskRunNumber } from '@/utils/workflowFormat';
 
 /** The CLI's own word for what a task was, as its summary says it ("Agent "x" completed"). */
 function kindWord(task: WorkflowTask): string {
@@ -31,9 +31,23 @@ function ranInForeground(task: WorkflowTask): boolean {
   );
 }
 
-/** Which of the task's notices this run's is, from 1: only a run in the background gets one. */
+/**
+ * The call that started the run, which its recorded notice names: the one the task was launched by, or the one that
+ * resumed the agent.
+ */
+function callOf(run: WorkflowTask): string {
+  const started = run.events?.task_started;
+  const id = started?.[started.length - 1]?.['tool_use_id'];
+  return typeof id === 'string' ? id : run.toolUseId;
+}
+
+/** Which of that call's notices this run's is, from 1: only a run in the background gets one. */
 function noticeNumber(run: WorkflowTask): number {
-  return run.events?.task_started?.filter((event) => event['is_backgrounded'] !== false).length || 1;
+  const call = callOf(run);
+  const same = run.events?.task_started?.filter(
+    (event) => event['is_backgrounded'] !== false && (event['tool_use_id'] ?? run.toolUseId) === call,
+  );
+  return same?.length || 1;
 }
 
 /**
@@ -48,7 +62,7 @@ function durationOf(run: WorkflowTask): number | undefined {
     const own = (told['usage'] as { duration_ms?: unknown } | undefined)?.duration_ms;
     if (typeof own === 'number') return own;
   }
-  return run.endedAt !== undefined ? Math.max(0, run.endedAt - run.startedAt) : undefined;
+  return run.endedAt !== undefined ? Math.max(0, run.endedAt - runStartOf(run)) : undefined;
 }
 
 /** The notice the CLI will write for an ended task, built from what the screen heard, in the shape it writes it. */
@@ -85,10 +99,8 @@ export function withLiveTaskNotices(
     const notice = taskNoticeOf(message);
     if (notice) present.push(notice);
   }
-  // A task's notices come in the order of its runs. A resumed agent's later ones name the call that resumed it, so
-  // they are found by the agent's own id.
-  const recorded = (run: WorkflowTask) =>
-    present.filter((n) => n.toolUseId === run.toolUseId || (!!run.taskId && n.taskId === run.taskId)).length;
+  // Not by the agent's id: the notices of its earlier runs carry that too, and the screen may have heard only this one.
+  const recorded = (run: WorkflowTask) => present.filter((n) => n.toolUseId === callOf(run)).length;
   const missing = endedRuns.filter(
     (run) => run.status !== 'running' && !ranInForeground(run) && recorded(run) < noticeNumber(run),
   );
