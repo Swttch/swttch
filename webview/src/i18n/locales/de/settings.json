@@ -156,6 +156,10 @@
       "label": ".gitignore für Editor-Kontext beachten",
       "description": "Wenn aktiviert, wird der Inhalt von durch .gitignore ausgeschlossenen Dateien nicht in den Editor-Kontext aufgenommen — es wird nur der Dateipfad gesendet."
     },
+    "promptSuggestions": {
+      "label": "Prompt-Vorschläge",
+      "description": "Nach einer Antwort von Claude einen Prompt-Vorschlag im Nachrichtenfeld anzeigen. Vorschläge erhöhen deine Nutzung leicht.\nSchlüssel: promptSuggestionEnabled"
+    },
     "fileCheckpointing": {
       "label": "Datei-Checkpoints",
       "description": "Erstellt einen Snapshot der Dateien, bevor Claude sie bearbeitet, damit ein Code-Rücksprung sie wiederherstellen kann."

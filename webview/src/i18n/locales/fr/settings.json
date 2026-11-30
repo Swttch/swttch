@@ -156,6 +156,10 @@
       "label": "Respecter .gitignore pour le contexte de l'éditeur",
       "description": "Lorsque activé, le contenu des fichiers ignorés par .gitignore est exclu du contexte de l'éditeur — seul le chemin du fichier est envoyé."
     },
+    "promptSuggestions": {
+      "label": "Suggestions de prompts",
+      "description": "Afficher une suggestion de prompt suivant dans la zone de message après la réponse de Claude. Les suggestions augmentent légèrement votre utilisation.\nClé: promptSuggestionEnabled"
+    },
     "fileCheckpointing": {
       "label": "Points de restauration des fichiers",
       "description": "Enregistre un instantané des fichiers avant que Claude ne les modifie, afin que le retour en arrière du code puisse les restaurer."

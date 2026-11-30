@@ -48,9 +48,14 @@
    The buttons stand in the box's lower corners in both shapes and only the editor's margins differ, so that the change
    between the two can be eased: a row that wraps would jump. */
 @media not all and (min-width: theme('screens.xs')) {
-  /* The send button stands at the end, where the thumb is, and the mic before it. */
+  /* The send button stands at the end, where the thumb is, and the mic before it. A suggestion's accept button comes
+     before the mic. */
   .ng-composer .ng-box-end > .ng-mic {
     order: -1;
+  }
+
+  .ng-composer .ng-box-end > .ng-accept {
+    order: -2;
   }
 
   .ng-composer .ng-row {

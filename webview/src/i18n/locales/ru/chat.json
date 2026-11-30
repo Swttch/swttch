@@ -166,8 +166,9 @@
         "empty": "(пусто)"
       }
     },
-    "renameSuggestion": {
-      "hint": "(Tab: принять)"
+    "inputSuggestion": {
+      "hint": "(Tab: принять)",
+      "accept": "Принять"
     },
     "queuedMessages": {
       "remove": "Удалить из очереди",

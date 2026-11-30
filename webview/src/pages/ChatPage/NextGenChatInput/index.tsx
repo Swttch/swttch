@@ -83,7 +83,8 @@ import {
   type InsertPromptDetail,
 } from '@/commandPalette/sections/context/items';
 import { replaceRangeWithText } from '../ChatInput/RichInput/replaceRangeWithText';
-import { renameSuggestion } from '../ChatInput/renameSuggestion';
+import { AcceptSuggestionButton } from '../ChatInput/suggestion/AcceptSuggestionButton';
+import { useChatInputSuggestions } from '../ChatInput/suggestion/useChatInputSuggestions';
 import { typedKeys } from '@/commandPalette/typedKeys';
 import {
   wrapChipForTranscript,
@@ -169,7 +170,7 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
   // question must read the same here as it does inside the library.
   const { t: tCommon } = useTranslation('common');
   const { textareaRef } = useChatInputFocus();
-  const { currentSessionId, currentSession, sessionState, workingDirectory, inputMode: mode, setInputMode, availableModes, autoFallbackNotice, dismissAutoFallback } = useSessionContext();
+  const { currentSessionId, sessionState, workingDirectory, inputMode: mode, setInputMode, availableModes, autoFallbackNotice, dismissAutoFallback } = useSessionContext();
   // Shift+Tab goes through the modes in the order the menu lists them. A pick like any other, so it takes that path.
   const cycleMode = useCallback(() => setInputMode(nextModeInMenu(mode, availableModes)), [setInputMode, mode, availableModes]);
   const chatStream = useChatStreamContext();
@@ -1043,9 +1044,14 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
     agentMention.detectAgent(newValue, caret);
   }, [onChange, palette, mention, promptLibrary, agentMention, textareaRef]);
 
-  // Right after `/rename ` the session's current title is previewed after the
-  // caret, the way unsettled dictation is, and Tab turns it into real text.
-  const renameGhost = renameSuggestion(value, currentSession?.title);
+  // Text features offer to type: the title after `/rename `, the next prompt the CLI guessed.
+  const suggestions = useChatInputSuggestions({
+    value,
+    onChange,
+    textareaRef,
+    suspended: disabled || dictation.isRecording,
+  });
+  const offersAcceptButton = suggestions.ghost !== null && suggestions.touch;
 
   const handleKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
     // Feed the IME truth: keyCode 229 means the IME is still processing this
@@ -1062,16 +1068,9 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
       && getCaretOffset(editor) === (editor.textContent ?? '').length;
     typedKeys.noteKeyDown(e.nativeEvent, caretAtEnd);
 
-    // Accept the previewed title. Ahead of every panel below because the slash
-    // panel is still open on `/rename ` and would claim Tab to pick a command.
-    // Written through the browser's editing pipeline so one undo takes it back.
-    if (renameGhost && e.key === 'Tab' && !e.shiftKey && !(ime.isComposing() || e.nativeEvent.isComposing)) {
-      e.preventDefault();
-      const el = textareaRef.current;
-      if (el && replaceRangeWithText(el, value.length, value.length, renameGhost)) return;
-      onChange(value + renameGhost);
-      return;
-    }
+    // Ahead of every panel below: the slash panel is still open on `/rename ` and would
+    // claim Tab to pick a command.
+    if (suggestions.handleKeyDown(e)) return;
 
     // 받아쓰기 토글은 여기서 처리하지 않는다. useGlobalShortcut이 window의
     // capture 단계에서 먼저 가로채므로, 포커스가 어디에 있든 동작한다.
@@ -1220,7 +1219,7 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
       // Land on the edge the walk goes on from, so the same arrow keeps stepping through the sends.
       setCaretRequest({ at: up ? 'start' : 'end' });
     }
-  }, [disabled, value, attachments.length, submitComposer, onSubmit, navigateUp, navigateDown, disarmGuard, showSlot, onChange, palette, mention, promptLibrary, cycleMode, clearAttachments, mode, appSettings.useCtrlEnterToSend, appSettings.composerSendShortcut, appSettings.composerSendShortcutCustom, appSettings.composerNewlineShortcut, appSettings.composerNewlineShortcutCustom, ime, handleRichChange, textareaRef, renameGhost]);
+  }, [disabled, value, attachments.length, submitComposer, onSubmit, navigateUp, navigateDown, disarmGuard, showSlot, onChange, palette, mention, promptLibrary, cycleMode, clearAttachments, mode, appSettings.useCtrlEnterToSend, appSettings.composerSendShortcut, appSettings.composerSendShortcutCustom, appSettings.composerNewlineShortcut, appSettings.composerNewlineShortcutCustom, ime, handleRichChange, textareaRef, suggestions.handleKeyDown]);
 
   // Wrap the attachment paste handler so files keep their dedicated path while
   // text goes through the browser's own editing pipeline.
@@ -1459,7 +1458,8 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
         isDragOver={isDragOver}
         rootProps={composerUse.handlers}
         // Blank lines count: what is typed takes its room whether or not it can be sent.
-        expanded={composerUse.inUse || value !== '' || composerHasContent}
+        // A suggestion needs the room typed text needs: it wraps, and on a narrow screen takes the whole width.
+        expanded={composerUse.inUse || value !== '' || composerHasContent || suggestions.ghost !== null}
         overlays={<>
         {/* Prompt library panel. Shares this slot with the mention dropdown and
             the slash command panel, and wins it while the caret is in a `!!`
@@ -1625,8 +1625,8 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
             ariaLabel={t('chatInput.ariaLabel')}
             highlightTokens={recipient ? [...pathTokens, recipient.token] : pathTokens}
             interimRange={dictation.interimRange}
-            ghostText={renameGhost}
-            ghostHint={renameGhost ? t('chatInput.renameSuggestion.hint') : null}
+            ghostText={suggestions.ghost}
+            ghostHint={suggestions.ghost && !suggestions.touch ? t('chatInput.inputSuggestion.hint') : null}
           />
           </div>
         </>}
@@ -1663,6 +1663,11 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
           </div>
         }
         boxEnd={<>
+            {offersAcceptButton && (
+              <div className="ng-accept flex">
+                <AcceptSuggestionButton onAccept={() => { suggestions.accept(); }} className="ng-icon-button" />
+              </div>
+            )}
             <NextGenSendButton
               isActive={isActive}
               disabled={disabled}

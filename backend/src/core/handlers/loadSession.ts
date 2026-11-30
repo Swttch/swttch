@@ -55,7 +55,10 @@ export async function loadSessionHandler(
     // its screen is told as the transcript grows.
     if (!isOlderPage && !isNewerPage && !isAroundPage) {
       // A screen that left this chat without watching another dropped its cards, and subscribing again sent nothing.
-      if (wasWatching) connections.sendOpenRequests(connectionId, sessionId);
+      if (wasWatching) {
+        connections.sendOpenRequests(connectionId, sessionId);
+        connections.sendPromptSuggestion(connectionId, sessionId);
+      }
       void followSessionTranscript(connectionId, sessionId, workingDir, connections);
     }
   }

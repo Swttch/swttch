@@ -166,8 +166,9 @@
         "empty": "（空）"
       }
     },
-    "renameSuggestion": {
-      "hint": "(按 Tab 补全)"
+    "inputSuggestion": {
+      "hint": "(按 Tab 补全)",
+      "accept": "采用"
     },
     "queuedMessages": {
       "remove": "从队列中移除",

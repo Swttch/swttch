@@ -156,6 +156,10 @@
       "label": "Respect .gitignore for editor context",
       "description": "When on, contents of .gitignore'd files are excluded from the editor context — only the file path is sent."
     },
+    "promptSuggestions": {
+      "label": "Prompt suggestions",
+      "description": "Show a suggested next prompt in the message box after Claude replies. Suggestions add a little to your usage.\nKey: promptSuggestionEnabled"
+    },
     "fileCheckpointing": {
       "label": "File checkpointing",
       "description": "Snapshot files before Claude edits them, so a code rewind can restore them."

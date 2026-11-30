@@ -556,3 +556,33 @@ describe('RichInput — ghost text', () => {
     expect(container.querySelector('[data-testid=richInputGhost]')).toBeNull();
   });
 });
+
+describe('RichInput — a suggestion on an empty box', () => {
+  it('stands where the placeholder would, instead of on top of it', () => {
+    const { getByRole } = render(
+      <RichInput value="" placeholder="Ask anything" ghostText="run the tests" onChange={() => {}} />,
+    );
+
+    expect(getByRole('textbox')).toHaveAttribute('data-placeholder', '');
+  });
+
+  // A long suggestion goes on to the next line as typed text does, so the box has to grow
+  // with it: the painted layer stops floating over the editable one and shares its cell.
+  it.each(['', '/rename '])('lets a long suggestion wrap and makes the box that tall (value %j)', (value) => {
+    const { container, getByRole, getByTestId, rerender } = render(
+      <RichInput value={value} ghostText="run the tests" onChange={() => {}} />,
+    );
+    const mirror = container.querySelector('.richInputMirror')!;
+    const box = getByRole('textbox');
+
+    expect(getByTestId('richInputGhost').className).not.toContain('truncate');
+    expect(box.parentElement).toHaveClass('grid');
+    expect(mirror).not.toHaveClass('absolute');
+    expect(mirror).toHaveClass('col-start-1', 'row-start-1');
+    expect(box).toHaveClass('col-start-1', 'row-start-1');
+
+    rerender(<RichInput value={value} onChange={() => {}} />);
+    expect(mirror).toHaveClass('absolute');
+    expect(box.parentElement).not.toHaveClass('grid');
+  });
+});

@@ -166,8 +166,9 @@
         "empty": "(leer)"
       }
     },
-    "renameSuggestion": {
-      "hint": "(Tab zum Übernehmen)"
+    "inputSuggestion": {
+      "hint": "(Tab zum Übernehmen)",
+      "accept": "Übernehmen"
     },
     "queuedMessages": {
       "remove": "Aus der Warteschlange entfernen",

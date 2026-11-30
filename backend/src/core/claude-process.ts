@@ -24,7 +24,7 @@ import { readSessionView } from './features/sessionViews';
 import { readMergedClaudeSettings } from './features/claude-settings';
 import { readLastRecordedSend } from './features/lastRecordedSend';
 import { readLastRecordedEffort } from './features/lastRecordedEffort';
-import { cliTakesEffortFlag } from './features/cli-flag-support';
+import { cliTakesEffortFlag, cliTakesPromptSuggestionsFlag } from './features/cli-flag-support';
 import { findLiveCliForSession, isValidSessionId, killRegisteredCli, registerCliProcess, unregisterCliProcess } from './cli-registry';
 import { settleControlResponse } from './control-response-waiter';
 import { isDebugEnabled, logDebug } from '../logging/log-level';
@@ -251,6 +251,7 @@ export function buildClaudeArgs(
   model?: string,
   effortLevel?: string,
   thinkingDisplay?: string,
+  promptSuggestions?: boolean,
 ): string[] {
   const args: string[] = [
     '-p',
@@ -297,6 +298,13 @@ export function buildClaudeArgs(
   // See resolveThinkingDisplayFlag.
   if (thinkingDisplay) {
     args.push('--thinking-display', thinkingDisplay);
+  }
+
+  // Ask for a `prompt_suggestion` after each answer, with the documented flag. It only
+  // asks: the CLI's own `promptSuggestionEnabled` setting outranks it, so a user who
+  // turned suggestions off, in the terminal or here, gets none.
+  if (promptSuggestions) {
+    args.push('--prompt-suggestions', 'true');
   }
 
   return args;
@@ -775,6 +783,13 @@ export function needsRestartForEffort(
 export const EFFORT_LEVEL_UNKNOWN = '<unknown>';
 
 /**
+ * The CLI's `promptSuggestionEnabled` setting as it applies here: on unless it says `false`.
+ */
+export function resolvePromptSuggestionEnabled(settings: Record<string, unknown>): boolean {
+  return settings.promptSuggestionEnabled !== false;
+}
+
+/**
  * Whether the session's live CLI has to be restarted so the next message runs
  * under the thinking display the settings now ask for.
  *
@@ -946,6 +961,8 @@ export async function ensureClaudeProcess(
     viewModeShowsThinking(await readSessionView(targetSessionId, workingDir).catch(() => null)),
   );
 
+  const promptSuggestionEnabled = resolvePromptSuggestionEnabled(claudeSettings);
+
   const existingSession = connections.getSession(targetSessionId);
   if (existingSession?.process) {
     // `--permission-mode`, `--effort` and `--thinking-display` are all spawn-time
@@ -965,7 +982,14 @@ export async function ensureClaudeProcess(
     const modeChanged = needsRestartForMode(liveMode, inputMode);
     const effortChanged = needsRestartForEffort(liveEffort, effortLevel);
     const thinkingDisplayChanged = needsRestartForThinkingDisplay(liveThinkingDisplay, thinkingDisplay);
-    if (!modeChanged && !effortChanged && !thinkingDisplayChanged) {
+    // A running CLI also keeps the `promptSuggestionEnabled` it started under, and goes on writing suggestions
+    // (and spending usage on them) after the user turns them off (measured on CLI 2.1.332). Nothing is worth
+    // cutting off for this one, so it waits for a moment when the CLI has nothing in hand.
+    const promptSuggestionChanged =
+      connections.getPromptSuggestionEnabled(targetSessionId) !== promptSuggestionEnabled &&
+      connections.isSafeToRestart(targetSessionId) &&
+      !peekWorkflowTracker()?.hasRunning(targetSessionId);
+    if (!modeChanged && !effortChanged && !thinkingDisplayChanged && !promptSuggestionChanged) {
       console.error(
         '[node-backend]',
         `Reusing existing process for session ${targetSessionId} (PID: ${existingSession.process.pid})`,
@@ -979,6 +1003,7 @@ export async function ensureClaudeProcess(
       modeChanged && `permission mode (${liveMode} -> ${inputMode})`,
       effortChanged && `effort level (${liveEffort} -> ${effortLevel ?? null})`,
       thinkingDisplayChanged && `thinking display (${liveThinkingDisplay} -> ${thinkingDisplay ?? null})`,
+      promptSuggestionChanged && `prompt suggestions (${!promptSuggestionEnabled} -> ${promptSuggestionEnabled})`,
     ].filter(Boolean);
     console.error(
       '[node-backend]',
@@ -1029,7 +1054,9 @@ export async function ensureClaudeProcess(
   console.error('[node-backend]', `Working directory: ${workingDir}`);
   console.error('[node-backend]', `Session: ${targetSessionId} (${sessionFlag})`);
 
-  const args = buildClaudeArgs(sessionFlag, targetSessionId, inputMode, model, effortLevel, thinkingDisplay);
+  const args = buildClaudeArgs(
+    sessionFlag, targetSessionId, inputMode, model, effortLevel, thinkingDisplay, await cliTakesPromptSuggestionsFlag(),
+  );
   // An installed-and-enabled session MCP is looked up per spawn: the setting is the user's, and a
   // change must apply to the next CLI that starts without restarting this backend.
   const installedSessionMcp = process.env.SWTTCH_SESSION_MCP_BIN
@@ -1124,6 +1151,7 @@ export async function ensureClaudeProcess(
   // Same for the thinking display: `--thinking-display` holds for the life of the
   // process, so a later spawn compares against what this one started under.
   connections.setThinkingDisplay(targetSessionId, thinkingDisplay ?? null);
+  connections.setPromptSuggestionEnabled(targetSessionId, promptSuggestionEnabled);
   // Remember which saved account this process authenticated as. The credential slot
   // is shared backend-wide, so by the time this session hits a usage limit the
   // registry may name a different account entirely — one another session switched

@@ -166,8 +166,9 @@
         "empty": "(فارغ)"
       }
     },
-    "renameSuggestion": {
-      "hint": "(Tab للإكمال)"
+    "inputSuggestion": {
+      "hint": "(Tab للإكمال)",
+      "accept": "قبول"
     },
     "queuedMessages": {
       "remove": "إزالة من قائمة الانتظار",

@@ -134,6 +134,11 @@ interface SessionRecord {
    */
   thinkingDisplay: string | null;
   /**
+   * The `promptSuggestionEnabled` setting the live CLI was started under. The CLI keeps it for the life of the
+   * process, so a change reaches it only through a restart.
+   */
+  promptSuggestionEnabled: boolean;
+  /**
    * Saved account the LIVE process authenticated as. Credentials are read at spawn
    * from one shared slot, so a switch made for ANOTHER session does not reach this
    * one: the process keeps running as whoever it started as until it is restarted.
@@ -160,6 +165,12 @@ interface SessionRecord {
    * this session's CLI be stopped": a CLI with an open request is waiting on a person.
    */
   openRequests: Map<string, Record<string, unknown>>;
+  /**
+   * The `prompt_suggestion` event that followed the last answer, exactly as the CLI
+   * wrote it, until another turn starts or the process ends. The CLI does not write it
+   * to the transcript, so a screen that attaches later gets it from here.
+   */
+  promptSuggestion: Record<string, unknown> | null;
 }
 
 interface ClientRecord {
@@ -749,6 +760,7 @@ export class ConnectionManager {
       }
       // A process that died ends the turn for whoever waits for it, though no `result` will come.
       recordTurnEnd(sessionId);
+      session.promptSuggestion = null;
     }
 
     if (type === MessageType.CLI_EVENT) {
@@ -763,6 +775,8 @@ export class ConnectionManager {
       }
       if (payload.type === 'result') session.turnUnanswered = false;
       else if (startsTurn(payload)) session.turnUnanswered = true;
+      if (payload.type === 'prompt_suggestion') session.promptSuggestion = payload;
+      else if (startsTurn(payload)) session.promptSuggestion = null;
       if (schedulesWork(payload)) session.holdsScheduledWork = true;
     }
 
@@ -898,11 +912,18 @@ export class ConnectionManager {
 
     // A screen that was not there when the CLI asked still has to be able to answer.
     this.sendOpenRequests(connectionId, sessionId);
+    this.sendPromptSuggestion(connectionId, sessionId);
   }
 
   /** Whether [connectionId] is already watching [sessionId]. */
   isSubscribed(connectionId: string, sessionId: string): boolean {
     return this.clientMap.get(connectionId)?.subscribedSessionId === sessionId;
+  }
+
+  /** Send one screen the suggestion still standing for [sessionId], if there is one. */
+  sendPromptSuggestion(connectionId: string, sessionId: string): void {
+    const suggestion = this.sessionRegistry.get(sessionId)?.promptSuggestion;
+    if (suggestion) this.sendTo(connectionId, MessageType.CLI_EVENT, suggestion);
   }
 
   /** Send one screen every question of [sessionId] that nobody has answered yet. */
@@ -1014,7 +1035,9 @@ export class ConnectionManager {
   /** A message was handed to this session's CLI: its turn is open from now, before the CLI has said a word. */
   noteTurnStarted(sessionId: string): void {
     const session = this.sessionRegistry.get(sessionId);
-    if (session) session.turnUnanswered = true;
+    if (!session) return;
+    session.turnUnanswered = true;
+    session.promptSuggestion = null;
   }
 
   /**
@@ -1054,6 +1077,17 @@ export class ConnectionManager {
       if (everyScreenHidden) ids.push(session.sessionId);
     }
     return ids;
+  }
+
+  /**
+   * Whether the session's CLI can be stopped without cutting anything off: no turn waits for its `result`,
+   * nothing is scheduled inside it and no card waits for a person. Background work of its own lives elsewhere
+   * and is checked by the caller.
+   */
+  isSafeToRestart(sessionId: string): boolean {
+    const session = this.sessionRegistry.get(sessionId);
+    if (!session) return true;
+    return !session.turnUnanswered && !session.holdsScheduledWork && session.openRequests.size === 0;
   }
 
   /**
@@ -1422,8 +1456,10 @@ export class ConnectionManager {
         effortLevel: null,
         effortPick: null,
         thinkingDisplay: null,
+        promptSuggestionEnabled: true,
         accountId: null,
         openRequests: new Map(),
+        promptSuggestion: null,
         turnUnanswered: false,
         holdsScheduledWork: false,
       };
@@ -1452,6 +1488,7 @@ export class ConnectionManager {
     if (!proc) session.effortLevel = null;
     // And the thinking display, pinned the same way.
     if (!proc) session.thinkingDisplay = null;
+    if (!proc) session.promptSuggestionEnabled = true;
     // Same for the account: no process means nothing is authenticated as anyone.
     if (!proc) session.accountId = null;
   }
@@ -1525,6 +1562,17 @@ export class ConnectionManager {
   /** Thinking display the session's live CLI was started with, or null when none was passed. */
   getThinkingDisplay(sessionId: string): string | null {
     return this.sessionRegistry.get(sessionId)?.thinkingDisplay ?? null;
+  }
+
+  /** Record the `promptSuggestionEnabled` setting the session's live CLI process was started under. */
+  setPromptSuggestionEnabled(sessionId: string, enabled: boolean): void {
+    const session = this.getOrCreateSession(sessionId);
+    session.promptSuggestionEnabled = enabled;
+  }
+
+  /** Setting the session's live CLI was started under; on, the CLI's default, when nothing was recorded. */
+  getPromptSuggestionEnabled(sessionId: string): boolean {
+    return this.sessionRegistry.get(sessionId)?.promptSuggestionEnabled ?? true;
   }
 
   /** Record the saved account the session's live CLI process was spawned as. */
