@@ -49,31 +49,13 @@ describe('findBackgroundTaskOutputPath: the record kept beside the session', () 
     expect(await findBackgroundTaskOutputPath({ taskId: 'abc123', workingDir: '/work/proj' })).toEqual({ path: null });
   });
 
-  it('finds nothing for another agent, or for an agent of another project', async () => {
+  it('finds nothing for another session, another agent, or an agent of another project', async () => {
     await writeRecord('sess1', 'abc123');
     const { findBackgroundTaskOutputPath } = await import('../findBackgroundTaskOutputPath');
 
+    expect(await findBackgroundTaskOutputPath({ taskId: 'abc123', workingDir: '/work/proj', sessionId: 'sess2' })).toEqual({ path: null });
     expect(await findBackgroundTaskOutputPath({ taskId: 'zzz', workingDir: '/work/proj', sessionId: 'sess1' })).toEqual({ path: null });
     expect(await findBackgroundTaskOutputPath({ taskId: 'abc123', workingDir: '/work/other', sessionId: 'sess1' })).toEqual({ path: null });
-  });
-
-  // A forked conversation carries the calls but not the records: those stay beside the session they ran in.
-  it('finds an agent recorded by the session this one was forked from', async () => {
-    const file = await writeRecord('sess1', 'abc123');
-    await writeRecord('sess0', 'other');
-    const { findBackgroundTaskOutputPath } = await import('../findBackgroundTaskOutputPath');
-
-    const result = await findBackgroundTaskOutputPath({ taskId: 'abc123', workingDir: '/work/proj', sessionId: 'forked' });
-
-    expect(result).toEqual({ path: file });
-  });
-
-  it('takes the named session over another that holds a record of the same agent', async () => {
-    await writeRecord('sess1', 'abc123');
-    const named = await writeRecord('sess2', 'abc123');
-    const { findBackgroundTaskOutputPath } = await import('../findBackgroundTaskOutputPath');
-
-    expect(await findBackgroundTaskOutputPath({ taskId: 'abc123', workingDir: '/work/proj', sessionId: 'sess2' })).toEqual({ path: named });
   });
 
   /** The file the runtime directory holds for a task, as the CLI lays it out outside Windows. */

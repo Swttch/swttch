@@ -81,12 +81,6 @@ describe('useBackgroundTaskOutput', () => {
     expect(result.current.text).toBe('');
   });
 
-  // #782: a branched conversation is shown the record only up to where it branched, so the backend is told who asks.
-  it('names the conversation that is looking, when it is given', () => {
-    renderHook(() => useBackgroundTaskOutput('/x/y.output', 'session-1'));
-    expect(sendRawMock).toHaveBeenCalledWith(MessageType.WATCH_BACKGROUND_TASK_OUTPUT, { outputFile: '/x/y.output', sessionId: 'session-1' });
-  });
-
   it('unsubscribes and sends UNWATCH_BACKGROUND_TASK_OUTPUT on unmount', () => {
     const { unmount } = renderHook(() => useBackgroundTaskOutput('/x/y.output'));
 

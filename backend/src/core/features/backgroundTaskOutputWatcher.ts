@@ -14,8 +14,6 @@ const RETRY_MS = 500;
 interface Watcher {
   /** How many pages of an agent's record this subscriber has asked for; each push covers them all (see conversationWindow.ts). */
   pages: number;
-  /** The conversation this subscriber is looking from (see branchPoint.ts). */
-  sessionId?: string;
   fsWatcher?: FSWatcher;
   /**
    * Set once a watch has started. A watch that starts again (the file was missing at first, or was replaced) sends what
@@ -37,14 +35,14 @@ function key(connectionId: string, outputFile: string): string {
 }
 
 async function pushOutput(connectionId: string, outputFile: string, connections: ConnectionManager): Promise<void> {
-  const { pages = 1, sessionId } = watchers.get(key(connectionId, outputFile)) ?? {};
+  const pages = watchers.get(key(connectionId, outputFile))?.pages ?? 1;
   // The CLI closes the log with `[exited with code N]` / `[killed]`, and for a
   // task whose owning CLI died that line is the only notice we ever get that it
   // is over. This file changing is the moment that line appears, so it is also
   // the moment to stop the panel claiming the task is still running.
   peekWorkflowTracker()?.settleByOutputFile(outputFile);
 
-  const result = await loadBackgroundTaskOutput({ outputFile, pages, ...(sessionId ? { sessionId } : {}) });
+  const result = await loadBackgroundTaskOutput({ outputFile, pages });
   connections.sendTo(connectionId, MessageType.BACKGROUND_TASK_OUTPUT_CHANGED, {
     outputFile,
     text: result.text,
@@ -65,12 +63,11 @@ export function watchBackgroundTaskOutput(
   connectionId: string,
   outputFile: string,
   connections: ConnectionManager,
-  sessionId?: string,
 ): void {
   const k = key(connectionId, outputFile);
   if (watchers.has(k)) return;
 
-  const entry: Watcher = { pages: 1, sessionId };
+  const entry: Watcher = { pages: 1 };
   watchers.set(k, entry);
 
   // Send the current content immediately so the caller doesn't have to wait

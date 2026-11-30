@@ -17,8 +17,6 @@ import { runFactsOfTask } from './AgentDetailHeader';
 interface Props {
   task: WorkflowTask;
   outputFile: string | undefined;
-  /** The conversation the window is opened from, so that a record borrowed from another one ends where they parted. */
-  sessionId?: string | null;
   /** The lookup came to nothing for a task that is over: there is no file to wait for. */
   unavailable?: boolean;
   /**
@@ -44,11 +42,11 @@ interface Props {
  * bytes, so parsing the pushed text into entries is a frontend-only concern.
  */
 export function AgentOutputTranscriptBody(props: Props) {
-  const { task, outputFile, sessionId, unavailable = false, sendCount, compact } = props;
+  const { task, outputFile, unavailable = false, sendCount, compact } = props;
   const { t } = useTranslation('chat');
   const isRunning = task.status === 'running';
 
-  const { text, loading, truncated, loadEarlier, loadingEarlier } = useBackgroundTaskOutput(outputFile, sessionId);
+  const { text, loading, truncated, loadEarlier, loadingEarlier } = useBackgroundTaskOutput(outputFile);
 
   const messages = useMemo(() => {
     if (!text) return [];

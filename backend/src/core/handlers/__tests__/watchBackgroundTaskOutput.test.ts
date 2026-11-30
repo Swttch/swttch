@@ -27,21 +27,7 @@ describe('watchBackgroundTaskOutputHandler', () => {
 
     watchBackgroundTaskOutputHandler('conn-1', message, connections, {} as Bridge);
 
-    expect(watchBackgroundTaskOutput).toHaveBeenCalledWith('conn-1', '/x/y.output', connections, undefined);
-  });
-
-  // #782: the conversation that is looking goes with the subscription (see branchPoint.ts).
-  it('passes on the session that is looking', () => {
-    const connections = {} as ConnectionManager;
-    const message: IPCMessage = {
-      type: MessageType.WATCH_BACKGROUND_TASK_OUTPUT,
-      payload: { outputFile: '/x/y.output', sessionId: 'session-1' },
-      timestamp: 0,
-    };
-
-    watchBackgroundTaskOutputHandler('conn-1', message, connections, {} as Bridge);
-
-    expect(watchBackgroundTaskOutput).toHaveBeenCalledWith('conn-1', '/x/y.output', connections, 'session-1');
+    expect(watchBackgroundTaskOutput).toHaveBeenCalledWith('conn-1', '/x/y.output', connections);
   });
 
   it('does nothing when outputFile is missing from the payload', () => {

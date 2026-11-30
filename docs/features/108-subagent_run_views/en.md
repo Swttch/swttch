@@ -97,7 +97,7 @@ An agent started in the background keeps working after Claude has answered. In t
 - **The line that started the agent.** While one agent still works, the line shows its name and nothing else, with no seconds and no moving mark. When two or more work, it counts them: **Running 2 subagents**. Opened, each line says **Running subagent** or **Ran subagent** and the name, which opens that run.
 - **An agent that is sent another message.** The line that first started it stays as it finished. The new run belongs to the message, to the line under the chat and to the panel, where its seconds, tokens and result are this run's own.
 - **The order in the panel.** Running tasks are listed from the oldest to the newest, and an agent that was woken again counts from that moment. Finished ones are listed with the latest on top.
-- **A branched conversation** shows an agent it carried over only up to the point where the branch was made, even if the agent went on to write more in the original conversation.
+- **A forked conversation** gets its own copy of the agents' records, as they stood when the fork was made. Its agents open there and can be sent another message, also after the original conversation is deleted, and what the original's agents write later does not show. A conversation forked with the terminal's `claude`, or with an earlier version of the plugin, has no copy, so its agents may open empty.
 
 ![A chat with the line "1 subagent working, 1 background command running" under the last answer, and the Background tasks panel beside it listing the two running tasks above the finished ones.](./assets/working-in-the-background.png)
 
