@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useCoveredByHost } from '@/hooks/useCoveredByHost';
 import { BLOCKED, BOARD, MAX_SHAPES, shapesAt, type MarkShape, type WorkingActivity } from './workingMarkMotion';
 
 export type { WorkingActivity } from './workingMarkMotion';
@@ -35,6 +36,7 @@ function place(element: SVGEllipseElement | null, shape: MarkShape | undefined):
  */
 export function WorkingMark({ activity = 'think', size = 20 }: { activity?: WorkingActivity; size?: number }) {
   const shapes = useRef<Array<SVGEllipseElement | null>>([]);
+  const covered = useCoveredByHost();
 
   useEffect(() => {
     if (activity === 'blocked') return;
@@ -43,14 +45,14 @@ export function WorkingMark({ activity = 'think', size = 20 }: { activity?: Work
       SLOTS.forEach((slot) => place(shapes.current[slot], now[slot]));
     };
     draw(0);
-    if (reducedMotion() || typeof requestAnimationFrame !== 'function') return;
+    if (covered || reducedMotion() || typeof requestAnimationFrame !== 'function') return;
     const started = performance.now();
     let frame = requestAnimationFrame(function step(now) {
       draw(now - started);
       frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [activity]);
+  }, [activity, covered]);
 
   return (
     <svg

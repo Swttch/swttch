@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SCRAMBLE_CHARS } from './constants.ts';
+import { useCoveredByHost } from '@/hooks/useCoveredByHost';
 
 // 스크램블 애니메이션 훅
 export function useScramble(target: string, onDone?: () => void) {
@@ -7,10 +8,18 @@ export function useScramble(target: string, onDone?: () => void) {
     const rafRef = useRef<number | null>(null);
     const lastTimeRef = useRef<number>(0);
     const indexRef = useRef<number>(0);
+    const covered = useCoveredByHost();
 
     useEffect(() => {
         indexRef.current = 0;
         lastTimeRef.current = 0;
+
+        // Nobody sees the letters settle: show the word.
+        if (covered) {
+            setDisplay(target);
+            onDone?.();
+            return;
+        }
 
         const animate = (now: number) => {
             if (now - lastTimeRef.current >= 40) {
@@ -60,7 +69,7 @@ export function useScramble(target: string, onDone?: () => void) {
                 cancelAnimationFrame(rafRef.current);
             }
         };
-    }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [target, covered]); // eslint-disable-line react-hooks/exhaustive-deps
 
     return display;
 }
