@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mkdtemp, readFile, readdir, writeFile, chmod } from 'fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, writeFile, chmod } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -282,5 +282,73 @@ describe('forkSessionHandler', () => {
 
       expect(ackOf(connections)?.status).toBe('error');
     });
+  });
+});
+
+// A fork shows the sub-agents it carried over, so it gets its own copy of what they had written by then (#782).
+describe('forkSessionHandler: the records of the sub-agents', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const at = (second: number) => `2026-01-01T00:00:${String(second).padStart(2, '0')}.000Z`;
+  const line = (second: number, text: string) => JSON.stringify({ type: 'assistant', timestamp: at(second), text });
+
+  async function writeOrigin(records: Record<string, string>): Promise<string> {
+    const dir = await writeSession('origin', [
+      { ...user('u1', 'first question'), timestamp: at(1) },
+      { ...assistant('a1', 'first answer'), timestamp: at(10) },
+      { ...user('u2', 'second question'), timestamp: at(20) },
+      { ...assistant('a2', 'second answer'), timestamp: at(30) },
+    ]);
+    await mkdir(join(dir, 'origin', 'subagents'), { recursive: true });
+    for (const [name, content] of Object.entries(records)) await writeFile(join(dir, 'origin', 'subagents', name), content);
+    return dir;
+  }
+
+  async function forkedRecords(dir: string, connections: ConnectionManager): Promise<Record<string, string>> {
+    const folder = join(dir, ackOf(connections)!.sessionId!, 'subagents');
+    const names = await readdir(folder).catch(() => [] as string[]);
+    return Object.fromEntries(await Promise.all(names.map(async (name) => [name, await readFile(join(folder, name), 'utf8')])));
+  }
+
+  it('copies a record and the file naming its call', async () => {
+    const record = `${line(2, 'asked')}\n${line(5, 'done')}\n`;
+    const dir = await writeOrigin({ 'agent-abc.jsonl': record, 'agent-abc.meta.json': '{"toolUseId":"toolu_1"}' });
+    const connections = createMockConnections();
+
+    await fork(connections, { sessionId: 'origin', sendUuid: 'u2', workingDir: '/repo' });
+
+    expect(await forkedRecords(dir, connections)).toEqual({ 'agent-abc.jsonl': record, 'agent-abc.meta.json': '{"toolUseId":"toolu_1"}' });
+  });
+
+  it('ends a record where the branch ends', async () => {
+    const dir = await writeOrigin({ 'agent-abc.jsonl': `${line(2, 'asked')}\n${line(25, 'woken after the branch point')}\n` });
+    const connections = createMockConnections();
+
+    await fork(connections, { sessionId: 'origin', throughUuid: 'a1', workingDir: '/repo' });
+
+    expect(await forkedRecords(dir, connections)).toEqual({ 'agent-abc.jsonl': `${line(2, 'asked')}\n` });
+  });
+
+  it('leaves out an agent that started after the branch ends', async () => {
+    const dir = await writeOrigin({ 'agent-late.jsonl': `${line(22, 'asked')}\n`, 'agent-late.meta.json': '{}' });
+    const connections = createMockConnections();
+
+    await fork(connections, { sessionId: 'origin', sendUuid: 'u2', workingDir: '/repo' });
+
+    expect(await forkedRecords(dir, connections)).toEqual({});
+  });
+
+  it('still branches when one record cannot be read', async () => {
+    const dir = await writeOrigin({ 'agent-good.jsonl': `${line(2, 'asked')}\n` });
+    await mkdir(join(dir, 'origin', 'subagents', 'agent-bad.jsonl'));
+    const connections = createMockConnections();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await fork(connections, { sessionId: 'origin', sendUuid: 'u2', workingDir: '/repo' });
+
+    expect(ackOf(connections)?.status).toBe('ok');
+    expect(Object.keys(await forkedRecords(dir, connections))).toEqual(['agent-good.jsonl']);
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
   });
 });

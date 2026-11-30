@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { LoadedMessageDto } from '../../../types';
 import { isContentBlockArray } from '../../../types';
-import { ContentBlockType, type ToolUseBlockDto } from '../../../dto/message/ContentBlockDto';
+import { ContentBlockType, type ToolResultBlockDto, ToolUseBlockDto } from '../../../dto/message/ContentBlockDto';
 import { baseName, pathOf, toolKindOf, type ToolKind } from './toolSummary';
 import { isCardTool, type ToolCall } from './buildSegments';
 import type { WorkingActivity } from './WorkingMark';
@@ -60,8 +60,11 @@ export function isASend(message: LoadedMessageDto): boolean {
 /**
  * The call the running turn is waiting on, read from the newest entries: the last tool call that has no result yet.
  * Null when nothing is being waited on, which is when the model is thinking or writing.
+ *
+ * A result is either folded into its call or, in the stream's own entries, a message of its own after the call.
  */
 export function runningActivity(messages: LoadedMessageDto[]): StreamingActivity | null {
+  const answered = new Set<string>();
   for (let index = messages.length - 1, seen = 0; index >= 0 && seen < LOOK_BACK; index--, seen++) {
     const message = messages[index];
     if (isASend(message)) return null;
@@ -69,9 +72,10 @@ export function runningActivity(messages: LoadedMessageDto[]): StreamingActivity
     if (!isContentBlockArray(content)) continue;
     for (let at = content.length - 1; at >= 0; at--) {
       const block = content[at];
+      if (block.type === ContentBlockType.ToolResult) answered.add((block as ToolResultBlockDto).tool_use_id);
       if (block.type !== ContentBlockType.ToolUse) continue;
       const toolUse = block as ToolUseBlockDto;
-      if (toolUse.tool_result) continue;
+      if (toolUse.tool_result || answered.has(toolUse.id)) continue;
       // A question, a plan, what was sent: drawn as a card of its own, not as a call in a run, so no run can say it is working.
       if (isCardTool(toolUse.name, toolUse.input as Record<string, unknown> | undefined)) return null;
       return activityOfCall({ toolUse, message });

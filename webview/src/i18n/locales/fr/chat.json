@@ -1361,10 +1361,11 @@
       "fetched": "Récupéré",
       "searchedWeb": "A recherché sur le web",
       "stoppedTask": "Tâche arrêtée",
-      "ranAgent": "A exécuté l'agent",
+      "ranAgent": "Sous-agent exécuté",
       "ranWorkflow": "Workflow exécuté",
       "usedLabel": "Utilisé {{label}}",
-      "ranAgents": "A exécuté {{count}} agents",
+      "ranAgents": "A exécuté {{count}} sous-agents",
+      "runningAgents": "Exécution de {{count}} sous-agents en cours",
       "view_normal": "Passage à la vue normale effectué",
       "view_thinking": "Vue Réflexion activée",
       "view_verbose": "Passé à la vue détaillée",
@@ -1393,6 +1394,28 @@
       "rewindHint": "Remet les fichiers modifiés depuis ce message dans leur état d’alors. La conversation reste telle quelle.",
       "read": "Lu"
     },
+    "backgroundWork": {
+      "subagents": "{{count}} sous-agents en cours",
+      "subagents_one": "{{count}} sous-agent en cours",
+      "subagents_other": "{{count}} sous-agents en cours",
+      "subagents_many": "{{count}} sous-agents en cours",
+      "shell": "{{count}} commandes en cours d’exécution en arrière-plan",
+      "shell_one": "{{count}} commande en cours d’exécution en arrière-plan",
+      "shell_other": "{{count}} commandes en cours d’exécution en arrière-plan",
+      "shell_many": "{{count}} commandes en cours d’exécution en arrière-plan",
+      "workflow": "{{count}} flux de travail en arrière-plan en cours d’exécution",
+      "workflow_one": "{{count}} flux de travail en arrière-plan en cours d’exécution",
+      "workflow_other": "{{count}} flux de travail en arrière-plan en cours d’exécution",
+      "workflow_many": "{{count}} flux de travail en arrière-plan en cours d’exécution",
+      "task": "{{count}} tâches en arrière-plan en cours d’exécution",
+      "task_one": "{{count}} tâche en arrière-plan en cours d’exécution",
+      "task_other": "{{count}} tâches en arrière-plan en cours d’exécution",
+      "task_many": "{{count}} tâches en arrière-plan en cours d’exécution",
+      "finished": "{{count}} tâches terminées",
+      "finished_one": "{{count}} tâche terminée",
+      "finished_other": "{{count}} tâches terminées",
+      "finished_many": "{{count}} tâches terminées"
+    },
     "streaming": {
       "seconds": "{{seconds}} s",
       "thinking": "Réflexion en cours",
@@ -1406,7 +1429,7 @@
         "fetching": "Récupération",
         "pageScript": "Exécution du script de la page",
         "command": "Exécution d’une commande",
-        "agent": "Exécution d’un agent"
+        "agent": "Sous-agent en cours d'exécution"
       }
     }
   },

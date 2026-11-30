@@ -12,7 +12,7 @@ vi.mock('os', async (importOriginal) => {
   return { ...actual, homedir: () => dir };
 });
 
-import { reconstructWorkflowTasks, WorkflowProgressTracker } from '../workflow-tracker';
+import { createWorkflowProjection, reconstructWorkflowTasks, WorkflowProgressTracker } from '../workflow-tracker';
 import type { ConnectionManager } from '../../../ws/connection-manager';
 import type { WorkflowTask } from '../../../shared';
 
@@ -1465,6 +1465,26 @@ describe('a resumed agent stays one task', () => {
     expect(last().endedAt).toBeUndefined();
   });
 
+  // The run on screen is the resumed one, so its clock starts there; the row keeps the launch time (#782).
+  it('notes when the resumed run started, which the launch has no need of', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1_000);
+      const { tracker, last } = makeTracker();
+      tracker.handleEvent('s1', launch);
+      expect(last().runStartedAt).toBeUndefined();
+      tracker.handleEvent('s1', finished);
+
+      vi.setSystemTime(60_000);
+      tracker.handleEvent('s1', resume);
+
+      expect(last().runStartedAt).toBe(60_000);
+      expect(last().startedAt).toBe(1_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // A resume reports `description: "(resumed)"` and the resuming message as its
   // prompt. Writing those over the row would erase what it has been about.
   it('keeps the name and start time the launch gave it', () => {
@@ -1591,5 +1611,344 @@ describe('how a task ended, in our words', () => {
     expect(last().status).toBe('completed');
     // The word itself is not lost — it is on the event, kept whole.
     expect(last().events?.task_notification?.['status']).toBe('something-new');
+  });
+});
+
+// Resuming an agent runs it again under the SendMessage call's id and notifies under that id, with the same task id.
+// The live tracker folds that into the one task and shows the latest run's figures, so a reload has to as well (#782).
+describe('reconstructWorkflowTasks: a resumed agent', () => {
+  const at = (second: number) => `2026-01-01T00:00:${String(second).padStart(2, '0')}.000Z`;
+
+  const call = (background: boolean) => ({
+    type: 'assistant',
+    timestamp: at(0),
+    message: {
+      role: 'assistant',
+      content: [{ type: 'tool_use', id: 'toolu_a', name: 'Agent', input: { description: 'x', run_in_background: background } }],
+    },
+  });
+
+  const answer = (text: string) => ({
+    type: 'user',
+    timestamp: at(1),
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_a', content: text }] },
+  });
+
+  const notice = (toolUseId: string, second: number, summary: string, toolUses: number, durationMs: number) => ({
+    type: 'user',
+    timestamp: at(second),
+    message: {
+      role: 'user',
+      content: [
+        '<task-notification>',
+        '<task-id>a1</task-id>',
+        `<tool-use-id>${toolUseId}</tool-use-id>`,
+        '<status>completed</status>',
+        `<summary>${summary}</summary>`,
+        `<usage><tool_uses>${toolUses}</tool_uses><duration_ms>${durationMs}</duration_ms></usage>`,
+        '</task-notification>',
+      ].join('\n'),
+    },
+  });
+
+  const launched = answer('Async agent launched successfully.\nagentId: a1\noutput_file: /tmp/tasks/a1.output');
+
+  it('shows the latest run, in the one task the agent was launched as', async () => {
+    const tasks = await reconstructWorkflowTasks([
+      call(true),
+      launched,
+      notice('toolu_a', 2, 'first', 1, 2000),
+      notice('toolu_send', 9, 'second', 0, 1000),
+    ]);
+
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].toolUseId).toBe('toolu_a');
+    expect(tasks[0].usage).toEqual({ tool_uses: 0, duration_ms: 1000 });
+    expect(tasks[0].summary).toBe('second');
+    expect(tasks[0].startedAt).toBe(Date.parse(at(0)));
+    expect(tasks[0].endedAt).toBe(Date.parse(at(9)));
+  });
+
+  // One notice can be written twice, when it is queued and when it is handed over.
+  it('keeps when a resumed run ended if its notice is written again', async () => {
+    const tasks = await reconstructWorkflowTasks([
+      call(true),
+      launched,
+      notice('toolu_a', 2, 'first', 1, 2000),
+      notice('toolu_send', 9, 'second', 0, 1000),
+      notice('toolu_send', 20, 'second', 0, 1000),
+    ]);
+
+    expect(tasks[0].endedAt).toBe(Date.parse(at(9)));
+  });
+
+  it('takes the resumed run of an agent that first ran in the foreground', async () => {
+    const tasks = await reconstructWorkflowTasks([
+      call(false),
+      answer('the report\nagentId: a1'),
+      notice('toolu_send', 9, 'second', 0, 1000),
+    ]);
+
+    expect(tasks[0].usage).toEqual({ tool_uses: 0, duration_ms: 1000 });
+    expect(tasks[0].endedAt).toBe(Date.parse(at(9)));
+  });
+
+  it('leaves a task alone when a notice names another task id', async () => {
+    const other = notice('toolu_send', 9, 'other', 7, 7000);
+    other.message.content = other.message.content.replace('<task-id>a1</task-id>', '<task-id>b2</task-id>');
+
+    const tasks = await reconstructWorkflowTasks([call(true), launched, notice('toolu_a', 2, 'first', 1, 2000), other]);
+
+    expect(tasks[0].summary).toBe('first');
+    expect(tasks[0].endedAt).toBe(Date.parse(at(2)));
+  });
+});
+
+// The CLI being closed, or this backend started again, drops what was tracked. An agent can still be resumed after
+// either, and the run has to join the task it was launched as, or the panel lists the one agent twice (#782).
+describe('a resumed agent the tracker had let go of', () => {
+  function makeTracker() {
+    const broadcasts: WorkflowTask[] = [];
+    const connections = {
+      broadcastToSession: (_sessionId: string, _type: string, payload: Record<string, unknown>) => {
+        broadcasts.push(JSON.parse(JSON.stringify(payload)) as WorkflowTask);
+      },
+    } as unknown as ConnectionManager;
+    const tracker = WorkflowProgressTracker.create(connections);
+    return { tracker, broadcasts, last: () => broadcasts[broadcasts.length - 1] };
+  }
+
+  const started = (toolUseId: string, description: string) => ({
+    type: 'system',
+    subtype: 'task_started',
+    tool_use_id: toolUseId,
+    task_id: 'a1',
+    task_type: 'local_agent',
+    description,
+  });
+
+  const ended = (toolUseId: string) => ({
+    type: 'system',
+    subtype: 'task_notification',
+    tool_use_id: toolUseId,
+    task_id: 'a1',
+    status: 'completed',
+  });
+
+  const rebuilt = (over: Partial<WorkflowTask> = {}): WorkflowTask => ({
+    toolUseId: 'toolu_a',
+    taskId: 'a1',
+    taskType: 'local_agent',
+    name: 'Twice check',
+    description: 'Twice check',
+    status: 'completed',
+    startedAt: 5,
+    endedAt: 9,
+    outputFile: '/tmp/a1.output',
+    phases: [],
+    agents: [],
+    ...over,
+  });
+
+  const expectOneTask = (broadcasts: WorkflowTask[]) =>
+    expect([...new Set(broadcasts.map((task) => task.toolUseId))]).toEqual(['toolu_a']);
+
+  it('joins the task it ran as before the CLI was closed', () => {
+    const { tracker, broadcasts, last } = makeTracker();
+    tracker.handleEvent('s1', started('toolu_a', 'Twice check'));
+    tracker.handleEvent('s1', ended('toolu_a'));
+    tracker.stopSession('s1');
+
+    tracker.handleEvent('s1', started('toolu_send', '(resumed)'));
+
+    expectOneTask(broadcasts);
+    expect(last()).toMatchObject({ name: 'Twice check', status: 'running' });
+    expect(last().endedAt).toBeUndefined();
+    expect(last().events?.task_started).toHaveLength(2);
+  });
+
+  it('joins the task a session read back from its record names', () => {
+    const { tracker, broadcasts, last } = makeTracker();
+    tracker.rememberAgents('s1', [rebuilt()]);
+
+    tracker.handleEvent('s1', started('toolu_send', '(resumed)'));
+
+    expect(last()).toMatchObject({ name: 'Twice check', status: 'running', startedAt: 5, outputFile: '/tmp/a1.output' });
+    expect(tracker.isRunning('s1', 'toolu_a')).toBe(true);
+    expect(tracker.liveTask('s1', 'toolu_a')?.taskId).toBe('a1');
+
+    tracker.handleEvent('s1', ended('toolu_send'));
+
+    expectOneTask(broadcasts);
+    expect(last().status).toBe('completed');
+  });
+
+  it('announces nothing for what it was only told to remember', () => {
+    const { tracker, broadcasts } = makeTracker();
+
+    tracker.rememberAgents('s1', [rebuilt()]);
+
+    expect(broadcasts).toEqual([]);
+    expect(tracker.hasRunning('s1')).toBe(false);
+  });
+
+  it('keeps what it heard over what a later read of the record says', () => {
+    const { tracker, last } = makeTracker();
+    tracker.handleEvent('s1', started('toolu_a', 'Twice check'));
+    tracker.handleEvent('s1', ended('toolu_a'));
+    tracker.stopSession('s1');
+    tracker.rememberAgents('s1', [rebuilt()]);
+
+    tracker.handleEvent('s1', started('toolu_send', '(resumed)'));
+
+    expect(last().events?.task_started).toHaveLength(2);
+  });
+
+  it('does not reach into another session', () => {
+    const { tracker, last } = makeTracker();
+    tracker.rememberAgents('s1', [rebuilt()]);
+
+    tracker.handleEvent('s2', started('toolu_send', 'Twice check'));
+
+    expect(last().toolUseId).toBe('toolu_send');
+  });
+});
+
+// A failed or stopped run's notice says neither how long it took nor what it used, so neither can be carried over from
+// the run before it, and the span has to be measured from the call that resumed the agent (#782).
+describe('reconstructWorkflowTasks: a resumed run that did not end well', () => {
+  const at = (second: number) => `2026-01-01T00:00:${String(second).padStart(2, '0')}.000Z`;
+  const assistant = (second: number, id: string, name: string, input: Record<string, unknown>) => ({
+    type: 'assistant', timestamp: at(second), message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] },
+  });
+  const answer = (second: number, id: string, content: unknown) => ({
+    type: 'user', timestamp: at(second), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content }] },
+  });
+  const notice = (second: number, toolUseId: string, status: string, extra: string[] = []) => ({
+    type: 'user', timestamp: at(second),
+    message: { role: 'user', content: ['<task-notification>', '<task-id>a1</task-id>', `<tool-use-id>${toolUseId}</tool-use-id>`, `<status>${status}</status>`, '<summary>s</summary>', ...extra, '</task-notification>'].join('\n') },
+  });
+  const launched = [
+    assistant(0, 'toolu_a', 'Agent', { description: 'x', run_in_background: true }),
+    answer(1, 'toolu_a', 'Async agent launched successfully.\nagentId: a1\noutput_file: /tmp/a1.output'),
+    notice(2, 'toolu_a', 'completed', ['<usage><subagent_tokens>10</subagent_tokens><tool_uses>1</tool_uses><duration_ms>2000</duration_ms></usage>']),
+  ];
+  const resumed = [
+    assistant(40, 'toolu_send', 'SendMessage', { to: 'a1', message: 'again' }),
+    answer(41, 'toolu_send', [{ type: 'text', text: '{"success":true,"message":"Resuming agent a1","resumedAgentId":"a1"}' }]),
+  ];
+
+  it.each(['failed', 'killed'])('measures a %s run from the call that resumed it, with no figures from the run before', async (status) => {
+    const tasks = await reconstructWorkflowTasks([...launched, ...resumed, notice(47, 'toolu_send', status)]);
+
+    expect(tasks[0].runStartedAt).toBe(Date.parse(at(40)));
+    expect(tasks[0].endedAt).toBe(Date.parse(at(47)));
+    expect(tasks[0].usage).toBeUndefined();
+  });
+
+  it('measures a completed resumed run from its call too', async () => {
+    const tasks = await reconstructWorkflowTasks([...launched, ...resumed, notice(47, 'toolu_send', 'completed', ['<usage><duration_ms>6000</duration_ms></usage>'])]);
+
+    expect(tasks[0].runStartedAt).toBe(Date.parse(at(40)));
+    expect(tasks[0].usage).toEqual({ duration_ms: 6000 });
+  });
+
+  // The CLI was closed under it: nothing was ever told, and the run before it is not how this one ended.
+  it('shows a resumed run nobody was told the end of as stopped', async () => {
+    const tasks = await reconstructWorkflowTasks([...launched, ...resumed], () => false);
+
+    expect(tasks[0].status).toBe('stopped');
+    expect(tasks[0].runStartedAt).toBe(Date.parse(at(40)));
+    expect(tasks[0].endedAt).toBeUndefined();
+    expect(tasks[0].usage).toBeUndefined();
+    expect(tasks[0].summary).toBeUndefined();
+  });
+
+  it('leaves an agent as it was when a message only waits in its queue', async () => {
+    const queued = [
+      assistant(40, 'toolu_send', 'SendMessage', { to: 'a1', message: 'later' }),
+      answer(41, 'toolu_send', [{ type: 'text', text: '{"success":true,"message":"Message queued for delivery to a1"}' }]),
+    ];
+
+    const tasks = await reconstructWorkflowTasks([...launched, ...queued], () => false);
+
+    expect(tasks[0].status).toBe('completed');
+    expect(tasks[0].runStartedAt).toBeUndefined();
+  });
+
+  it('reads the same from the kept part of the transcript', async () => {
+    const full = [...launched, ...resumed, notice(47, 'toolu_send', 'failed')];
+    const projection = createWorkflowProjection();
+    for (const entry of full) projection.add(entry);
+
+    expect(await reconstructWorkflowTasks(projection.entriesFor(() => true))).toEqual(await reconstructWorkflowTasks(full));
+  });
+});
+
+// The desktop app clears what the earlier run reported when an agent runs again.
+describe('a resumed agent starts without the earlier run\'s figures', () => {
+  it('drops the usage, summary and result of the run before', () => {
+    const broadcasts: WorkflowTask[] = [];
+    const tracker = WorkflowProgressTracker.create({
+      broadcastToSession: (_s: string, _t: string, payload: Record<string, unknown>) => broadcasts.push(JSON.parse(JSON.stringify(payload)) as WorkflowTask),
+    } as unknown as ConnectionManager);
+    const started = (toolUseId: string) => ({ type: 'system', subtype: 'task_started', tool_use_id: toolUseId, task_id: 'a1', task_type: 'local_agent', description: 'x' });
+    tracker.handleEvent('s1', started('toolu_a'));
+    tracker.handleEvent('s1', { type: 'system', subtype: 'task_notification', tool_use_id: 'toolu_a', task_id: 'a1', status: 'completed', summary: 'first', usage: { total_tokens: 10, duration_ms: 2000 } });
+
+    tracker.handleEvent('s1', started('toolu_send'));
+
+    const running = broadcasts[broadcasts.length - 1];
+    expect(running.status).toBe('running');
+    expect(running.usage).toBeUndefined();
+    expect(running.summary).toBeUndefined();
+    expect(running.result).toBeUndefined();
+  });
+});
+
+// A call the user refuses never starts a task, yet its tool_use alone left a row behind that a reload showed as
+// running, with a stop button, for as long as the session lived (#782).
+describe('a call that was refused before its task began', () => {
+  const use = (id: string, name: string, input: Record<string, unknown>) => ({
+    type: 'assistant',
+    message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] },
+  });
+  const refused = (id: string) => ({
+    type: 'user',
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, is_error: true, content: 'User declined to run this tool.' }] },
+  });
+  const command = use('toolu_cmd', 'Bash', { command: 'node tick.js', description: 'tick', run_in_background: true });
+  const tracker = () => WorkflowProgressTracker.create({ broadcastToSession: vi.fn() } as unknown as ConnectionManager);
+
+  it('is not running work, and is not handed to a screen that attaches', () => {
+    const t = tracker();
+    t.handleEvent('s1', command);
+    t.handleEvent('s1', refused('toolu_cmd'));
+
+    expect(t.liveTask('s1', 'toolu_cmd')).toBeUndefined();
+    expect(t.isRunning('s1', 'toolu_cmd')).toBe(false);
+    expect(t.hasRunning('s1')).toBe(false);
+  });
+
+  it('has no task to hand over while it waits for an answer', () => {
+    const t = tracker();
+    t.handleEvent('s1', command);
+
+    expect(t.liveTask('s1', 'toolu_cmd')).toBeUndefined();
+    expect(t.hasRunning('s1')).toBe(false);
+  });
+
+  it('is not rebuilt as a task from the record', async () => {
+    const agent = use('toolu_agent', 'Agent', { description: 'work', run_in_background: true });
+    const tasks = await reconstructWorkflowTasks([command, refused('toolu_cmd'), agent, refused('toolu_agent')]);
+
+    expect(tasks).toEqual([]);
+  });
+
+  it('leaves a foreground agent whose report is an error as a failed one', async () => {
+    const agent = use('toolu_fg', 'Agent', { description: 'work', run_in_background: false });
+    const tasks = await reconstructWorkflowTasks([agent, refused('toolu_fg')]);
+
+    expect(tasks.map((task) => task.status)).toEqual(['failed']);
   });
 });

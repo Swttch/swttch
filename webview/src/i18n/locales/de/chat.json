@@ -1353,10 +1353,11 @@
       "fetched": "Abgerufen",
       "searchedWeb": "hat im Web gesucht",
       "stoppedTask": "Aufgabe gestoppt",
-      "ranAgent": "Agent ausgeführt",
+      "ranAgent": "Subagent ausgeführt",
       "ranWorkflow": "Workflow ausgeführt",
       "usedLabel": "{{label}} verwendet",
-      "ranAgents": "{{count}} Agenten ausgeführt",
+      "ranAgents": "{{count}} Subagenten ausgeführt",
+      "runningAgents": "{{count}} Subagenten werden ausgeführt",
       "view_normal": "Zur Ansicht „Normal“ gewechselt",
       "view_thinking": "Zur Ansicht „Denken“ gewechselt",
       "view_verbose": "Zur ausführlichen Ansicht gewechselt",
@@ -1384,6 +1385,23 @@
       "rewindHint": "Setzt die Dateien, die ab dieser Nachricht geändert wurden, auf den damaligen Stand zurück. Der Chat bleibt erhalten.",
       "read": "Gelesen"
     },
+    "backgroundWork": {
+      "subagents": "{{count}} Subagenten arbeiten",
+      "subagents_one": "{{count}} Subagent arbeitet",
+      "subagents_other": "{{count}} Subagenten arbeiten",
+      "shell": "{{count}} Hintergrundbefehle laufen",
+      "shell_one": "{{count}} Hintergrundbefehl läuft",
+      "shell_other": "{{count}} Hintergrundbefehle laufen",
+      "workflow": "{{count}} Hintergrund-Workflows laufen",
+      "workflow_one": "{{count}} Hintergrund-Workflow läuft",
+      "workflow_other": "{{count}} Hintergrund-Workflows laufen",
+      "task": "{{count}} Hintergrundaufgaben laufen",
+      "task_one": "{{count}} Hintergrundaufgabe läuft",
+      "task_other": "{{count}} Hintergrundaufgaben laufen",
+      "finished": "{{count}} Aufgaben abgeschlossen",
+      "finished_one": "{{count}} Aufgabe abgeschlossen",
+      "finished_other": "{{count}} Aufgaben abgeschlossen"
+    },
     "streaming": {
       "seconds": "{{seconds}} s",
       "thinking": "Denkt nach",
@@ -1397,7 +1415,7 @@
         "fetching": "Wird abgerufen",
         "pageScript": "Seitenskript ausführen",
         "command": "Befehl wird ausgeführt",
-        "agent": "Agent wird ausgeführt"
+        "agent": "Subagent wird ausgeführt"
       }
     }
   },

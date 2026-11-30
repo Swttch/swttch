@@ -10,6 +10,7 @@ import { useChatStreamContext } from '../../../contexts/ChatStreamContext';
 import { StreamErrorBanner } from '../StreamErrorBanner';
 import { TranscriptStreamingIndicator } from './TranscriptStreamingIndicator';
 import { TranscriptExternalWorking } from './TranscriptExternalWorking';
+import { TranscriptBackgroundWork } from './TranscriptBackgroundWork';
 import { TranscriptAwaitingInput } from './TranscriptAwaitingInput';
 import { TranscriptHeldMessages } from './TranscriptHeldMessages';
 import { TranscriptHeldWorking } from './TranscriptHeldWorking';
@@ -325,6 +326,8 @@ export function TranscriptArea(props: TranscriptAreaProps) {
       )}
       {/* A program this screen does not run works on the session (its turn is not streamed here): the session says so. */}
       {!isStreaming && <TranscriptExternalWorking sessionId={currentSessionId} />}
+      {/* Work that goes on behind a turn that is over; a chat's own, so opening another chat starts it afresh. */}
+      {!isStreaming && !awaitingInput && <TranscriptBackgroundWork key={currentSessionId ?? ''} />}
       {/* While a call is being waited on, the run of calls that holds it is the working indicator (see TranscriptToolRun); this line is for the rest of the turn, when the model thinks or writes. A dropped connection and the CLI's retries still say so here. */}
       {isStreaming && (waitedCall === null || disconnectCountdown !== null || apiRetry !== null) && (
         <div>

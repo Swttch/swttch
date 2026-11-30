@@ -32,6 +32,11 @@ export interface TaskNotice {
 const SUMMARY =
   /^(Agent|Background agent|Dynamic workflow|Background workflow|Workflow|Background command|Monitor|Remote task|Task) "((?:(?!" (?:(?:failed|was stopped|is blocked):|from the previous session|was checkpointed) ).)+)" (?:completed|finished|failed|was|stopped|stream|script|appears|ended|is blocked|(?:\(run [^\s)"]+\) )?didn't finish before|from the previous session)/;
 
+/** Whether a text is a summary sentence of the CLI's own, naming a task and what became of it. */
+export function isCliTaskSummary(text: string): boolean {
+  return SUMMARY.test(text);
+}
+
 const NOUN_OF: Record<string, TaskNoticeNoun> = {
   Agent: 'agent',
   'Background agent': 'agent',

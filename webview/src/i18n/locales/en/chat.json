@@ -1357,10 +1357,11 @@
       "fetched": "Fetched",
       "searchedWeb": "Searched web",
       "stoppedTask": "Stopped task",
-      "ranAgent": "Ran agent",
+      "ranAgent": "Ran subagent",
       "ranWorkflow": "Ran workflow",
       "usedLabel": "Used {{label}}",
-      "ranAgents": "Ran {{count}} agents",
+      "ranAgents": "Ran {{count}} subagents",
+      "runningAgents": "Running {{count}} subagents",
       "view_normal": "Switched to Normal view",
       "view_thinking": "Switched to Thinking view",
       "view_verbose": "Switched to Verbose view",
@@ -1388,6 +1389,23 @@
       "rewindHint": "Puts the files this message and what came after it changed back as they were. The conversation stays.",
       "read": "Read"
     },
+    "backgroundWork": {
+      "subagents": "{{count}} subagents working",
+      "subagents_one": "{{count}} subagent working",
+      "subagents_other": "{{count}} subagents working",
+      "shell": "{{count}} background commands running",
+      "shell_one": "{{count}} background command running",
+      "shell_other": "{{count}} background commands running",
+      "workflow": "{{count}} background workflows running",
+      "workflow_one": "{{count}} background workflow running",
+      "workflow_other": "{{count}} background workflows running",
+      "task": "{{count}} background tasks running",
+      "task_one": "{{count}} background task running",
+      "task_other": "{{count}} background tasks running",
+      "finished": "{{count}} tasks finished",
+      "finished_one": "{{count}} task finished",
+      "finished_other": "{{count}} tasks finished"
+    },
     "streaming": {
       "seconds": "{{seconds}}s",
       "thinking": "Thinking",
@@ -1401,7 +1419,7 @@
         "fetching": "Fetching",
         "pageScript": "Running page script",
         "command": "Running a command",
-        "agent": "Running an agent"
+        "agent": "Running subagent"
       }
     }
   },

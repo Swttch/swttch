@@ -24,17 +24,23 @@ export function getTmpBase(): string {
 /**
  * Where a background task's output is, by its task id.
  *
- * The runtime directory under the tmp root is looked in first: it is where the CLI writes the file of a task that is
- * running. It is also cleared, so a task that ended long ago is no longer there. A sub-agent's own record is kept for
- * good beside its session (`<session>/subagents/agent-<id>.jsonl`, and a backgrounded agent's task id IS its agent
- * id), so when the session is named that is where a task that is gone from the runtime directory is still found.
+ * A sub-agent's own record is kept for good beside its session (`<session>/subagents/agent-<id>.jsonl`, and a
+ * backgrounded agent's task id IS its agent id), so when a session is named and holds that record, it is the answer.
+ * The file the CLI puts in the runtime directory under the tmp root is only a way to that record, and not a dependable
+ * one: on macOS and Linux it is a link which is gone once the tmp root is cleared, and on Windows it is an empty file
+ * (#782).
+ *
+ * Any other task (a Bash command's log) has no record, and is looked for in the runtime directory.
  */
 export async function findBackgroundTaskOutputPath(
   payload: { taskId: string; workingDir: string; sessionId?: string },
 ): Promise<{ path: string | null }> {
-  const found = await findInRuntimeDir(payload);
-  if (found.path || !payload.sessionId) return found;
-  return findSubagentRecord({ taskId: payload.taskId, workingDir: payload.workingDir, sessionId: payload.sessionId });
+  const { taskId, workingDir, sessionId } = payload;
+  if (sessionId) {
+    const record = await findSubagentRecord({ taskId, workingDir, sessionId });
+    if (record.path) return record;
+  }
+  return findInRuntimeDir(payload);
 }
 
 /** A sub-agent's record kept beside its session, or null when the agent has none there. */

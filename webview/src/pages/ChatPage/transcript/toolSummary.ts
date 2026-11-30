@@ -672,7 +672,12 @@ export interface GroupLabelParts {
   tailIsParen: boolean;
 }
 
-export function groupLabelParts(calls: ToolCall[], t: TFunction, sessionTitleOf?: (call: ToolCall) => string | undefined): GroupLabelParts {
+export function groupLabelParts(
+  calls: ToolCall[],
+  t: TFunction,
+  sessionTitleOf?: (call: ToolCall) => string | undefined,
+  agentName?: (to: string) => string | undefined,
+): GroupLabelParts {
   const order: ToolKind[] = [];
   const keys = new Map<ToolKind, Set<string>>();
   const first = new Map<ToolKind, ToolCall>();
@@ -744,7 +749,7 @@ export function groupLabelParts(calls: ToolCall[], t: TFunction, sessionTitleOf?
   const named = (kind: ToolKind, phrase: string): string | GroupSessionPiece => {
     if (kind !== lastSessionKind) return phrase;
     // The name the session has now first, then the one the row itself shows (what the call's answer says).
-    const titleOf = (call: ToolCall) => sessionTitleOf?.(call) || rowLabel(call, t).meta;
+    const titleOf = (call: ToolCall) => sessionTitleOf?.(call) || rowLabel(call, t, agentName).meta;
     const seen = new Set<string>();
     const sessions: Array<{ title: string; id: string }> = [];
     for (const call of calls) {

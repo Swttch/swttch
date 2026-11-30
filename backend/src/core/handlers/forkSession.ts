@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { readFile, writeFile, rename, unlink } from 'fs/promises';
+import { readFile, writeFile, rename, unlink, rm } from 'fs/promises';
 import { basename, join } from 'path';
 import { getProjectSessionsPath } from '../features/getProjectSessionsPath';
 import type { ConnectionManager } from '../../ws/connection-manager';
@@ -7,6 +7,7 @@ import type { Bridge } from '../../bridge/bridge-interface';
 import type { IPCMessage } from '../types';
 import { MessageType } from '../../shared';
 import { announceSessionCreated } from '../features/announceSessionCreated';
+import { copyAgentRecords, lastEntryAt } from '../features/copyAgentRecords';
 
 /**
  * The transcript a branch of `sendUuid` starts from, copied from the original.
@@ -135,11 +136,17 @@ export async function forkSessionHandler(
     // atomic within a filesystem.
     const target = join(sessionsDir, `${forkedSessionId}.jsonl`);
     const temp = join(sessionsDir, `.${forkedSessionId}.jsonl.tmp`);
+    const branchDir = join(sessionsDir, forkedSessionId);
     try {
       await writeFile(temp, kept.join('\n') + '\n', { mode: 0o600 });
+      // Before the rename, so the branch is never there without its sub-agents' records.
+      const until = lastEntryAt(kept);
+      if (until) await copyAgentRecords(join(sessionsDir, sessionId), branchDir, until);
       await rename(temp, target);
     } catch (writeError) {
       await unlink(temp).catch(() => {});
+      // The folder is named by the id made just now, so it holds only what this branch put there.
+      await rm(branchDir, { recursive: true, force: true }).catch(() => {});
       throw writeError;
     }
 

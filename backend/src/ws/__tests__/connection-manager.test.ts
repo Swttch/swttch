@@ -1736,6 +1736,17 @@ describe('ConnectionManager — the session remembers its working directory', ()
       expect(cm.getTurnStartedAt('sess-t')).toBeNull();
     });
 
+    // #782: a background agent keeps talking after the answer ended. Taken for a turn, a reload drew "Thinking" and a
+    // stop button over a conversation that was idle, until the agent finished.
+    it('is not begun by what a sub-agent says', () => {
+      session();
+      emit('assistant');
+      emit('result');
+      cm.broadcastToSession('sess-t', MessageType.CLI_EVENT, { type: 'assistant', parent_tool_use_id: 'toolu_agent' });
+      cm.broadcastToSession('sess-t', MessageType.CLI_EVENT, { type: 'stream_event', parent_tool_use_id: 'toolu_agent' });
+      expect(cm.getTurnStartedAt('sess-t')).toBeNull();
+    });
+
     it('is not begun by an event that is not the model speaking', () => {
       session();
       emit('system');

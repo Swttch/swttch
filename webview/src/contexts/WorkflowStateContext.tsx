@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/adapters';
 import { runToPath, withWorkingDir } from '@/router';
 import { MessageType } from '@/shared';
+import { runStartOf, taskRunNumber, type EndedRun } from '@/utils/workflowFormat';
 import type { WorkflowTask } from '@/shared';
 
 interface WorkflowStateValue {
@@ -57,11 +58,12 @@ interface WorkflowStateValue {
    */
   placeRun: (toolUseId: string, placement: RunViewPlacement) => void;
   /**
-   * The tasks whose end this screen saw happen: heard running, then heard over. The CLI does not write the notice of
-   * a task's end into the chat until the session is read again, so the chat draws it from these (a task read back
-   * already over is not here: its notice is in the record).
+   * The runs whose end this screen saw happen: heard running, then heard over, each as it stood at its end. A resumed
+   * agent runs again in the same row, so it has one here for each run. The CLI does not write the notice of a run's
+   * end into the chat until the session is read again, so the chat draws it from these (a task read back already over
+   * is not here: its notice is in the record).
    */
-  liveEndedIds?: ReadonlySet<string>;
+  liveEndedRuns?: readonly EndedRun[];
 }
 
 const WorkflowStateContext = createContext<WorkflowStateValue | null>(null);
@@ -85,13 +87,17 @@ export function WorkflowStateProvider({ children }: { children: ReactNode }) {
   const [transcriptToolUseId, setTranscriptToolUseId] = useState<string | null>(null);
   const [sideRunToolUseId, setSideRunToolUseId] = useState<string | null>(null);
   const heardRunningRef = useRef<Set<string>>(new Set());
-  const [liveEndedIds, setLiveEndedIds] = useState<ReadonlySet<string>>(new Set());
+  /** The running tasks that work for an agent, by tool_use id: the agent's id each belongs to. */
+  const ownedWorkRef = useRef<Map<string, string>>(new Map());
+  const [endedRunMap, setEndedRunMap] = useState<ReadonlyMap<string, EndedRun>>(new Map());
+  const liveEndedRuns = useMemo(() => Array.from(endedRunMap.values()), [endedRunMap]);
 
   // currentSessionId is derived from the URL (SSOT) — clear when it changes.
   useEffect(() => {
     setTaskMap(new Map());
     heardRunningRef.current = new Set();
-    setLiveEndedIds(new Set());
+    ownedWorkRef.current = new Map();
+    setEndedRunMap(new Map());
     setDismissedIds(new Set());
     setPanelOpen(false);
     setFocusedToolUseId(null);
@@ -168,10 +174,18 @@ export function WorkflowStateProvider({ children }: { children: ReactNode }) {
     return subscribe(MessageType.WORKFLOW_PROGRESS, (message) => {
       const task = message.payload as unknown as WorkflowTask;
       if (!task?.toolUseId) return;
+      const owner = task.events?.task_started?.[0]?.['parent_task_id'];
       if (task.status === 'running') {
         heardRunningRef.current.add(task.toolUseId);
-      } else if (heardRunningRef.current.has(task.toolUseId)) {
-        setLiveEndedIds((prev) => (prev.has(task.toolUseId) ? prev : new Set(prev).add(task.toolUseId)));
+        if (typeof owner === 'string') ownedWorkRef.current.set(task.toolUseId, owner);
+      } else {
+        ownedWorkRef.current.delete(task.toolUseId);
+        if (heardRunningRef.current.has(task.toolUseId)) {
+          const waits = !!task.taskId && [...ownedWorkRef.current.values()].includes(task.taskId);
+          const run: EndedRun = waits ? { ...task, endedWithOwnWork: true } : task;
+          // A later word about the same run takes its place.
+          setEndedRunMap((prev) => new Map(prev).set(`${task.toolUseId}#${taskRunNumber(task)}`, run));
+        }
       }
       setTaskMap((prev) => {
         const next = new Map(prev);
@@ -182,20 +196,21 @@ export function WorkflowStateProvider({ children }: { children: ReactNode }) {
   }, [isConnected, subscribe]);
 
   const value = useMemo<WorkflowStateValue>(() => {
-    // The newest first, as the desktop app lists them: a task still running by when it started, a finished one by
-    // when it ended (the one that took longest, of tasks started together, is above the others), and a finished
-    // task with no end by its start. The map holds them in the order they were first heard of (oldest first after
-    // a reload, which replays the record from its start), so that order is reversed to break ties, and a task
-    // with no times (one rebuilt after a reload) is taken to be older than any that has one.
+    // As the desktop app lists them: the running ones in the order they started, the oldest on top, a resumed one by
+    // when this run started; the finished ones by when they ended, the latest on top (the one that took longest, of
+    // tasks started together, is above the others), and a finished task with no end by its start. The map holds them
+    // in the order they were first heard of (oldest first after a reload, which replays the record from its start),
+    // which breaks ties, and a finished task with no times (one rebuilt after a reload) is taken to be older than any
+    // that has one.
     const sortKey = (task: WorkflowTask): number =>
-      Math.max(task.status === 'running' ? task.startedAt : (task.endedAt ?? task.startedAt), 0);
-    const newestFirst = (list: WorkflowTask[]): WorkflowTask[] =>
+      Math.max(task.status === 'running' ? runStartOf(task) : (task.endedAt ?? task.startedAt), 0);
+    const ordered = (list: WorkflowTask[], direction: 1 | -1): WorkflowTask[] =>
       list
         .map((task, arrival) => ({ task, arrival }))
-        .sort((a, b) => sortKey(b.task) - sortKey(a.task) || b.arrival - a.arrival)
+        .sort((a, b) => direction * (sortKey(a.task) - sortKey(b.task) || a.arrival - b.arrival))
         .map(({ task }) => task);
     const all = Array.from(taskMap.values());
-    const tasks = [...newestFirst(all.filter((t) => t.status === 'running')), ...newestFirst(all.filter((t) => t.status !== 'running'))];
+    const tasks = [...ordered(all.filter((t) => t.status === 'running'), 1), ...ordered(all.filter((t) => t.status !== 'running'), -1)];
     // Panel lists exclude dismissed workflows; getByToolUseId (inline card) does
     // not — the card must always reflect the workflow's real status.
     const visible = tasks.filter((t) => !dismissedIds.has(t.toolUseId));
@@ -229,9 +244,9 @@ export function WorkflowStateProvider({ children }: { children: ReactNode }) {
       closeRunInSide,
       openRun,
       placeRun,
-      liveEndedIds,
+      liveEndedRuns,
     };
-  }, [sideRunToolUseId, openRunInSide, closeRunInSide, openRun, placeRun, liveEndedIds, taskMap, dismissedIds, panelOpen, openPanel, closePanel, focusedToolUseId, transcriptToolUseId, openTranscript, closeTranscript]);
+  }, [sideRunToolUseId, openRunInSide, closeRunInSide, openRun, placeRun, liveEndedRuns, taskMap, dismissedIds, panelOpen, openPanel, closePanel, focusedToolUseId, transcriptToolUseId, openTranscript, closeTranscript]);
 
   return <WorkflowStateContext.Provider value={value}>{children}</WorkflowStateContext.Provider>;
 }

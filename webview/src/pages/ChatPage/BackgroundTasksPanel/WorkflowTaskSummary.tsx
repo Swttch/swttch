@@ -8,6 +8,7 @@ import {
     formatDuration,
     formatTokens,
     formatTokensFor,
+    runStartOf,
     workflowAgentCount,
     workflowDurationMs,
     taskSubagentType,
@@ -55,9 +56,9 @@ export function taskDurationText(task: WorkflowTask, now: number): string | unde
 /** How long the task has run or took, in milliseconds, by the rules above. */
 export function taskDurationMs(task: WorkflowTask, now: number): number | undefined {
     const isRunning = task.status === 'running';
-    const clockMs = isRunning && task.startedAt > 0 ? now - task.startedAt : undefined;
-    const spanMs =
-        task.endedAt && task.startedAt > 0 && task.endedAt > task.startedAt ? task.endedAt - task.startedAt : undefined;
+    const start = runStartOf(task);
+    const clockMs = isRunning && start > 0 ? now - start : undefined;
+    const spanMs = task.endedAt && start > 0 && task.endedAt > start ? task.endedAt - start : undefined;
     const closedByCli = !!task.events?.task_notification?.['usage'];
     // A task stopped with nothing but a notice to say when: the notice may have been written long after the stop
     // (a reload of an old session writes it at the reload), so what its agents ran for is truer than the span.
@@ -67,7 +68,7 @@ export function taskDurationMs(task: WorkflowTask, now: number): number | undefi
         (!isRunning && !closedByCli && agentMs > 0 ? agentMs : undefined) ??
         (closedByCli ? undefined : spanMs) ??
         workflowDurationMs(task.usage) ??
-        (isRunning ? now - task.startedAt : task.endedAt ? task.endedAt - task.startedAt : undefined);
+        (isRunning ? now - start : task.endedAt ? task.endedAt - start : undefined);
     return durationMs;
 }
 

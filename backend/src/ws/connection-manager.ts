@@ -755,9 +755,10 @@ export class ConnectionManager {
       const now = Date.now();
       session.lastCliEventAt = now;
       session.cliTurnOpen = payload.type !== 'result';
-      // The model speaking starts a turn and the `result` ends it; the notices that trail a result do neither.
+      // The model speaking starts a turn and the `result` ends it; the notices that trail a result do neither, nor
+      // does a sub-agent working on after the answer ended (see startsTurn).
       if (payload.type === 'result') session.turnStartedAt = 0;
-      else if ((payload.type === 'assistant' || payload.type === 'stream_event') && session.turnStartedAt === 0) {
+      else if (!payload.parent_tool_use_id && (payload.type === 'assistant' || payload.type === 'stream_event') && session.turnStartedAt === 0) {
         session.turnStartedAt = now;
       }
       if (payload.type === 'result') session.turnUnanswered = false;

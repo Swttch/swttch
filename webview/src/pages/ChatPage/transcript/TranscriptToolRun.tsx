@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { ChevronRightIcon, ClipboardDocumentIcon } from '@heroicons/react/20/solid';
 import { useTranslation } from '@/i18n';
 import { openChatFile } from '@/utils/openChatFile';
+import { ownRunOf } from '@/utils/workflowFormat';
 import type { LoadedMessageDto } from '../../../types';
 import type { WorkflowTask } from '@/shared';
 import { ToolRenderer } from '../message-renderers/ToolRenderer';
@@ -504,7 +505,7 @@ export function AgentRunLink({ call }: { call: ToolCall }) {
   if (!workflow || !task) return null;
   const given = call.toolUse.input?.description;
   const text = (typeof given === 'string' && given.trim()) || task.description || task.name;
-  const running = task.status === 'running';
+  const running = ownRunOf(task)?.status === 'running';
   return (
     <button
       type="button"
@@ -599,6 +600,34 @@ function ToolDetail({ calls, withPictures = true }: { calls: ToolCall[]; withPic
 }
 
 /**
+ * A name in a row that is a way into a task's run. Not a button: the row is one itself, and a click on the name opens
+ * the run without opening the row.
+ */
+function RunLink({ testId, onOpen, children }: { testId: string; onOpen: () => void; children: ReactNode }) {
+  return (
+    <span
+      role="link"
+      tabIndex={0}
+      data-testid={testId}
+      className={`ms-[0.45rem] min-w-0 cursor-pointer truncate ${LINK_TEXT} hover:underline`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter') return;
+        // Or the row's button would take the same key press as its own.
+        event.preventDefault();
+        event.stopPropagation();
+        onOpen();
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/**
  * What a row's call was about, after its text. A message sent to another session names that session by its title:
  * when the answer to the call did not, Desktop's own session file does, as the classic chat looks it up.
  */
@@ -619,18 +648,9 @@ function RowMeta({ call, meta }: { call: ToolCall; meta?: string }) {
   if (!shown) return null;
   if (agentTask && workflow) {
     return (
-      <button
-        type="button"
-        data-testid="agent-message-target"
-        className={`ms-[0.45rem] ${LINK_TEXT} hover:underline`}
-        // The row toggles open on a click; going to the agent is not that.
-        onClick={(event) => {
-          event.stopPropagation();
-          workflow.openRun(agentTask.toolUseId);
-        }}
-      >
+      <RunLink testId="agent-message-target" onOpen={() => workflow.openRun(agentTask.toolUseId)}>
         {shown}
-      </button>
+      </RunLink>
     );
   }
   // The session a message came from, or went to, or a call dealt with, is a way into that session, named by the title it has now.
@@ -798,9 +818,9 @@ export function useRunningAgentLive(calls: ToolCall[]): { label: string; elapsed
   const workflow = useOptionalWorkflowState();
   const formatElapsed = useFormatElapsed();
   // A backgrounded workflow works beside the chat the way an agent does, and its call says so the same way.
-  const tracked = (call: ToolCall) => toolKindOf(call) === 'agent' || call.toolUse.name === 'Workflow';
+  const tracked = (call: ToolCall) => (toolKindOf(call) === 'agent' && !call.toolUse.tool_result) || call.toolUse.name === 'Workflow';
   const running = calls
-    .map((call) => ({ call, task: tracked(call) ? workflow?.getByToolUseId(call.toolUse.id) : undefined }))
+    .map((call) => ({ call, task: tracked(call) ? ownRunOf(workflow?.getByToolUseId(call.toolUse.id)) : undefined }))
     .find((entry) => entry.task?.status === 'running' && entry.task.startedAt > 0);
   const now = useNow(!!running);
   if (!running || !running.task) return undefined;
@@ -813,6 +833,21 @@ export function useRunningAgentLive(calls: ToolCall[]): { label: string; elapsed
     elapsed: formatElapsed(Math.max(0, Math.floor((now - running.task.startedAt) / 1000))),
     mark: 'default',
   };
+}
+
+/**
+ * The agent calls of a run that are over while their agents still work: one launched in the background, or moved
+ * there while it ran. The desktop app draws no working mark and no seconds for them: one is named, several are
+ * counted, and the line under the chat says that something works (see TranscriptBackgroundWork) (#782).
+ */
+function useAgentsWorkingBehind(calls: ToolCall[]): ToolCall[] {
+  const workflow = useOptionalWorkflowState();
+  return calls.filter(
+    (call) =>
+      toolKindOf(call) === 'agent' &&
+      !!call.toolUse.tool_result &&
+      ownRunOf(workflow?.getByToolUseId(call.toolUse.id))?.status === 'running',
+  );
 }
 
 /**
@@ -865,18 +900,27 @@ function TranscriptToolRow({ calls, defaultOpen, inBox, live: turnLive, liveTool
   // A background task that was launched fine and failed later (a command that exited with a code, an agent that
   // gave up) is marked failed on the call that started it, as the desktop app marks it. The call's own result only
   // says it was launched.
-  const taskFailed = workflowState?.getByToolUseId(call.toolUse.id)?.status === 'failed';
+  const lineRun = ownRunOf(workflowState?.getByToolUseId(call.toolUse.id));
+  const taskFailed = lineRun?.status === 'failed';
   // An agent that was stopped never finished its run, so as in the desktop app its line still says it is running
   // ("Agent running x") and marks it stopped, where one that finished says "Ran agent x".
-  const taskStopped = workflowState?.getByToolUseId(call.toolUse.id)?.status === 'stopped';
-  const label = taskStopped && toolKindOf(call) === 'agent' ? { ...baseLabel, before: t('transcript.streaming.activity.agent') } : baseLabel;
+  const taskStopped = lineRun?.status === 'stopped';
+  const worksBehind = useAgentsWorkingBehind(calls).length > 0;
+  // A line of its own is the agent's name and nothing else; inside a group it says that the agent is running.
+  const label =
+    worksBehind && !inBox
+      ? { ...baseLabel, before: agentNameOf(call) || t('transcript.streaming.activity.agent'), meta: undefined }
+      : (taskStopped || worksBehind) && toolKindOf(call) === 'agent'
+        ? { ...baseLabel, before: t('transcript.streaming.activity.agent') }
+        : baseLabel;
   // An agent call opens to the card that leads to its run window. Where there is no window to lead to, there is
   // nothing to open, so the line does not fold open onto an empty space (#673).
   const agentWithoutWindow = !!workflowState && toolKindOf(call) === 'agent' && !openableAgentTask(workflowState, call);
   // A run that is over ("Ran agent x", "Ran workflow x") does not fold open: the name is the way into its window.
   const runTask =
     workflowState && (toolKindOf(call) === 'agent' || call.toolUse.name === 'Workflow') ? openableAgentTask(workflowState, call) : undefined;
-  const overRun = runTask !== undefined && runTask.status !== 'running' && !!label.meta;
+  // Inside a group the name of a running agent is the way into its window too, as the desktop app underlines it.
+  const overRun = runTask !== undefined && (ownRunOf(runTask)?.status !== 'running' || (worksBehind && !!inBox)) && !!label.meta;
   // A workflow that was stopped or failed carries the CLI's own sentence about it once the notice has come: the line
   // opens to that sentence and a way to the background tasks, as in the desktop app.
   const endNote =
@@ -924,24 +968,9 @@ function TranscriptToolRow({ calls, defaultOpen, inBox, live: turnLive, liveTool
               )}
               {label.after}
               {overRun && runTask ? (
-                <span
-                  role="link"
-                  tabIndex={0}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    workflowState?.openRun(runTask.toolUseId);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.stopPropagation();
-                      workflowState?.openRun(runTask.toolUseId);
-                    }
-                  }}
-                  data-testid="finished-run-link"
-                  className={`ms-[0.45rem] min-w-0 cursor-pointer truncate ${LINK_TEXT} hover:underline`}
-                >
+                <RunLink testId="finished-run-link" onOpen={() => workflowState?.openRun(runTask.toolUseId)}>
                   {label.meta}
-                </span>
+                </RunLink>
               ) : (
                 <RowMeta call={call} meta={label.meta} />
               )}
@@ -984,6 +1013,8 @@ export function TranscriptToolRun({ calls: runCalls }: { calls: ToolCall[] }) {
   const { t } = useTranslation('chat');
   // The line over the group names the sessions its calls dealt with, as the rows under it do.
   const sessionTitles = useBacklinkedSessionTitles(useMemo(() => calls.map(sessionTargetOf), [calls]));
+  // It names the agents messages went to as well, where the chat tracks them: their address is an id.
+  const workflow = useOptionalWorkflowState();
   const verbose = useTranscriptViewMode() === 'verbose';
   // The live run: the turn is running and the call it is waiting on is in this run. Its line then says what the
   // model is doing and for how long, as the working indicator, and its list stays shut unless the reader opens it.
@@ -1003,6 +1034,7 @@ export function TranscriptToolRun({ calls: runCalls }: { calls: ToolCall[] }) {
   const label = useActivityLabel();
   const liveText = useSettledText(active && live ? label(live) : '');
   const runningAgentLive = useRunningAgentLive(calls);
+  const behind = useAgentsWorkingBehind(calls);
   const pictures = picturesOfCalls(calls);
   const [openPicture, thumbnailViewer] = useThumbnailViewer();
 
@@ -1034,7 +1066,19 @@ export function TranscriptToolRun({ calls: runCalls }: { calls: ToolCall[] }) {
     );
   }
 
-  const summaryParts = groupLabelParts(calls, t, (call) => sessionTitles.get(sessionTargetOf(call)));
+  const summaryParts = groupLabelParts(
+    calls,
+    t,
+    (call) => sessionTitles.get(sessionTargetOf(call)),
+    (to) => workflow?.tasks.find((task) => agentAddressOf(task) === to)?.name,
+  );
+  // Agents that work behind calls that are over take the line: several are counted, and one among agents is named.
+  const behindText =
+    behind.length > 1
+      ? t('transcript.tools.runningAgents', { count: behind.length })
+      : behind.length === 1 && calls.every((call) => toolKindOf(call) === 'agent')
+        ? agentNameOf(behind[0]) || t('transcript.streaming.activity.agent')
+        : undefined;
 
   return (
     <div data-transcript-tool-run>
@@ -1056,12 +1100,14 @@ export function TranscriptToolRun({ calls: runCalls }: { calls: ToolCall[] }) {
             the margin is given to it here so that the arrow does not sit against the last letter. */}
         <MorphText
           className={active && live || runningAgentLive ? '' : 'me-[0.3376rem]'}
-          id={active && live ? `live:${liveText}` : runningAgentLive ? `agent:${runningAgentLive.label}` : `done:${JSON.stringify(summaryParts)}`}
+          id={active && live ? `live:${liveText}` : runningAgentLive ? `agent:${runningAgentLive.label}` : behindText !== undefined ? `behind:${behindText}` : `done:${JSON.stringify(summaryParts)}`}
         >
           {active && live ? (
             <span className="transcript-shimmer">{liveText}</span>
           ) : runningAgentLive ? (
             <span className="transcript-shimmer">{runningAgentLive.label}</span>
+          ) : behindText !== undefined ? (
+            <span className="whitespace-nowrap">{behindText}</span>
           ) : (
             <GroupSummaryText {...summaryParts} />
           )}

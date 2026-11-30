@@ -2,7 +2,7 @@ import type { ConnectionManager } from '../../ws/connection-manager';
 import { loadSessionMessages } from '../features/loadSessionMessages';
 import { getSessionEntry } from '../features/getSessionEntry';
 import { reconstructWorkflowTasks } from '../features/workflow-tracker';
-import { getLiveWorkflowTask, isWorkflowRunning } from '../claude-process';
+import { getLiveWorkflowTask, isWorkflowRunning, rememberWorkflowAgents } from '../claude-process';
 import { MessageType } from '../../shared';
 
 export interface LoadAndSendSessionOptions {
@@ -114,6 +114,7 @@ export async function loadAndSendSession(
       result.workflowChain as Array<Record<string, unknown>>,
       (toolUseId) => isWorkflowRunning(sessionId, toolUseId),
     );
+    rememberWorkflowAgents(connections, sessionId, workflows);
     for (const rebuilt of workflows) {
       // A task still running is sent as the live stream has it: a reload in the middle of a run (a foreground
       // agent waiting on a permission answer, say) must not swap what the stream knew, the agent's id above all,

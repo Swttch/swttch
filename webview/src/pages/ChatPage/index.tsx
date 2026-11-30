@@ -367,17 +367,16 @@ function ChatPageContent() {
   // sees the same shape it would for any other conversation. mergeSplitThinkingMessages
   // rejoins a thinking stretch one response wrote as two session entries (#496).
   const workflowState = useOptionalWorkflowState();
-  const liveEndedIds = workflowState?.liveEndedIds;
-  const taskList = workflowState?.tasks;
+  const liveEndedRuns = workflowState?.liveEndedRuns;
   const mergedMessages = useMemo(() => {
     const merged = mergeToolResults(mergeSplitThinkingMessages(hideCliNotes(placeCompactCommand(restoreQueuedMessages(messages)))), {
       keepTaskNotices: transcriptViewMode !== null,
     });
     // Not the results whose calls are on a page still to come (see withoutSplitResults).
     const shown = withoutSplitResults(merged, messages, windowGap, hasMoreOlder);
-    // The notice of a task whose end this screen saw, until the CLI's own is read back (next-gen view only).
-    return transcriptViewMode !== null ? withLiveTaskNotices(shown, taskList ?? [], liveEndedIds) : shown;
-  }, [messages, windowGap, hasMoreOlder, transcriptViewMode, taskList, liveEndedIds]);
+    // The notice of a run whose end this screen saw, until the CLI's own is read back (next-gen view only).
+    return transcriptViewMode !== null ? withLiveTaskNotices(shown, liveEndedRuns) : shown;
+  }, [messages, windowGap, hasMoreOlder, transcriptViewMode, liveEndedRuns]);
 
   // One split, read by both the transcript and the send index. See the
   // `sections` prop on ChatMessageArea for why it is not computed there.

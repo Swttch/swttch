@@ -131,6 +131,8 @@ export interface WorkflowTask {
   outputFile?: string;
   status: WorkflowStatus;
   startedAt: number;
+  /** When the run now shown started, once an agent has been resumed; `startedAt` stays the launch. */
+  runStartedAt?: number;
   endedAt?: number;
   phases: WorkflowPhase[];
   agents: WorkflowAgent[];
