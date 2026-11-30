@@ -9,6 +9,8 @@ export interface CommitMessageRouteResult {
 export interface CommitMessageRequest {
   workingDir: string;
   selectedPaths: string[];
+  /** The backend's project root, whose project settings apply to this message. */
+  projectDir: string;
 }
 
 export type GenerateCommitMessage = (
@@ -75,7 +77,10 @@ export async function handleCommitMessageRequest(
   }
 
   try {
-    const commitMessage = await generate({ workingDir, selectedPaths }, signal);
+    const commitMessage = await generate(
+      { workingDir, selectedPaths: selectedPaths as string[], projectDir: root },
+      signal,
+    );
     return { status: 200, body: { commitMessage } };
   } catch (err) {
     console.error('[node-backend] Commit message generation failed:', err);

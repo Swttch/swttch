@@ -224,7 +224,7 @@ export const ROUTE_META: Record<Route, RouteMeta> = {
     label: 'IDE',
     icon: IconName.CODE_BRACKET_SQUARE,
     description: 'IDE integration options',
-    scopeSupport: 'none',
+    scopeSupport: 'both',
   },
   [Route.SETTINGS_ACCOUNT]: {
     path: '/settings/account',

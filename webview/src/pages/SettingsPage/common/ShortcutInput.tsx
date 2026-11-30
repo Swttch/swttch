@@ -21,6 +21,12 @@ interface Props {
    * mentions the composer — see {@link isBindableShortcut}.
    */
   allowShiftAlone?: boolean;
+  /**
+   * What to show instead of {@link value}, for a binding somebody else writes out:
+   * the IDE keymap's text for one of its own shortcuts.
+   */
+  display?: string;
+  disabled?: boolean;
 }
 
 /**
@@ -30,7 +36,7 @@ interface Props {
  * and getting the syntax right; pressing the keys is the only description of a
  * shortcut that cannot be mistyped.
  */
-export function ShortcutInput({ value, onChange, ariaLabel, allowShiftAlone = false }: Props) {
+export function ShortcutInput({ value, onChange, ariaLabel, allowShiftAlone = false, display, disabled = false }: Props) {
   const { t } = useTranslation('settings');
   const [recording, setRecording] = useState(false);
   const [rejected, setRejected] = useState(false);
@@ -78,6 +84,7 @@ export function ShortcutInput({ value, onChange, ariaLabel, allowShiftAlone = fa
       <button
         type="button"
         aria-label={ariaLabel}
+        disabled={disabled}
         onClick={() => {
           setRecording((on) => !on);
           setRejected(false);
@@ -95,7 +102,7 @@ export function ShortcutInput({ value, onChange, ariaLabel, allowShiftAlone = fa
           : // Empty when nothing has been recorded yet, which as a bare button
             // reads as broken rather than as unset. Voice always has a default,
             // so this only shows on a composer row switched to Custom.
-            displayShortcut(value) || t('general.shortcutInput.unset')}
+            (display ?? displayShortcut(value)) || t('general.shortcutInput.unset')}
       </button>
       {rejected && (
         <span className="text-xs text-state-error-fg">

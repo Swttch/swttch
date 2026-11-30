@@ -1,5 +1,6 @@
 package com.github.yhk1038.claudecodegui.bridge
 
+import com.github.yhk1038.claudecodegui.actions.CommitMessageShortcut
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.diagnostic.Logger
 import kotlinx.coroutines.*
@@ -584,6 +585,10 @@ class RpcWebSocketClient(
                 rpcHandler.openTerminal(workingDir)
                 buildJsonObject {}
             }
+            // The keymap belongs to the whole IDE, so no panel is asked (#763).
+            "GET_COMMIT_MESSAGE_SHORTCUT" -> CommitMessageShortcut.read()
+            "SET_COMMIT_MESSAGE_SHORTCUT" ->
+                CommitMessageShortcut.write(params["shortcut"]?.jsonPrimitive?.contentOrNull)
             "OPEN_DEV_TOOLS" -> {
                 rpcHandler.openDevTools()
                 buildJsonObject {}

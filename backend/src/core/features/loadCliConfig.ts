@@ -2,6 +2,7 @@ import { StringDecoder } from 'string_decoder';
 import { Claude } from '../claude';
 import { buildArtifactEnv } from '../claude-process';
 import { readMergedClaudeSettings } from './claude-settings';
+import { inlineSettingsArg } from './inlineSettingsArg';
 
 export interface SlashCommandInfo {
   name: string;
@@ -198,14 +199,9 @@ export function _resetCliConfigCache(): void {
  * stdout: one measured response was 6.5MB of hook output around a 58KB catalog (#571).
  * `disableAllHooks` is a documented CLI setting, so the catalog stays what a terminal user
  * gets while the hook output is never produced.
- *
- * On Windows the CLI is started through cmd.exe without any quoting of the arguments, which
- * strips unescaped double quotes and would leave invalid JSON. `\"` survives cmd.exe and is
- * turned back into `"` when the launcher splits its command line.
  */
 export function configProbeSettingsArg(platform: NodeJS.Platform = process.platform): string {
-  const json = JSON.stringify({ disableAllHooks: true });
-  return platform === 'win32' ? json.replace(/"/g, '\\"') : json;
+  return inlineSettingsArg({ disableAllHooks: true }, platform);
 }
 
 async function loadCliConfigInternal(workingDir: string): Promise<CliConfigControlResponse | null> {

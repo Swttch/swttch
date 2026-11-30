@@ -1,4 +1,5 @@
 import { IntegrationSection } from './Integration';
+import { CommitMessageSection } from './CommitMessage';
 import { useTranslation } from '@/i18n';
 
 interface Props {
@@ -15,6 +16,7 @@ export const IdeSettings = (props: Props) => {
       <h2 className="text-xl font-semibold text-text-primary mb-6">{t('nav.ide')}</h2>
 
       <IntegrationSection />
+      <CommitMessageSection />
     </div>
   );
 };

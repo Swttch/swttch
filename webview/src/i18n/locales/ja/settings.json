@@ -931,6 +931,26 @@
       "description": "チャット用の組み込みブラウザの DevTools を別ウィンドウで開きます。Mac では Cmd+Option+I でも開けます。",
       "unavailable": "IDE 内で実行しているときに利用できます。ブラウザでは、ブラウザ自体のデベロッパーツールをご利用ください。",
       "action": "開く"
+    },
+    "commitMessage": {
+      "sectionTitle": "コミットメッセージ",
+      "unavailable": "IDE が接続されているときに利用できます。",
+      "instructions": {
+        "label": "追加の指示",
+        "description": "IDE の Commit ウィンドウの「Generate Commit Message」に適用する独自のルールです。組み込みのルールより優先されます。",
+        "placeholder": "例: すべてのコミットメッセージはチケット番号で始めてください。"
+      },
+      "useClaudeMd": {
+        "label": "CLAUDE.md に従う",
+        "description": "コミットメッセージの作成時に CLAUDE.md の指示にも従います。トークンの消費が大幅に増える場合があります。"
+      },
+      "shortcut": {
+        "label": "ショートカット",
+        "description": "Commit ウィンドウで「Generate Commit Message」を実行し、実行中にもう一度押すと中止します。IDE のキーマップに保存され、すべてのプロジェクトに適用されます。",
+        "remove": "削除",
+        "conflicts": "次の操作にも割り当てられています: {{actions}}",
+        "failed": "ショートカットを保存できませんでした。"
+      }
     }
   }
 }

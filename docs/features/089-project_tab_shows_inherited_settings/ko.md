@@ -89,7 +89,7 @@ Follow-up behavior, Log level, Color theme, Interface language, Default permissi
 
 ## 스위치가 없는 페이지
 
-IDE, Privacy, Account & Pool, Usage, Tunnel, Releases, Browser, About, Sponsor 페이지에는 Global/Project 스위치가 없고 언제나 전역 설정을 씁니다. 전에는 IDE 같은 페이지가 General에서 고른 "Project"를 그대로 물려받아, 스위치가 화면에 없는데도 프로젝트 파일을 읽고 저장할 수 있었습니다. 이제 이런 페이지로 나가면 설정이 Global로 돌아가고, 스위치가 있는 다음 페이지도 Global에서 시작합니다.
+Privacy, Account & Pool, Usage, Tunnel, Releases, Browser, About, Sponsor 페이지에는 Global/Project 스위치가 없고 언제나 전역 설정을 씁니다. IDE 페이지는 [#763](https://github.com/Swttch/swttch/issues/763)부터 스위치가 있습니다. 전에는 IDE 같은 페이지가 General에서 고른 "Project"를 그대로 물려받아, 스위치가 화면에 없는데도 프로젝트 파일을 읽고 저장할 수 있었습니다. 이제 이런 페이지로 나가면 설정이 Global로 돌아가고, 스위치가 있는 다음 페이지도 Global에서 시작합니다.
 
 ## 참고
 

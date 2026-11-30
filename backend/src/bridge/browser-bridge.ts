@@ -1,4 +1,5 @@
 import type { HostClipboardContents } from '../core/types';
+import type { CommitMessageShortcut } from '../shared';
 import { execFile, spawn } from 'child_process';
 import { writeFile } from 'fs/promises';
 import { dirname } from 'path';
@@ -565,6 +566,15 @@ if ($dialog.ShowDialog() -eq 'OK') {
         execFile('xdg-open', [url], cb);
       }
     });
+  }
+
+  // A keymap is the IDE's own: with no IDE there is no Commit window to press a key in (#763).
+  async getCommitMessageShortcut(): Promise<CommitMessageShortcut> {
+    return { available: false, text: null, conflicts: [] };
+  }
+
+  async setCommitMessageShortcut(): Promise<CommitMessageShortcut> {
+    return { available: false, text: null, conflicts: [] };
   }
 
   async requiresRestart(): Promise<boolean> {

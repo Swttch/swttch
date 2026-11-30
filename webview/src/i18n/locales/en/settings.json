@@ -935,6 +935,26 @@
       "description": "Open the embedded browser's DevTools for the chat, in a separate window. On a Mac, Cmd+Option+I does the same.",
       "unavailable": "Available when running inside an IDE. In a browser, use your browser's own developer tools.",
       "action": "Open"
+    },
+    "commitMessage": {
+      "sectionTitle": "Commit message",
+      "unavailable": "Available when an IDE is connected.",
+      "instructions": {
+        "label": "Additional instructions",
+        "description": "Your own rules for \"Generate Commit Message\" in the IDE's Commit window. They take precedence over the built-in rules.",
+        "placeholder": "e.g. Prefix every commit message with the ticket number."
+      },
+      "useClaudeMd": {
+        "label": "Follow CLAUDE.md",
+        "description": "Also follow your CLAUDE.md files when writing the message. This can use many more tokens."
+      },
+      "shortcut": {
+        "label": "Shortcut",
+        "description": "Starts \"Generate Commit Message\" in the Commit window, and stops it when pressed again. Saved in the IDE keymap, for every project.",
+        "remove": "Remove",
+        "conflicts": "Also assigned to: {{actions}}",
+        "failed": "Could not save the shortcut."
+      }
     }
   }
 }

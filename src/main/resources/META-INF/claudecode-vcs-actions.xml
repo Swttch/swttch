@@ -1,8 +1,12 @@
 <idea-plugin>
     <!-- The VCS module owns the Commit UI and its action group. -->
     <actions>
-        <reference ref="ClaudeCode.GenerateCommitMessage">
+        <!-- The generate button with a menu arrow beside it (#763) -->
+        <group
+            id="ClaudeCode.CommitMessageSplit"
+            class="com.github.yhk1038.claudecodegui.actions.CommitMessageSplitAction"
+            text="Generate Commit Message">
             <add-to-group group-id="Vcs.MessageActionGroup" anchor="last"/>
-        </reference>
+        </group>
     </actions>
 </idea-plugin>

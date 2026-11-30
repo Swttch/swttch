@@ -935,6 +935,26 @@
       "description": "Öffnet die DevTools des eingebetteten Browsers für den Chat in einem separaten Fenster. Auf dem Mac öffnet sie auch Cmd+Option+I.",
       "unavailable": "Verfügbar, wenn die Anwendung in einer IDE läuft. Verwenden Sie in einem Browser dessen eigene Entwicklertools.",
       "action": "Öffnen"
+    },
+    "commitMessage": {
+      "sectionTitle": "Commit-Nachricht",
+      "unavailable": "Verfügbar, wenn eine IDE verbunden ist.",
+      "instructions": {
+        "label": "Zusätzliche Anweisungen",
+        "description": "Eigene Regeln für „Generate Commit Message“ im Commit-Fenster der IDE. Sie haben Vorrang vor den integrierten Regeln.",
+        "placeholder": "z. B.: Jede Commit-Nachricht beginnt mit der Ticketnummer."
+      },
+      "useClaudeMd": {
+        "label": "CLAUDE.md befolgen",
+        "description": "Beim Schreiben der Nachricht auch die CLAUDE.md-Dateien befolgen. Das kann deutlich mehr Tokens verbrauchen."
+      },
+      "shortcut": {
+        "label": "Tastenkürzel",
+        "description": "Startet „Generate Commit Message“ im Commit-Fenster und bricht es beim erneuten Drücken ab. Wird in der Tastenbelegung der IDE gespeichert und gilt für alle Projekte.",
+        "remove": "Entfernen",
+        "conflicts": "Auch zugewiesen an: {{actions}}",
+        "failed": "Das Tastenkürzel konnte nicht gespeichert werden."
+      }
     }
   }
 }

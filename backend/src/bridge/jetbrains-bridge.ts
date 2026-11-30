@@ -3,7 +3,7 @@ import type { HostClipboardContents, NativeDropEntry } from '../core/types';
 import type { WebSocket } from 'ws';
 import { extractRoutingPath, selectRpcClientIndex } from './rpc-routing';
 import { readSettingsFile, readMergedSettings } from '../core/features/settings';
-import { MessageType } from '../shared';
+import { MessageType, type CommitMessageShortcut } from '../shared';
 
 interface JsonRpcRequest {
   jsonrpc: '2.0';
@@ -38,6 +38,17 @@ interface PendingRequest {
 }
 
 const REQUEST_TIMEOUT_MS = 10_000;
+
+/** The IDE's answer about the commit message shortcut, as the screen reads it. */
+function commitMessageShortcutOf(result: Record<string, unknown>): CommitMessageShortcut {
+  const text = result['text'];
+  const conflicts = result['conflicts'];
+  return {
+    available: true,
+    text: typeof text === 'string' && text !== '' ? text : null,
+    conflicts: Array.isArray(conflicts) ? conflicts.filter((name): name is string => typeof name === 'string') : [],
+  };
+}
 
 /**
  * Methods whose answer arrives only after a person has finished with a dialog.
@@ -503,6 +514,16 @@ export class JetBrainsBridge implements Bridge {
 
   async updatePlugin(): Promise<void> {
     await this.request(MessageType.UPDATE_PLUGIN, {});
+  }
+
+  async getCommitMessageShortcut(workingDir?: string): Promise<CommitMessageShortcut> {
+    const result = await this.request(MessageType.GET_COMMIT_MESSAGE_SHORTCUT, workingDir ? { workingDir } : {});
+    return commitMessageShortcutOf(result);
+  }
+
+  async setCommitMessageShortcut(shortcut: string | null, workingDir?: string): Promise<CommitMessageShortcut> {
+    const params = workingDir ? { shortcut, workingDir } : { shortcut };
+    return commitMessageShortcutOf(await this.request(MessageType.SET_COMMIT_MESSAGE_SHORTCUT, params));
   }
 
   async requiresRestart(): Promise<boolean> {

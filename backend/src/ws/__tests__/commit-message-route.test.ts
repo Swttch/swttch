@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleCommitMessageRequest } from '../commit-message-route';
+import { resolve } from 'node:path';
 
 describe('handleCommitMessageRequest', () => {
   afterEach(() => {
@@ -76,6 +77,7 @@ describe('handleCommitMessageRequest', () => {
     expect(generate).toHaveBeenCalledWith({
       workingDir: '/trusted/repo/nested',
       selectedPaths: ['src/a.ts'],
+      projectDir: resolve('/trusted/repo'),
     }, undefined);
   });
 
@@ -104,6 +106,7 @@ describe('handleCommitMessageRequest', () => {
     expect(generate).toHaveBeenCalledWith({
       workingDir: '/trusted/repo',
       selectedPaths: ['src/a.ts'],
+      projectDir: resolve('/trusted/repo'),
     }, undefined);
   });
 
@@ -139,7 +142,7 @@ describe('handleCommitMessageRequest', () => {
     expect(result.status).toBe(200);
     expect(result.body).toEqual({ commitMessage: 'feat: cancelled later' });
     expect(generate).toHaveBeenCalledWith(
-      { workingDir: '/trusted/repo', selectedPaths: ['src/a.ts'] },
+      { workingDir: '/trusted/repo', selectedPaths: ['src/a.ts'], projectDir: resolve('/trusted/repo') },
       controller.signal,
     );
   });

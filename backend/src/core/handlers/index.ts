@@ -104,6 +104,7 @@ import { setClipboardHandler } from './setClipboard';
 import { restartBackendHandler } from './restartBackend';
 import { openTerminalHandler } from './openTerminal';
 import { openDevToolsHandler } from './openDevTools';
+import { getCommitMessageShortcutHandler, setCommitMessageShortcutHandler } from './commitMessageShortcut';
 import { getVersionHandler } from './getVersion';
 import { getCliUpdateInfoHandler } from './getCliUpdateInfo';
 import { updateCliHandler } from './updateCli';
@@ -525,6 +526,14 @@ export async function handleMessage(
       break;
     case MessageType.OPEN_TERMINAL:
       await openTerminalHandler(connectionId, message, connections, bridge);
+      break;
+
+    case MessageType.GET_COMMIT_MESSAGE_SHORTCUT:
+      await getCommitMessageShortcutHandler(connectionId, message, connections, bridge);
+      break;
+
+    case MessageType.SET_COMMIT_MESSAGE_SHORTCUT:
+      await setCommitMessageShortcutHandler(connectionId, message, connections, bridge);
       break;
 
     case MessageType.OPEN_DEV_TOOLS:

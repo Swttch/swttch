@@ -1,4 +1,5 @@
 import type { HostClipboardContents } from '../core/types';
+import type { CommitMessageShortcut } from '../shared';
 export interface Bridge {
   /**
    * [workingDir] is the project the request came from, so the "open files with"
@@ -162,6 +163,12 @@ export interface Bridge {
    * has its own DevTools and there is no JCEF window for us to open.
    */
   openDevTools(): Promise<void>;
+
+  /** The IDE keymap's shortcut for "Generate Commit Message" (#763). */
+  getCommitMessageShortcut(workingDir?: string): Promise<CommitMessageShortcut>;
+
+  /** Set that shortcut ("Meta+Alt+G") in the IDE keymap, or remove it with null. */
+  setCommitMessageShortcut(shortcut: string | null, workingDir?: string): Promise<CommitMessageShortcut>;
   openUrl(url: string): Promise<void>;
   pickFiles(options: {
     mode: 'files' | 'folders' | 'both';
