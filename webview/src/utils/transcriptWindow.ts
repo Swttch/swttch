@@ -481,8 +481,8 @@ export function nextStep<T extends WindowEntry>(
   const gb = pageAfterGap(spans, state.gap);
   const hole = gb > 0;
 
-  // While nothing above the reader may move (#747, see utils/scrollGate), the one step left is the page that goes in
-  // below them, asked for by the same rule as 5 below. Without it they would scroll over the stretch it fills.
+  // The one step asked for here is the page that goes in below the reader, by the same rule as 5 below. It moves
+  // nothing they read, so it is asked for while the screen is still settling after the last change (#747).
   if (onlyBelow) {
     if (!hole || !state.gap || top > gb - 1) return { kind: 'none' };
     if (config.recycle !== false && gb - 1 - bottom >= below) return { kind: 'none' };

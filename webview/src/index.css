@@ -1141,11 +1141,13 @@ body {
   box-shadow: 0 0 0 3px var(--accent-primary-subtle);
 }
 
-/* A browser without scroll anchoring (WebKit before Safari 27, so every browser on iOS before it) paints one frame
-   with everything below moved when a code block above the reader trades its stand-in height for its real one: the
-   change is told to the page only after that frame. Code blocks are drawn at their real height there (#747). The
-   stand-in is set inline by streamdown, hence `!important`. */
-@supports not (overflow-anchor: auto) {
+/* WebKit moves what is being read when a code block above the reader trades its stand-in height for its real one.
+   Without scroll anchoring (WebKit before Safari 27, so every browser on iOS before it) it paints one frame with
+   everything below moved: the change is told to the page only after that frame. iOS 27 has anchoring, and during a
+   flick it still shows a blank stretch where the block is about to be drawn and then leaps several hundred pixels
+   past it. So code blocks are drawn at their real height on iOS and wherever there is no anchoring (#747). Only
+   WebKit on iOS knows `-webkit-touch-callout`. The stand-in is set inline by streamdown, hence `!important`. */
+@supports (-webkit-touch-callout: none) or (not (overflow-anchor: auto)) {
   [data-streamdown="code-block"] {
     content-visibility: visible !important;
   }

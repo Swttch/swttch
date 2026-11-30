@@ -1,9 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Streamdown, defaultRehypePlugins} from 'streamdown';
 import {rehypeStreamFade} from '../../utils/streamFadePlugin';
-import {math} from '../../utils/mathPlugin';
-import {code} from '../../utils/codePlugin';
-import {mermaid, MERMAID_CONTROLS, useMermaidOptions} from '../../utils/mermaidPlugin';
+import {useMermaidOptions} from '../../utils/mermaidPlugin';
+import {STREAMDOWN_CONTROLS, useStreamdownPlugins} from '@/utils/streamdownSettings';
 import './streaming.css';
 import {ToolWrapper} from "@/pages/ChatPage/message-renderers/ToolRenderers/common";
 import {useWorkingDirOrNull} from '@/contexts/WorkingDirContext';
@@ -65,6 +64,7 @@ export const StreamingMessage: React.FC<StreamingMessageProps> = ({
     const [slidesUp] = useState(() => !isStreaming && !!message && isFreshReply(message.timestamp));
     const markdownRef = useRef<HTMLDivElement>(null);
     const wordsFade = isStreaming || fadeWords;
+    const plugins = useStreamdownPlugins(mermaidOptions, wordsFade);
     // Streaming ending is the finished text coming in as a whole: the markdown is drawn again from scratch, as a card
     // that arrives in one piece, so it slides up like one. Decided while rendering, not in an effect, so that the
     // first frame of the new drawing already has it. (The words' own fade is held back by CSS while it plays.)
@@ -101,12 +101,8 @@ export const StreamingMessage: React.FC<StreamingMessageProps> = ({
                     isAnimating={isStreaming}
                     rehypePlugins={wordsFade ? STREAMING_REHYPE_PLUGINS : undefined}
                     components={MARKDOWN_COMPONENTS}
-                    controls={{
-                        code: true,
-                        table: true,
-                        mermaid: MERMAID_CONTROLS,
-                    }}
-                    plugins={{ math, code, mermaid }}
+                    controls={STREAMDOWN_CONTROLS}
+                    plugins={plugins}
                     mermaid={mermaidOptions}
                 >
                     {prepareAssistantMarkdown(content, workingDirectory)}
