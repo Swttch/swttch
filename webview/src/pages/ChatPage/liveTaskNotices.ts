@@ -1,8 +1,8 @@
 import { toInstance } from '@/dto/common';
 import { LoadedMessageDto } from '@/types';
 import type { WorkflowTask } from '@/shared';
-import { isTaskNoticeEntry, taskNoticeOf, type TaskNotice } from './transcript/taskNotice';
-import { runStartOf, taskRunNumber } from '@/utils/workflowFormat';
+import { isCliTaskSummary, isTaskNoticeEntry, taskNoticeOf, type TaskNotice } from './transcript/taskNotice';
+import { runStartOf, taskRunNumber, type EndedRun } from '@/utils/workflowFormat';
 
 /** The CLI's own word for what a task was, as its summary says it ("Agent "x" completed"). */
 function kindWord(task: WorkflowTask): string {
@@ -65,11 +65,29 @@ function durationOf(run: WorkflowTask): number | undefined {
   return run.endedAt !== undefined ? Math.max(0, run.endedAt - runStartOf(run)) : undefined;
 }
 
+/**
+ * The sentence the CLI's notice will say of the run. A command's event carries that sentence already; an agent's
+ * carries its report, or why it failed, so the sentence is made as the CLI makes it.
+ */
+function summaryOf(run: EndedRun): string {
+  const description = (run.description ?? run.name).replace(/"/g, "'");
+  if (run.endedWithOwnWork && run.status === 'completed') {
+    return `Agent "${description}" is waiting on its own background work`;
+  }
+  const event = run.events?.task_notification;
+  const said = event && event['tool_use_id'] === callOf(run) ? event['summary'] : undefined;
+  const told = typeof said === 'string' ? said : '';
+  if (told && isCliTaskSummary(told)) return told;
+  const subject = `${kindWord(run)} "${description}"`;
+  if (run.status === 'stopped') return `${subject} was stopped`;
+  if (run.status !== 'failed') return `${subject} completed`;
+  return told && told !== description ? `${subject} failed: ${told}` : `${subject} failed`;
+}
+
 /** The notice the CLI will write for an ended task, built from what the screen heard, in the shape it writes it. */
-function noticeOf(task: WorkflowTask): LoadedMessageDto {
-  const description = (task.description ?? task.name).replace(/"/g, "'");
+function noticeOf(task: EndedRun): LoadedMessageDto {
   const duration = durationOf(task);
-  const summary = `${kindWord(task)} "${description}" ${task.status === 'failed' ? 'failed' : task.status === 'stopped' ? 'was stopped' : 'completed'}`;
+  const summary = summaryOf(task);
   const usage = duration !== undefined ? `\n<usage><duration_ms>${duration}</duration_ms></usage>` : '';
   return toInstance(LoadedMessageDto, {
     type: 'user',
@@ -90,7 +108,7 @@ function noticeOf(task: WorkflowTask): LoadedMessageDto {
  */
 export function withLiveTaskNotices(
   messages: LoadedMessageDto[],
-  endedRuns: readonly WorkflowTask[] | undefined,
+  endedRuns: readonly EndedRun[] | undefined,
 ): LoadedMessageDto[] {
   messages = placedByTime(messages);
   if (!endedRuns || endedRuns.length === 0) return messages;

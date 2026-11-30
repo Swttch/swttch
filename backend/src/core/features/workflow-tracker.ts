@@ -459,7 +459,8 @@ export function createWorkflowProjection(): WorkflowProjection {
     add(entry) {
       const uuid = typeof entry['uuid'] === 'string' ? (entry['uuid'] as string) : undefined;
       if (entry['type'] === 'assistant') {
-        const calls = getContentBlocks(entry).filter(b => b['type'] === 'tool_use' && backgroundTaskType(b) !== undefined);
+        // A message to an agent is kept too: sending one is what resumes an agent.
+        const calls = getContentBlocks(entry).filter(b => b['type'] === 'tool_use' && (backgroundTaskType(b) !== undefined || b['name'] === 'SendMessage'));
         if (calls.length === 0) return;
         for (const call of calls) if (typeof call['id'] === 'string') taskIds.add(call['id'] as string);
         kept.push({ uuid, entry: withBlocks(entry, calls) });
@@ -553,15 +554,39 @@ export async function reconstructWorkflowTasks(
 
   if (tasks.size === 0) return [];
 
+  /** When each message to an agent was sent, by its call id. */
+  const sent = new Map<string, number>();
+  /** The last time each agent was resumed, by agent id. */
+  const resumed = new Map<string, { at: number }>();
+  /** When each task's latest notice was written. */
+  const toldAt = new Map<WorkflowTask, number>();
+
+  for (const msg of messages) {
+    if (msg['type'] !== 'assistant') continue;
+    for (const block of getContentBlocks(msg)) {
+      if (block['type'] === 'tool_use' && block['name'] === 'SendMessage' && typeof block['id'] === 'string') {
+        sent.set(block['id'], eventTimestamp(msg));
+      }
+    }
+  }
+
   for (const msg of messages) {
     if (msg['type'] !== 'user' && msg['type'] !== 'attachment') continue;
     for (const block of getContentBlocks(msg)) {
       if (block['type'] !== 'tool_result') continue;
       const toolUseId = block['tool_use_id'];
       if (typeof toolUseId !== 'string') continue;
+      const content = block['content'];
+      const sentAt = sent.get(toolUseId);
+      if (sentAt !== undefined) {
+        // Only an answer that says the agent was resumed counts: a message to a running agent just waits for it.
+        const answer = typeof content === 'string' ? content : blockListText(content);
+        const agentId = answer.match(/"resumedAgentId"\s*:\s*"([\w-]+)"/)?.[1];
+        if (agentId) resumed.set(agentId, { at: sentAt });
+        continue;
+      }
       const task = tasks.get(toolUseId);
       if (!task) continue;
-      const content = block['content'];
       // A result is a string, or a list of blocks. A subagent's report arrives as the list, and the line that names
       // its agent is in it, so a string-only read would never learn the id.
       const text = typeof content === 'string' ? content : blockListText(content) || getEventText(msg);
@@ -609,16 +634,31 @@ export async function reconstructWorkflowTasks(
       if (task) {
         // A later run of the same agent ends the task again. One run's notice written twice does not.
         const laterRun = toolUseId !== task.toolUseId && toolUseId !== task.events?.task_notification?.['tool-use-id'];
+        // What the run before used says nothing of this one, and a failed or stopped run's notice has no figures.
+        if (laterRun) task.usage = undefined;
         applyNotification(task, text);
         // None of the CLI's task_* events survives a reload, so the notice that closes a task is the only trace of
         // when it ended. It is written when the CLI hands it over, which is the end for a task that was not waited on.
         const endedAt = eventTimestamp(msg);
         if (endedAt > 0 && (task.endedAt === undefined || laterRun)) task.endedAt = endedAt;
+        if (laterRun) task.runStartedAt = sent.get(toolUseId as string) || endedAt;
+        toldAt.set(task, endedAt);
       }
     }
   }
 
   for (const task of tasks.values()) {
+    // An agent resumed after the last thing told of it, and not running here now: whatever closed it took the notice
+    // with it, so the run before is not how this one ended.
+    const again = task.taskType === 'local_agent' && task.taskId ? resumed.get(task.taskId) : undefined;
+    if (again && (toldAt.get(task) ?? 0) < again.at && !isLive?.(task.toolUseId)) {
+      task.status = 'stopped';
+      task.runStartedAt = again.at;
+      task.endedAt = undefined;
+      task.usage = undefined;
+      task.summary = undefined;
+      task.result = undefined;
+    }
     if (task.transcriptDir) {
       task.agents = await aggregateAgents(task.transcriptDir);
     }
@@ -816,6 +856,10 @@ export class WorkflowProgressTracker {
       resumed.task.endedAt = undefined;
       // The clock on screen counts this run; `startedAt` stays the launch, which can be days old.
       resumed.task.runStartedAt = Date.now();
+      // Nor are its figures this run's: the desktop app clears them too.
+      resumed.task.usage = undefined;
+      resumed.task.summary = undefined;
+      resumed.task.result = undefined;
       // Everything else is left as it was. A resume reports `description:
       // "(resumed)"` and a `prompt` that is the message which resumed it, not
       // the one it was launched with — overwriting the name and the start time

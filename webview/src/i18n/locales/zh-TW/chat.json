@@ -1334,10 +1334,11 @@
       "fetched": "已擷取",
       "searchedWeb": "已搜尋網路",
       "stoppedTask": "已停止工作",
-      "ranAgent": "已執行代理",
+      "ranAgent": "已執行子代理",
       "ranWorkflow": "已執行工作流程",
       "usedLabel": "已使用 {{label}}",
-      "ranAgents": "已執行 {{count}} 個代理",
+      "ranAgents": "已執行 {{count}} 個子代理",
+      "runningAgents": "正在執行 {{count}} 個子代理",
       "view_normal": "已切換到一般檢視",
       "view_thinking": "已切換到思考檢視",
       "view_verbose": "已切換到詳細檢視",
@@ -1364,6 +1365,23 @@
       "rewindHint": "將此訊息及之後變更的檔案還原到這個時間點。對話保持不變。",
       "read": "已讀"
     },
+    "backgroundWork": {
+      "subagents": "{{count}} 個子代理正在工作",
+      "subagents_one": "{{count}} 個子代理正在工作",
+      "subagents_other": "{{count}} 個子代理正在工作",
+      "shell": "{{count}} 個背景指令正在執行",
+      "shell_one": "{{count}} 個背景指令正在執行",
+      "shell_other": "{{count}} 個背景指令正在執行",
+      "workflow": "{{count}} 個背景工作流程正在執行",
+      "workflow_one": "{{count}} 個背景工作流程正在執行",
+      "workflow_other": "{{count}} 個背景工作流程正在執行",
+      "task": "{{count}} 個背景工作正在執行",
+      "task_one": "{{count}} 個背景工作正在執行",
+      "task_other": "{{count}} 個背景工作正在執行",
+      "finished": "{{count}} 個工作已完成",
+      "finished_one": "{{count}} 個工作已完成",
+      "finished_other": "{{count}} 個工作已完成"
+    },
     "streaming": {
       "seconds": "{{seconds}} 秒",
       "thinking": "思考中",
@@ -1377,7 +1395,7 @@
         "fetching": "擷取中",
         "pageScript": "正在執行頁面指令碼",
         "command": "正在執行指令",
-        "agent": "正在執行代理"
+        "agent": "正在執行子代理"
       }
     }
   },

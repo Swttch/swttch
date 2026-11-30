@@ -134,13 +134,6 @@ describe('useRunningAgentLive', () => {
     expect(result.current?.elapsed).toMatch(/21/);
   });
 
-  it('counts a resumed agent from when its run started, not from its launch', () => {
-    tasks = { toolu_a: task({ status: 'running', startedAt: 1, runStartedAt: 1_000_000 }) };
-    const { result } = renderHook(() => useRunningAgentLive([callOf({ description: 'x' })]));
-
-    expect(result.current?.elapsed).toMatch(/^21/);
-  });
-
   it('says what a running workflow is doing too, by its own name, for how long, as it does for an agent', () => {
     tasks = { toolu_a: task({ status: 'running', startedAt: 1_000_000, name: 'many-steps' }) };
     const workflowCall = { toolUse: { id: 'toolu_a', name: 'Workflow', input: { script: 'export const meta = {}' } }, message: {} } as unknown as ToolCall;
@@ -203,7 +196,95 @@ describe('a finished agent call', () => {
     tasks = { toolu_a: task({ status: 'stopped' }) };
     const { container } = render(<TranscriptToolRun calls={[finishedCall()]} />);
     const row = container.querySelector('button[aria-expanded]') as HTMLElement;
-    expect(row.textContent).toBe('Running an agentfinal checkStopped');
+    expect(row.textContent).toBe('Running subagentfinal checkStopped');
+  });
+});
+
+// #782: an agent woken again is a later run of the same task. The desktop app leaves the line that first started it
+// as it finished; the message that woke it and the line under the chat speak of the later run.
+describe('the first line of an agent that was woken again', () => {
+  const firstCall = () =>
+    ({ toolUse: { id: 'toolu_a', name: 'Agent', input: { description: 'final check' }, tool_result: { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_a', content: 'ok' }] } } }, message: {} }) as unknown as ToolCall;
+
+  it.each(['running', 'failed', 'stopped'] as const)('stays finished while the later run is %s', (status) => {
+    tasks = { toolu_a: task({ status, startedAt: 1000, runStartedAt: 99_000 }) };
+    const { container } = render(<TranscriptToolRun calls={[firstCall()]} />);
+    const row = container.querySelector('button[aria-expanded]') as HTMLElement;
+
+    expect(row.textContent).toBe('Ran subagentfinal check');
+    expect(container.querySelector('.transcript-shimmer')).toBeNull();
+    // The name is still the way into the run window.
+    fireEvent.click(screen.getByTestId('finished-run-link'));
+    expect(openRun).toHaveBeenCalledWith('toolu_a');
+  });
+
+  it('is not the live line of the run', () => {
+    tasks = { toolu_a: task({ status: 'running', startedAt: 1000, runStartedAt: 99_000 }) };
+    const { result } = renderHook(() => useRunningAgentLive([firstCall()]));
+    expect(result.current).toBeUndefined();
+  });
+
+  it('says the agent ran on the way into its run window', () => {
+    tasks = { toolu_a: task({ status: 'running', startedAt: 1000, runStartedAt: 99_000 }) };
+    render(<AgentRunLink call={firstCall()} />);
+    expect(screen.getByTestId('agent-run-link').textContent).toBe('Ran subagentfinal check');
+  });
+});
+
+// #782: a background agent's call is over as soon as it is launched, and the agent works on. As measured on the
+// desktop app: one such agent is named on the line with no seconds and no working mark, several are counted.
+describe('agents working behind a call that is over', () => {
+  const launched = (id: string, description: string) =>
+    ({ toolUse: { id, name: 'Agent', input: { description, run_in_background: true }, tool_result: { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'launched' }] } } }, message: {} }) as unknown as ToolCall;
+  const running = (id: string) => task({ toolUseId: id, taskId: id, status: 'running', startedAt: 1000 });
+  const line = (container: HTMLElement) => container.querySelector('button[aria-expanded]') as HTMLElement;
+
+  it('is not drawn as the call the chat waits on', () => {
+    tasks = { toolu_a: running('toolu_a') };
+    const { result } = renderHook(() => useRunningAgentLive([launched('toolu_a', 'Long one')]));
+    expect(result.current).toBeUndefined();
+  });
+
+  it('names the one agent on its own line, and opens to the way into its run window', () => {
+    tasks = { toolu_a: running('toolu_a') };
+    const { container } = render(<TranscriptToolRun calls={[launched('toolu_a', 'Long one')]} />);
+
+    expect(line(container).textContent).toBe('Long one');
+    expect(container.querySelector('.transcript-shimmer')).toBeNull();
+    fireEvent.click(line(container));
+    expect(screen.getByTestId('agent-run-link').textContent).toBe('Running subagentLong one');
+  });
+
+  it('names the one that still works over a group, and says what each line of it is', () => {
+    tasks = { toolu_a: task({ status: 'completed' }), toolu_b: running('toolu_b') };
+    const { container } = render(<TranscriptToolRun calls={[launched('toolu_a', 'Short one'), launched('toolu_b', 'Long one')]} />);
+
+    expect(line(container).textContent).toBe('Long one');
+    fireEvent.click(line(container));
+    const rows = [...container.querySelectorAll('button[aria-expanded]')].slice(1).map((row) => row.textContent);
+    expect(rows).toEqual(['Ran subagentShort one', 'Running subagentLong one']);
+  });
+
+  it('goes into the run window by the name on a line inside a group', () => {
+    tasks = { toolu_a: running('toolu_a'), toolu_b: running('toolu_b') };
+    const { container } = render(<TranscriptToolRun calls={[launched('toolu_a', 'Alpha'), launched('toolu_b', 'Beta')]} />);
+    fireEvent.click(line(container));
+    fireEvent.click(screen.getAllByTestId('finished-run-link')[1]);
+    expect(openRun).toHaveBeenCalledWith('toolu_b');
+  });
+
+  it('counts them over a group when more than one works', () => {
+    tasks = { toolu_a: running('toolu_a'), toolu_b: running('toolu_b') };
+    const { container } = render(<TranscriptToolRun calls={[launched('toolu_a', 'Alpha'), launched('toolu_b', 'Beta')]} />);
+
+    expect(line(container).textContent).toBe('Running 2 subagents');
+    expect(container.querySelector('.transcript-shimmer')).toBeNull();
+  });
+
+  it('says they ran once none works', () => {
+    tasks = { toolu_a: task({ status: 'completed' }), toolu_b: task({ toolUseId: 'toolu_b', status: 'completed' }) };
+    const { container } = render(<TranscriptToolRun calls={[launched('toolu_a', 'Alpha'), launched('toolu_b', 'Beta')]} />);
+    expect(line(container).textContent).toBe('Ran 2 subagents');
   });
 });
 

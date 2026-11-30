@@ -17,6 +17,12 @@ export function workflowTokens(usage?: WorkflowUsage): number | undefined {
     return usageNumber(usage, 'total_tokens') ?? usageNumber(usage, 'subagent_tokens');
 }
 
+/** A task as it stood when the screen saw one of its runs end. */
+export type EndedRun = WorkflowTask & {
+    /** The agent ended while background work of its own was still running. */
+    endedWithOwnWork?: boolean;
+};
+
 /** When the run shown started: a resumed agent's latest run, otherwise the task itself. */
 export function runStartOf(task: WorkflowTask): number {
     return task.runStartedAt ?? task.startedAt;
@@ -179,4 +185,13 @@ export function taskSubagentType(task: WorkflowTask): string | undefined {
 /** Which run of the task this is, from 1: a resumed agent is started again under the same row. */
 export function taskRunNumber(task: WorkflowTask): number {
   return task.events?.task_started?.length || 1;
+}
+
+/**
+ * The task the line of the call that first started it speaks of. An agent woken again is the same task in a later run,
+ * started by the message that woke it, so its first line stays as it finished and has no task to speak of, as in the
+ * desktop app, which moves the task over to the later call (#782).
+ */
+export function ownRunOf(task: WorkflowTask | undefined): WorkflowTask | undefined {
+  return task?.runStartedAt === undefined ? task : undefined;
 }

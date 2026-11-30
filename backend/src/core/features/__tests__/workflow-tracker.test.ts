@@ -12,7 +12,7 @@ vi.mock('os', async (importOriginal) => {
   return { ...actual, homedir: () => dir };
 });
 
-import { reconstructWorkflowTasks, WorkflowProgressTracker } from '../workflow-tracker';
+import { createWorkflowProjection, reconstructWorkflowTasks, WorkflowProgressTracker } from '../workflow-tracker';
 import type { ConnectionManager } from '../../../ws/connection-manager';
 import type { WorkflowTask } from '../../../shared';
 
@@ -1811,5 +1811,97 @@ describe('a resumed agent the tracker had let go of', () => {
     tracker.handleEvent('s2', started('toolu_send', 'Twice check'));
 
     expect(last().toolUseId).toBe('toolu_send');
+  });
+});
+
+// A failed or stopped run's notice says neither how long it took nor what it used, so neither can be carried over from
+// the run before it, and the span has to be measured from the call that resumed the agent (#782).
+describe('reconstructWorkflowTasks: a resumed run that did not end well', () => {
+  const at = (second: number) => `2026-01-01T00:00:${String(second).padStart(2, '0')}.000Z`;
+  const assistant = (second: number, id: string, name: string, input: Record<string, unknown>) => ({
+    type: 'assistant', timestamp: at(second), message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] },
+  });
+  const answer = (second: number, id: string, content: unknown) => ({
+    type: 'user', timestamp: at(second), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content }] },
+  });
+  const notice = (second: number, toolUseId: string, status: string, extra: string[] = []) => ({
+    type: 'user', timestamp: at(second),
+    message: { role: 'user', content: ['<task-notification>', '<task-id>a1</task-id>', `<tool-use-id>${toolUseId}</tool-use-id>`, `<status>${status}</status>`, '<summary>s</summary>', ...extra, '</task-notification>'].join('\n') },
+  });
+  const launched = [
+    assistant(0, 'toolu_a', 'Agent', { description: 'x', run_in_background: true }),
+    answer(1, 'toolu_a', 'Async agent launched successfully.\nagentId: a1\noutput_file: /tmp/a1.output'),
+    notice(2, 'toolu_a', 'completed', ['<usage><subagent_tokens>10</subagent_tokens><tool_uses>1</tool_uses><duration_ms>2000</duration_ms></usage>']),
+  ];
+  const resumed = [
+    assistant(40, 'toolu_send', 'SendMessage', { to: 'a1', message: 'again' }),
+    answer(41, 'toolu_send', [{ type: 'text', text: '{"success":true,"message":"Resuming agent a1","resumedAgentId":"a1"}' }]),
+  ];
+
+  it.each(['failed', 'killed'])('measures a %s run from the call that resumed it, with no figures from the run before', async (status) => {
+    const tasks = await reconstructWorkflowTasks([...launched, ...resumed, notice(47, 'toolu_send', status)]);
+
+    expect(tasks[0].runStartedAt).toBe(Date.parse(at(40)));
+    expect(tasks[0].endedAt).toBe(Date.parse(at(47)));
+    expect(tasks[0].usage).toBeUndefined();
+  });
+
+  it('measures a completed resumed run from its call too', async () => {
+    const tasks = await reconstructWorkflowTasks([...launched, ...resumed, notice(47, 'toolu_send', 'completed', ['<usage><duration_ms>6000</duration_ms></usage>'])]);
+
+    expect(tasks[0].runStartedAt).toBe(Date.parse(at(40)));
+    expect(tasks[0].usage).toEqual({ duration_ms: 6000 });
+  });
+
+  // The CLI was closed under it: nothing was ever told, and the run before it is not how this one ended.
+  it('shows a resumed run nobody was told the end of as stopped', async () => {
+    const tasks = await reconstructWorkflowTasks([...launched, ...resumed], () => false);
+
+    expect(tasks[0].status).toBe('stopped');
+    expect(tasks[0].runStartedAt).toBe(Date.parse(at(40)));
+    expect(tasks[0].endedAt).toBeUndefined();
+    expect(tasks[0].usage).toBeUndefined();
+    expect(tasks[0].summary).toBeUndefined();
+  });
+
+  it('leaves an agent as it was when a message only waits in its queue', async () => {
+    const queued = [
+      assistant(40, 'toolu_send', 'SendMessage', { to: 'a1', message: 'later' }),
+      answer(41, 'toolu_send', [{ type: 'text', text: '{"success":true,"message":"Message queued for delivery to a1"}' }]),
+    ];
+
+    const tasks = await reconstructWorkflowTasks([...launched, ...queued], () => false);
+
+    expect(tasks[0].status).toBe('completed');
+    expect(tasks[0].runStartedAt).toBeUndefined();
+  });
+
+  it('reads the same from the kept part of the transcript', async () => {
+    const full = [...launched, ...resumed, notice(47, 'toolu_send', 'failed')];
+    const projection = createWorkflowProjection();
+    for (const entry of full) projection.add(entry);
+
+    expect(await reconstructWorkflowTasks(projection.entriesFor(() => true))).toEqual(await reconstructWorkflowTasks(full));
+  });
+});
+
+// The desktop app clears what the earlier run reported when an agent runs again.
+describe('a resumed agent starts without the earlier run\'s figures', () => {
+  it('drops the usage, summary and result of the run before', () => {
+    const broadcasts: WorkflowTask[] = [];
+    const tracker = WorkflowProgressTracker.create({
+      broadcastToSession: (_s: string, _t: string, payload: Record<string, unknown>) => broadcasts.push(JSON.parse(JSON.stringify(payload)) as WorkflowTask),
+    } as unknown as ConnectionManager);
+    const started = (toolUseId: string) => ({ type: 'system', subtype: 'task_started', tool_use_id: toolUseId, task_id: 'a1', task_type: 'local_agent', description: 'x' });
+    tracker.handleEvent('s1', started('toolu_a'));
+    tracker.handleEvent('s1', { type: 'system', subtype: 'task_notification', tool_use_id: 'toolu_a', task_id: 'a1', status: 'completed', summary: 'first', usage: { total_tokens: 10, duration_ms: 2000 } });
+
+    tracker.handleEvent('s1', started('toolu_send'));
+
+    const running = broadcasts[broadcasts.length - 1];
+    expect(running.status).toBe('running');
+    expect(running.usage).toBeUndefined();
+    expect(running.summary).toBeUndefined();
+    expect(running.result).toBeUndefined();
   });
 });

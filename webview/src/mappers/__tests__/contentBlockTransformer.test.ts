@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { transformContentBlocks } from '../contentBlockTransformer';
 import {
   TextBlockDto,
@@ -11,6 +11,16 @@ import {
 
 describe('contentBlockTransformer', () => {
   describe('transformContentBlocks()', () => {
+    // The CLI records which tools it added or dropped among the blocks of its request records.
+    it.each(['tool_addition', 'tool_removal'])('keeps a %s block as it is, without a warning', (type) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const block = { type, tool: { name: 'x' } };
+
+      expect(transformContentBlocks([block])).toEqual([block]);
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
     it('should convert string content to single TextBlockDto', () => {
       const result = transformContentBlocks('Hello world');
       expect(result).toHaveLength(1);

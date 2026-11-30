@@ -135,6 +135,42 @@ describe('a run of an agent whose earlier runs are already recorded', () => {
   });
 });
 
+// After a reload the line is read from the CLI's recorded notice, so the live one says the same (#782).
+describe('the words of a live notice', () => {
+  const run = (status: 'completed' | 'failed', summary: string, over: Record<string, unknown> = {}) =>
+    task({
+      status,
+      events: {
+        task_started: [{ tool_use_id: 'u1', is_backgrounded: true }],
+        task_notification: { tool_use_id: 'u1', status, summary },
+      },
+      ...over,
+    });
+  const said = (t: WorkflowTask) => taskNoticeOf(withLiveTaskNotices([], [t]).find(isTaskNoticeEntry)!)!;
+
+  it('gives the reason a run failed', () => {
+    expect(said(run('failed', 'Agent terminated early due to an API error: nope\n\nTry again.'))).toMatchObject({
+      noun: 'agent', status: 'failed', detail: 'final check', reason: 'Agent terminated early due to an API error: nope',
+    });
+  });
+
+  it("uses the CLI's own sentence when the event already carries one", () => {
+    expect(said(run('failed', 'Background command "final check" failed with exit code 2', { taskType: 'local_bash' }))).toMatchObject({
+      noun: 'command', detail: 'final check', reason: 'exit code 2',
+    });
+  });
+
+  it('says an agent is waiting on its own background work, as the record does', () => {
+    expect(said(run('completed', 'the report', { endedWithOwnWork: true }))).toMatchObject({
+      noun: 'task', detail: 'Agent "final check" is waiting on its own background work',
+    });
+  });
+
+  it('gives no reason when the stream said nothing about the failure', () => {
+    expect(said(task({ status: 'failed' })).reason).toBeNull();
+  });
+});
+
 describe('how long a run took, in its live notice', () => {
   const start = (id: string) => ({ tool_use_id: id, is_backgrounded: true });
   const told = (id: string, duration: number) => ({ tool_use_id: id, usage: { duration_ms: duration } });

@@ -1334,10 +1334,11 @@
       "fetched": "가져옴",
       "searchedWeb": "웹 검색함",
       "stoppedTask": "작업 중지됨",
-      "ranAgent": "에이전트 실행함",
+      "ranAgent": "서브에이전트 실행됨",
       "ranWorkflow": "워크플로 실행됨",
       "usedLabel": "{{label}} 사용함",
-      "ranAgents": "에이전트 {{count}}개 실행됨",
+      "ranAgents": "실행됨 하위 에이전트 {{count}}개",
+      "runningAgents": "하위 에이전트 {{count}}개 실행 중",
       "view_normal": "일반 보기로 전환됨",
       "view_thinking": "사고 보기로 전환됨",
       "view_verbose": "상세 보기로 전환됨",
@@ -1364,6 +1365,23 @@
       "rewindHint": "이 메시지와 그 이후에 바뀐 파일을 이 시점으로 되돌립니다. 대화는 그대로 남습니다.",
       "read": "읽음"
     },
+    "backgroundWork": {
+      "subagents": "하위 에이전트 {{count}}개 작업 중",
+      "subagents_one": "하위 에이전트 {{count}}개 작업 중",
+      "subagents_other": "하위 에이전트 {{count}}개 작업 중",
+      "shell": "백그라운드 명령 {{count}}개 실행 중",
+      "shell_one": "백그라운드 명령 {{count}}개 실행 중",
+      "shell_other": "백그라운드 명령 {{count}}개 실행 중",
+      "workflow": "백그라운드 워크플로우 {{count}}개 실행 중",
+      "workflow_one": "백그라운드 워크플로우 {{count}}개 실행 중",
+      "workflow_other": "백그라운드 워크플로우 {{count}}개 실행 중",
+      "task": "백그라운드 작업 {{count}}개 실행 중",
+      "task_one": "백그라운드 작업 {{count}}개 실행 중",
+      "task_other": "백그라운드 작업 {{count}}개 실행 중",
+      "finished": "작업 {{count}}개 완료",
+      "finished_one": "작업 {{count}}개 완료",
+      "finished_other": "작업 {{count}}개 완료"
+    },
     "streaming": {
       "seconds": "{{seconds}}초",
       "thinking": "생각 중",
@@ -1377,7 +1395,7 @@
         "fetching": "가져오는 중",
         "pageScript": "페이지 스크립트 실행 중",
         "command": "실행 중 명령어",
-        "agent": "에이전트 실행 중"
+        "agent": "하위 에이전트 실행 중"
       }
     }
   },

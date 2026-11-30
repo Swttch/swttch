@@ -1352,10 +1352,11 @@
       "fetched": "دریافت شد",
       "searchedWeb": "جستجوی وب انجام شد",
       "stoppedTask": "وظیفه متوقف شد",
-      "ranAgent": "عامل اجرا شد",
+      "ranAgent": "زیرعامل اجرا شد",
       "ranWorkflow": "گردش‌کار اجرا شد",
       "usedLabel": "{{label}} استفاده شد",
-      "ranAgents": "{{count}} عامل اجرا شد",
+      "ranAgents": "{{count}} زیرعامل اجرا شد",
+      "runningAgents": "{{count}} زیرعامل در حال اجرا",
       "view_normal": "به نمای عادی تغییر کرد",
       "view_thinking": "به نمای تفکر تغییر کرد",
       "view_verbose": "به نمای تفصیلی تغییر کرد",
@@ -1383,6 +1384,23 @@
       "rewindHint": "فایل‌هایی را که از این پیام به بعد تغییر کرده‌اند به حالت آن زمان برمی‌گرداند. گفتگو بدون تغییر می‌ماند.",
       "read": "خوانده‌شده"
     },
+    "backgroundWork": {
+      "subagents": "{{count}} زیرعامل در حال کار",
+      "subagents_one": "{{count}} زیرعامل در حال کار",
+      "subagents_other": "{{count}} زیرعامل در حال کار",
+      "shell": "{{count}} فرمان پس‌زمینه در حال اجرا",
+      "shell_one": "{{count}} فرمان پس‌زمینه در حال اجرا",
+      "shell_other": "{{count}} فرمان پس‌زمینه در حال اجرا",
+      "workflow": "{{count}} گردش کار پس‌زمینه در حال اجرا",
+      "workflow_one": "{{count}} گردش کار پس‌زمینه در حال اجرا",
+      "workflow_other": "{{count}} گردش کار پس‌زمینه در حال اجرا",
+      "task": "{{count}} کار پس‌زمینه در حال اجرا",
+      "task_one": "{{count}} کار پس‌زمینه در حال اجرا",
+      "task_other": "{{count}} کار پس‌زمینه در حال اجرا",
+      "finished": "{{count}} کار تمام شد",
+      "finished_one": "{{count}} کار تمام شد",
+      "finished_other": "{{count}} کار تمام شد"
+    },
     "streaming": {
       "seconds": "{{seconds}} ثانیه",
       "thinking": "در حال فکر کردن",
@@ -1396,7 +1414,7 @@
         "fetching": "در حال دریافت",
         "pageScript": "اجرای اسکریپت صفحه",
         "command": "اجرای دستور",
-        "agent": "اجرای عامل"
+        "agent": "زیرعامل در حال اجرا"
       }
     }
   },

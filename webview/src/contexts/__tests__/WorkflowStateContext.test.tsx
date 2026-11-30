@@ -95,7 +95,7 @@ describe('WorkflowStateContext', () => {
     expect(ctx.liveEndedRuns).toEqual([]);
   });
 
-  it('lists the running tasks by when they started and the finished ones by when they ended, the newest first, as the desktop app does', () => {
+  it('lists the running tasks oldest first and the finished ones latest first, as the desktop app does', () => {
     // Three tasks started at once, in this order; the Bash one took longest, so it ended last.
     emit({ toolUseId: 'agent', status: 'completed', startedAt: 1000, endedAt: 25_000 });
     emit({ toolUseId: 'bash', status: 'completed', startedAt: 1100, endedAt: 61_000 });
@@ -104,9 +104,26 @@ describe('WorkflowStateContext', () => {
     emit({ toolUseId: 'run-new', status: 'running', startedAt: 95_000 });
 
     expect(ctx.finishedTasks.map((t) => t.toolUseId)).toEqual(['bash', 'workflow', 'agent']);
-    expect(ctx.runningTasks.map((t) => t.toolUseId)).toEqual(['run-new', 'run-old']);
+    expect(ctx.runningTasks.map((t) => t.toolUseId)).toEqual(['run-old', 'run-new']);
     // The running ones are above the finished ones.
-    expect(ctx.tasks.map((t) => t.toolUseId)).toEqual(['run-new', 'run-old', 'bash', 'workflow', 'agent']);
+    expect(ctx.tasks.map((t) => t.toolUseId)).toEqual(['run-old', 'run-new', 'bash', 'workflow', 'agent']);
+  });
+
+  // As the desktop app, which starts a resumed task's clock again.
+  it('places a resumed running agent by when this run started', () => {
+    emit({ toolUseId: 'resumed', status: 'running', startedAt: 1000, runStartedAt: 99_000 });
+    emit({ toolUseId: 'later', status: 'running', startedAt: 95_000 });
+
+    // First heard of first, but its clock started again after the other one's: it stands below it.
+    expect(ctx.runningTasks.map((t) => t.toolUseId)).toEqual(['later', 'resumed']);
+  });
+
+  it('marks an agent that ended while its own background work still runs', () => {
+    emit({ toolUseId: 'agent', taskId: 'a1', status: 'running' });
+    emit({ toolUseId: 'bash', taskId: 'b1', status: 'running', events: { task_started: [{ parent_task_id: 'a1' }] } });
+    emit({ toolUseId: 'agent', taskId: 'a1', status: 'completed' });
+
+    expect(ctx.liveEndedRuns?.[0]).toMatchObject({ toolUseId: 'agent', endedWithOwnWork: true });
   });
 
   it('takes the start for the end of a finished task that has none (one stopped without a notice)', () => {

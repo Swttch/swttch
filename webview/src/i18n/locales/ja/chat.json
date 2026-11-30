@@ -1334,10 +1334,11 @@
       "fetched": "取得完了",
       "searchedWeb": "ウェブを検索しました",
       "stoppedTask": "タスクを停止しました",
-      "ranAgent": "エージェントを実行しました",
+      "ranAgent": "サブエージェントを実行しました",
       "ranWorkflow": "ワークフローを実行しました",
       "usedLabel": "{{label}}を使用しました",
-      "ranAgents": "{{count}} 個のエージェントを実行しました",
+      "ranAgents": "{{count}} 個のサブエージェントを実行しました",
+      "runningAgents": "{{count}} 個のサブエージェントを実行中",
       "view_normal": "標準ビューに切り替えました",
       "view_thinking": "思考ビューに切り替えました",
       "view_verbose": "詳細表示に切り替えました",
@@ -1364,6 +1365,23 @@
       "rewindHint": "このメッセージとそれ以降に変更されたファイルをこの時点に戻します。会話はそのまま残ります。",
       "read": "既読"
     },
+    "backgroundWork": {
+      "subagents": "{{count}} 件のサブエージェントが作業中",
+      "subagents_one": "{{count}} 件のサブエージェントが作業中",
+      "subagents_other": "{{count}} 件のサブエージェントが作業中",
+      "shell": "{{count}} 件のバックグラウンドコマンドを実行中",
+      "shell_one": "{{count}} 件のバックグラウンドコマンドを実行中",
+      "shell_other": "{{count}} 件のバックグラウンドコマンドを実行中",
+      "workflow": "{{count}} 件のバックグラウンドワークフローを実行中",
+      "workflow_one": "{{count}} 件のバックグラウンドワークフローを実行中",
+      "workflow_other": "{{count}} 件のバックグラウンドワークフローを実行中",
+      "task": "{{count}} 件のバックグラウンドタスクを実行中",
+      "task_one": "{{count}} 件のバックグラウンドタスクを実行中",
+      "task_other": "{{count}} 件のバックグラウンドタスクを実行中",
+      "finished": "{{count}} 件のタスクが完了しました",
+      "finished_one": "{{count}} 件のタスクが完了しました",
+      "finished_other": "{{count}} 件のタスクが完了しました"
+    },
     "streaming": {
       "seconds": "{{seconds}} 秒",
       "thinking": "考え中",
@@ -1377,7 +1395,7 @@
         "fetching": "取得中",
         "pageScript": "ページスクリプトを実行しています",
         "command": "コマンドを実行しています",
-        "agent": "エージェントを実行しています"
+        "agent": "サブエージェント実行中"
       }
     }
   },

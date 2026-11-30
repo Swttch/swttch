@@ -70,6 +70,12 @@ function transformSingleBlock(block: unknown): AnyContentBlockDto {
     case ContentBlockType.Thinking:
       return plainToInstance(ThinkingBlockDto, block);
 
+    // The tools the CLI added or dropped, listed among the blocks of its request records. Nothing draws them, and
+    // they are kept as they are.
+    case 'tool_addition':
+    case 'tool_removal':
+      return block as AnyContentBlockDto;
+
     default:
       // Unknown type - treat as text with stringified content
       console.warn('Unknown content block type:', type);

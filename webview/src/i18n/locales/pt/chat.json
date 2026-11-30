@@ -1360,10 +1360,11 @@
       "fetched": "Buscado",
       "searchedWeb": "Pesquisou na web",
       "stoppedTask": "Tarefa interrompida",
-      "ranAgent": "Executou agente",
+      "ranAgent": "Executou subagente",
       "ranWorkflow": "Workflow executado",
       "usedLabel": "Usou {{label}}",
-      "ranAgents": "Executou {{count}} agentes",
+      "ranAgents": "Executou {{count}} subagentes",
+      "runningAgents": "Executando {{count}} subagentes",
       "view_normal": "Mudou para a visualização normal",
       "view_thinking": "Mudou para a visualização Pensamento",
       "view_verbose": "Mudou para a visualização detalhada",
@@ -1392,6 +1393,28 @@
       "rewindHint": "Devolve os arquivos alterados a partir desta mensagem ao estado de então. A conversa continua como está.",
       "read": "Lida"
     },
+    "backgroundWork": {
+      "subagents": "{{count}} subagentes trabalhando",
+      "subagents_one": "{{count}} subagente trabalhando",
+      "subagents_other": "{{count}} subagentes trabalhando",
+      "subagents_many": "{{count}} subagentes trabalhando",
+      "shell": "{{count}} comandos em execução em segundo plano",
+      "shell_one": "{{count}} comando em execução em segundo plano",
+      "shell_other": "{{count}} comandos em execução em segundo plano",
+      "shell_many": "{{count}} comandos em execução em segundo plano",
+      "workflow": "{{count}} fluxos de trabalho em execução em segundo plano",
+      "workflow_one": "{{count}} fluxo de trabalho em execução em segundo plano",
+      "workflow_other": "{{count}} fluxos de trabalho em execução em segundo plano",
+      "workflow_many": "{{count}} fluxos de trabalho em execução em segundo plano",
+      "task": "{{count}} tarefas em segundo plano em execução",
+      "task_one": "{{count}} tarefa em segundo plano em execução",
+      "task_other": "{{count}} tarefas em segundo plano em execução",
+      "task_many": "{{count}} tarefas em segundo plano em execução",
+      "finished": "{{count}} tarefas concluídas",
+      "finished_one": "{{count}} tarefa concluída",
+      "finished_other": "{{count}} tarefas concluídas",
+      "finished_many": "{{count}} tarefas concluídas"
+    },
     "streaming": {
       "seconds": "{{seconds}}s",
       "thinking": "Pensando",
@@ -1405,7 +1428,7 @@
         "fetching": "Buscando",
         "pageScript": "Executando script da página",
         "command": "Executando um comando",
-        "agent": "Executando um agente"
+        "agent": "Executando subagente"
       }
     }
   },

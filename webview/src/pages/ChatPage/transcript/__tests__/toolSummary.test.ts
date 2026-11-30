@@ -152,7 +152,7 @@ describe('rowLabel', () => {
     expect(rowLabel(call('2', 'Bash'), t).before).toBe('ranCommand');
   });
 
-  // The desktop app draws a call that is over as "Ran agent" and the agent's name after it, as it draws a read.
+  // The desktop app draws a call that is over as "Ran subagent" and the agent's name after it, as it draws a read.
   it('says "ran agent" and the agent\'s description, then its type, after it, and the words alone for a call that names nothing', () => {
     expect(rowLabel(call('1', 'Agent', { description: 'Create directory', subagent_type: 'general-purpose' }), t)).toMatchObject({
       before: 'ranAgent',
@@ -271,5 +271,19 @@ describe('groupLabelParts naming the sessions', () => {
   it('leaves a phrase as it is when the session has no name to give', () => {
     const parts = groupLabelParts([other, sent], t, () => undefined);
     expect(parts.pieces.every((piece) => typeof piece === 'string')).toBe(true);
+  });
+});
+
+// A message to an agent is addressed by the agent's id, which means nothing to the reader.
+describe('the line over a group of messages to agents', () => {
+  const toAgent = call('s', 'SendMessage', { to: 'aace7ba23a4d10e25', message: 'hi' });
+  const toMain = call('m', 'SendMessage', { to: 'main', message: '' });
+  const nameOf = (to: string) => (to === 'aace7ba23a4d10e25' ? 'Back check' : undefined);
+
+  it('names each agent, and keeps an address nothing is known by', () => {
+    const parts = groupLabelParts([toAgent, toMain], t, undefined, nameOf);
+    const named = parts.pieces.find((piece) => typeof piece === 'object' && 'sessions' in piece);
+
+    expect(named).toMatchObject({ sessions: [{ title: 'Back check' }, { title: 'main' }] });
   });
 });
