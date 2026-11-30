@@ -33,6 +33,8 @@ import { SessionState } from '../types';
 import type { LoadedMessageDto } from '../types';
 import { MessageType } from '@/shared';
 import { isValidInputMode } from '@/types/chatInput';
+import { isGapAboveView } from '@/utils/gapWall';
+import { whenScrollQuiet } from '@/utils/scrollGate';
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -82,6 +84,10 @@ export function SessionLoader({ children }: { children: ReactNode }) {
   // Ref to track currentSessionId for SESSION_LOADED validation (avoids stale closure)
   const currentSessionIdRef = useRef<string | null>(currentSessionId);
   currentSessionIdRef.current = currentSessionId;
+
+  // Counts the times what the transcript holds was replaced by another run of messages. A page that was waiting to be
+  // shown (see utils/scrollGate) belongs to the run held when it arrived.
+  const transcriptRunRef = useRef(0);
 
   // Track previous values for change detection
   const prevSessionIdRef = useRef<string | null | undefined>(undefined); // undefined = not yet initialized
@@ -226,12 +232,24 @@ export function SessionLoader({ children }: { children: ReactNode }) {
           // The person is looking at the screen that just drew what the other program wrote: it is read.
           if (!document.hidden) void Promise.resolve(send(MessageType.MARK_SESSION_READ, { sessionId: sid })).catch(() => undefined);
         } else if (isNewestPage) {
+          transcriptRunRef.current++;
           loadMessages(rawMessages, !!hasMore);
-        } else if (prepend) {
-          prependOlderMessages(rawMessages, !!hasMore, beforeUuid, !!reached);
-        } else if (append) {
-          appendNewerMessages(rawMessages, !!reached);
+        } else if (prepend || append) {
+          const run = transcriptRunRef.current;
+          const add = () => {
+            // Another session, or another run of this one, since the page arrived: it has no place there.
+            if (sid && sid !== currentSessionIdRef.current) return;
+            if (run !== transcriptRunRef.current) return;
+            if (prepend) prependOlderMessages(rawMessages, !!hasMore, beforeUuid, !!reached);
+            else appendNewerMessages(rawMessages, !!reached);
+          };
+          // On iOS, adding a page above the reader while they scroll shifts the content, and the scroll correction that
+          // keeps it in place may be undone. Such a page is only added once scrolling has stopped (see
+          // utils/scrollGate). A newer page that goes in below them moves nothing and is added at once.
+          if (append && !isGapAboveView()) add();
+          else whenScrollQuiet(add);
         } else {
+          transcriptRunRef.current++;
           jumpToMessages(rawMessages, !!hasMore, windowConfigRef.current);
         }
 
