@@ -41,6 +41,12 @@ describe('TranscriptBackgroundWork', () => {
     expect(screen.getByRole('button').textContent).toBe('1 subagent working, 1 background command running');
   });
 
+  it.each(['local_bash', 'local_workflow', undefined] as const)('draws nothing while only other work runs (%s)', (taskType) => {
+    tasks = [task('a', { taskType })];
+    render(<TranscriptBackgroundWork />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('opens the background tasks panel, and shuts it when it is open', () => {
     tasks = [task('a')];
     const view = render(<TranscriptBackgroundWork />);
@@ -65,6 +71,22 @@ describe('TranscriptBackgroundWork', () => {
     expect(screen.queryByRole('button')).not.toBeNull();
     act(() => { vi.advanceTimersByTime(1); });
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('leaves at once when the subagents finish and a command still runs', () => {
+    tasks = [task('a'), task('b', { taskType: 'local_bash' })];
+    const view = render(<TranscriptBackgroundWork />);
+    tasks = [task('a', { status: 'completed' }), task('b', { taskType: 'local_bash' })];
+    view.rerender(<TranscriptBackgroundWork />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('counts only the subagents among what finished together', () => {
+    tasks = [task('a'), task('b', { taskType: 'local_bash' })];
+    const view = render(<TranscriptBackgroundWork />);
+    tasks = [task('a', { status: 'completed' }), task('b', { taskType: 'local_bash', status: 'completed' })];
+    view.rerender(<TranscriptBackgroundWork />);
+    expect(screen.getByRole('button').textContent).toBe('1 task finished');
   });
 
   it('draws nothing for a chat whose work was over before it was shown', () => {
