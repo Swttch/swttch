@@ -18,9 +18,9 @@ export function watchBackgroundTaskOutputHandler(
   connections: ConnectionManager,
   _bridge: Bridge,
 ): void {
-  const outputFile = (message.payload as { outputFile?: string } | undefined)?.outputFile;
+  const { outputFile, sessionId } = (message.payload ?? {}) as { outputFile?: string; sessionId?: string };
   if (!outputFile) return;
-  watchBackgroundTaskOutput(connectionId, outputFile, connections);
+  watchBackgroundTaskOutput(connectionId, outputFile, connections, sessionId);
 }
 
 /** UNWATCH_BACKGROUND_TASK_OUTPUT — stop pushing updates for this file to this connection. */

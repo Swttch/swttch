@@ -83,7 +83,7 @@ export function SubagentRunView(props: Props) {
     },
     [sendToAgent],
   );
-  const { inputMode } = useSessionContext();
+  const { inputMode, currentSessionId } = useSessionContext();
   const unreachableAgents = useUnreachableAgents();
   const { path: resolvedOutputFile, unavailable: outputUnavailable } = useTaskOutputFileLookup(task);
   // An agent can be spoken to for as long as it exists — a finished one is
@@ -124,7 +124,7 @@ export function SubagentRunView(props: Props) {
       {!isSimple && <TaskSummaryHeader task={task} />}
       <div className="flex flex-1 min-h-0 flex-col">
         {!isSimple && !inTranscriptView && <DetailHeader source={task} />}
-        <AgentOutputTranscriptBody compact={compact} task={task} outputFile={resolvedOutputFile} unavailable={outputUnavailable} sendCount={sendCount} />
+        <AgentOutputTranscriptBody compact={compact} task={task} outputFile={resolvedOutputFile} sessionId={currentSessionId} unavailable={outputUnavailable} sendCount={sendCount} />
         <AgentComposer
             agentId={agentAddress ?? ''}
             unreachable={!canMessage}

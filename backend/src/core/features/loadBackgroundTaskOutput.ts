@@ -4,6 +4,7 @@ import { join, resolve, sep } from 'path';
 import { getTmpBase } from '../handlers/findBackgroundTaskOutputPath';
 import { getClaudeConfigDir } from './claudeConfigDir';
 import { conversationWindowStart } from './conversationWindow';
+import { linesBeforeBranch } from './branchPoint';
 
 // Cap how much of a long-running Bash task's log we return in one shot. Counted in
 // characters since that log is plain text. A backgrounded agent's record is JSONL and is
@@ -32,8 +33,13 @@ export interface BackgroundTaskOutput {
  * through the client, so it is revalidated here rather than trusted — against
  * BOTH roots, since a real path can legitimately resolve under either.
  */
-export async function loadBackgroundTaskOutput(payload: { outputFile: string; pages?: number }): Promise<BackgroundTaskOutput> {
-  const { outputFile, pages = 1 } = payload;
+export async function loadBackgroundTaskOutput(payload: {
+  outputFile: string;
+  pages?: number;
+  /** The conversation that is looking; a record borrowed from another one is cut where they parted. */
+  sessionId?: string;
+}): Promise<BackgroundTaskOutput> {
+  const { outputFile, pages = 1, sessionId } = payload;
   if (!outputFile) return { text: '', truncated: false };
 
   let tmpRoot: string;
@@ -72,9 +78,10 @@ export async function loadBackgroundTaskOutput(payload: { outputFile: string; pa
 
   const record = agentRecordLines(text);
   if (record) {
-    const start = conversationWindowStart(record.types, pages);
+    const lines = underProjectsRoot ? await linesBeforeBranch(real, record.lines, sessionId) : record.lines;
+    const start = conversationWindowStart(record.types.slice(0, lines.length), pages);
     return {
-      text: start === 0 ? text : `${record.lines.slice(start).join('\n')}\n`,
+      text: start === 0 && lines.length === record.lines.length ? text : `${lines.slice(start).join('\n')}\n`,
       truncated: start > 0,
       startIndex: start,
     };

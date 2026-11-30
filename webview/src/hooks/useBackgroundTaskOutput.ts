@@ -27,7 +27,7 @@ const INITIAL_STATE: BackgroundTaskOutputState = { text: '', truncated: false, l
  * A backgrounded agent's record comes as its last page of conversation, and `loadEarlier` asks for the page before:
  * the next push is the larger window (see the backend's conversationWindow.ts).
  */
-export function useBackgroundTaskOutput(outputFile: string | undefined) {
+export function useBackgroundTaskOutput(outputFile: string | undefined, sessionId?: string | null) {
   const { sendRaw, subscribe } = useBridge();
   const [state, setState] = useState<BackgroundTaskOutputState>(INITIAL_STATE);
 
@@ -44,13 +44,13 @@ export function useBackgroundTaskOutput(outputFile: string | undefined) {
       setState({ text: payload.text ?? '', truncated: !!payload.truncated, loading: false, loadingEarlier: false });
     });
 
-    sendRaw(MessageType.WATCH_BACKGROUND_TASK_OUTPUT, { outputFile });
+    sendRaw(MessageType.WATCH_BACKGROUND_TASK_OUTPUT, { outputFile, ...(sessionId ? { sessionId } : {}) });
 
     return () => {
       unsubscribe();
       sendRaw(MessageType.UNWATCH_BACKGROUND_TASK_OUTPUT, { outputFile });
     };
-  }, [outputFile, sendRaw, subscribe]);
+  }, [outputFile, sessionId, sendRaw, subscribe]);
 
   const loadEarlier = useCallback(() => {
     if (!outputFile) return;
