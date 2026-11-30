@@ -70,10 +70,11 @@ function transformSingleBlock(block: unknown): AnyContentBlockDto {
     case ContentBlockType.Thinking:
       return plainToInstance(ThinkingBlockDto, block);
 
-    // The tools the CLI added or dropped, listed among the blocks of its request records. Nothing draws them, and
-    // they are kept as they are.
+    // The tools the CLI added or dropped, listed among the blocks of its request records, and the tools a tool
+    // search names in its result. Nothing draws them, and they are kept as they are.
     case 'tool_addition':
     case 'tool_removal':
+    case 'tool_reference':
       return block as AnyContentBlockDto;
 
     default:

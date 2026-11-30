@@ -12,7 +12,7 @@ import {
 describe('contentBlockTransformer', () => {
   describe('transformContentBlocks()', () => {
     // The CLI records which tools it added or dropped among the blocks of its request records.
-    it.each(['tool_addition', 'tool_removal'])('keeps a %s block as it is, without a warning', (type) => {
+    it.each(['tool_addition', 'tool_removal', 'tool_reference'])('keeps a %s block as it is, without a warning', (type) => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const block = { type, tool: { name: 'x' } };
 
