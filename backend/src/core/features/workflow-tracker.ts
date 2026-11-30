@@ -406,6 +406,20 @@ function applyNotification(task: WorkflowTask, text: string): void {
   task.events = { ...task.events, task_notification: { ...tags, raw: text } };
 }
 
+/**
+ * The task a notice is about: the one its call started, or else the agent a later call resumed. A resumed agent is told
+ * under the id of the call that resumed it while keeping its task id, and the live tracker folds that into the one task.
+ */
+function notifiedTask(
+  tasks: Map<string, WorkflowTask>,
+  toolUseId: string | undefined,
+  taskId: string | undefined,
+): WorkflowTask | undefined {
+  const own = toolUseId ? tasks.get(toolUseId) : undefined;
+  if (own || !taskId) return own;
+  return [...tasks.values()].find((t) => t.taskType === 'local_agent' && t.taskId === taskId);
+}
+
 function eventTimestamp(event: Record<string, unknown>): number {
   const ts = event['timestamp'];
   if (typeof ts === 'string') {
@@ -591,13 +605,15 @@ export async function reconstructWorkflowTasks(
     const text = getEventText(msg);
     if (text.includes('<task-notification>')) {
       const toolUseId = parseXmlTag(text, 'tool-use-id');
-      const task = toolUseId ? tasks.get(toolUseId) : undefined;
+      const task = notifiedTask(tasks, toolUseId, parseXmlTag(text, 'task-id'));
       if (task) {
+        // A later run of the same agent ends the task again. One run's notice written twice does not.
+        const laterRun = toolUseId !== task.toolUseId && toolUseId !== task.events?.task_notification?.['tool-use-id'];
         applyNotification(task, text);
         // None of the CLI's task_* events survives a reload, so the notice that closes a task is the only trace of
         // when it ended. It is written when the CLI hands it over, which is the end for a task that was not waited on.
         const endedAt = eventTimestamp(msg);
-        if (endedAt > 0 && task.endedAt === undefined) task.endedAt = endedAt;
+        if (endedAt > 0 && (task.endedAt === undefined || laterRun)) task.endedAt = endedAt;
       }
     }
   }

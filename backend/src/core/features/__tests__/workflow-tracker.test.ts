@@ -1593,3 +1593,93 @@ describe('how a task ended, in our words', () => {
     expect(last().events?.task_notification?.['status']).toBe('something-new');
   });
 });
+
+// Resuming an agent runs it again under the SendMessage call's id and notifies under that id, with the same task id.
+// The live tracker folds that into the one task and shows the latest run's figures, so a reload has to as well (#782).
+describe('reconstructWorkflowTasks: a resumed agent', () => {
+  const at = (second: number) => `2026-01-01T00:00:${String(second).padStart(2, '0')}.000Z`;
+
+  const call = (background: boolean) => ({
+    type: 'assistant',
+    timestamp: at(0),
+    message: {
+      role: 'assistant',
+      content: [{ type: 'tool_use', id: 'toolu_a', name: 'Agent', input: { description: 'x', run_in_background: background } }],
+    },
+  });
+
+  const answer = (text: string) => ({
+    type: 'user',
+    timestamp: at(1),
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_a', content: text }] },
+  });
+
+  const notice = (toolUseId: string, second: number, summary: string, toolUses: number, durationMs: number) => ({
+    type: 'user',
+    timestamp: at(second),
+    message: {
+      role: 'user',
+      content: [
+        '<task-notification>',
+        '<task-id>a1</task-id>',
+        `<tool-use-id>${toolUseId}</tool-use-id>`,
+        '<status>completed</status>',
+        `<summary>${summary}</summary>`,
+        `<usage><tool_uses>${toolUses}</tool_uses><duration_ms>${durationMs}</duration_ms></usage>`,
+        '</task-notification>',
+      ].join('\n'),
+    },
+  });
+
+  const launched = answer('Async agent launched successfully.\nagentId: a1\noutput_file: /tmp/tasks/a1.output');
+
+  it('shows the latest run, in the one task the agent was launched as', async () => {
+    const tasks = await reconstructWorkflowTasks([
+      call(true),
+      launched,
+      notice('toolu_a', 2, 'first', 1, 2000),
+      notice('toolu_send', 9, 'second', 0, 1000),
+    ]);
+
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].toolUseId).toBe('toolu_a');
+    expect(tasks[0].usage).toEqual({ tool_uses: 0, duration_ms: 1000 });
+    expect(tasks[0].summary).toBe('second');
+    expect(tasks[0].startedAt).toBe(Date.parse(at(0)));
+    expect(tasks[0].endedAt).toBe(Date.parse(at(9)));
+  });
+
+  // One notice can be written twice, when it is queued and when it is handed over.
+  it('keeps when a resumed run ended if its notice is written again', async () => {
+    const tasks = await reconstructWorkflowTasks([
+      call(true),
+      launched,
+      notice('toolu_a', 2, 'first', 1, 2000),
+      notice('toolu_send', 9, 'second', 0, 1000),
+      notice('toolu_send', 20, 'second', 0, 1000),
+    ]);
+
+    expect(tasks[0].endedAt).toBe(Date.parse(at(9)));
+  });
+
+  it('takes the resumed run of an agent that first ran in the foreground', async () => {
+    const tasks = await reconstructWorkflowTasks([
+      call(false),
+      answer('the report\nagentId: a1'),
+      notice('toolu_send', 9, 'second', 0, 1000),
+    ]);
+
+    expect(tasks[0].usage).toEqual({ tool_uses: 0, duration_ms: 1000 });
+    expect(tasks[0].endedAt).toBe(Date.parse(at(9)));
+  });
+
+  it('leaves a task alone when a notice names another task id', async () => {
+    const other = notice('toolu_send', 9, 'other', 7, 7000);
+    other.message.content = other.message.content.replace('<task-id>a1</task-id>', '<task-id>b2</task-id>');
+
+    const tasks = await reconstructWorkflowTasks([call(true), launched, notice('toolu_a', 2, 'first', 1, 2000), other]);
+
+    expect(tasks[0].summary).toBe('first');
+    expect(tasks[0].endedAt).toBe(Date.parse(at(2)));
+  });
+});
