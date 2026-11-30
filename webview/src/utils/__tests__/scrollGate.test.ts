@@ -129,6 +129,43 @@ describe('scrollGate', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  it('stops waiting for scrollend once the reader reaches an edge, for a page held away from it', async () => {
+    const gate = await loadGate();
+    chat(gate);
+    const fn = vi.fn();
+
+    // A page arrives in the middle of the conversation: it waits for scrollend.
+    gate.noteScroll(500, 1000);
+    gate.whenScrollQuiet(fn);
+    vi.advanceTimersByTime(100);
+    // The coasting reaches the top, and no scrollend comes.
+    gate.noteScroll(0, 1000);
+    vi.advanceTimersByTime(200);
+
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('only waits the quiet time where the browser has no scrollend', async () => {
+    // Safari before 26.2: find where `onscrollend` is defined and take it away while the module loads.
+    let owner: object | null = window;
+    while (owner && !Object.prototype.hasOwnProperty.call(owner, 'onscrollend')) owner = Object.getPrototypeOf(owner);
+    if (!owner) throw new Error('onscrollend not found');
+    const descriptor = Object.getOwnPropertyDescriptor(owner, 'onscrollend')!;
+    delete (owner as Record<string, unknown>).onscrollend;
+    try {
+      const gate = await loadGate();
+      const fn = vi.fn();
+
+      gate.noteScroll(500, 1000);
+      gate.whenScrollQuiet(fn);
+      vi.advanceTimersByTime(200);
+
+      expect(fn).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(owner, 'onscrollend', descriptor);
+    }
+  });
+
   it('does not wait for scrollend at the top or the bottom edge', async () => {
     const gate = await loadGate();
     chat(gate);

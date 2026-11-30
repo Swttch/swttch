@@ -23,6 +23,12 @@ import { isIOS } from '@/config/environment';
 const QUIET_MS = 150;
 /** If `scrollend` never comes, the gate opens anyway this long after the last scroll event, so it cannot stay shut. */
 const SCROLLEND_MAX_WAIT_MS = 2500;
+/**
+ * Safari sends `scrollend` from 26.2 on. Before that it would never come, and every scroll would wait the whole
+ * SCROLLEND_MAX_WAIT_MS: there only QUIET_MS is waited, and a finger resting after it stopped a coasting scroll can
+ * still see a jump.
+ */
+const HAS_SCROLLEND = 'onscrollend' in window;
 
 /** The fingers that touched the chat and have not been lifted yet, by their identifier. */
 const fingers = new Set<number>();
@@ -44,7 +50,7 @@ let lastScrollAtEdge = false;
 
 /** How long after the last scroll event the gate stays closed (when no finger is on the chat). */
 function closedFor(): number {
-  return awaitingScrollEnd && !lastScrollAtEdge ? SCROLLEND_MAX_WAIT_MS : QUIET_MS;
+  return HAS_SCROLLEND && awaitingScrollEnd && !lastScrollAtEdge ? SCROLLEND_MAX_WAIT_MS : QUIET_MS;
 }
 
 /**
@@ -123,18 +129,23 @@ export function noteScroll(top: number, maxTop: number): void {
   lastScrollAtEdge = top <= 2 || top >= maxTop - 2;
   awaitingScrollEnd = true;
   lastScrollAt = Date.now();
+  // What waits may be on the long timer, set while the reader was away from the edge: at it, no `scrollend` is waited for.
+  if (lastScrollAtEdge) lookAgainNow();
+}
+
+/** Sets the timer anew, for when the gate may open sooner than the timer that is set was meant for. */
+function lookAgainNow(): void {
+  if (timer === null) return;
+  clearTimeout(timer);
+  timer = null;
+  flushWhenQuiet();
 }
 
 /** The browser says the scroll is over: what waits only for that need not wait any longer. */
 function noteScrollEnd(): void {
   if (!awaitingScrollEnd) return;
   awaitingScrollEnd = false;
-  // What waits may be on the long timer: look again now.
-  if (timer !== null) {
-    clearTimeout(timer);
-    timer = null;
-    flushWhenQuiet();
-  }
+  lookAgainNow();
 }
 
 /**
