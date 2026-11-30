@@ -33,6 +33,8 @@ Settings…**. The IDE page opens with this section in view. If a tab already
 shows the IDE page, that tab comes forward and stays where it was scrolled. The
 button itself keeps generating a message, whatever you picked from the menu.
 
+![The menu opened from the arrow beside the Claude button: "Generate Commit Message" with Ctrl+Alt+Shift+G on its right, and "Commit Message Settings…".](./assets/commit-window-menu.png)
+
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Follow CLAUDE.md | The CLI that writes the message also reads your `CLAUDE.md` files | Off |
@@ -43,7 +45,7 @@ Use the instructions for what recent commit subjects cannot show: ticket
 references, a required scope list, the language of the body, whether you want a
 body at all, or trailers. The text is saved when you leave the field.
 
-![Settings, IDE page, Project tab. Under "Commit message", "Additional instructions" holds two rules and "Follow CLAUDE.md" is switched on. Both rows carry a P badge, and the rows above carry a G badge.](./assets/settings-project-tab.png)
+![Settings, IDE page, Project tab. Under "Commit message", "Additional instructions" holds two rules and "Follow CLAUDE.md" is switched on. Both rows carry a P badge, and the rows above carry a G badge. The "Shortcut" row below them shows Ctrl+Alt+Shift+G.](./assets/settings-project-tab.png)
 
 When both settings are used and they disagree, **Additional instructions** win
 over `CLAUDE.md`, and `CLAUDE.md` wins over the built-in rules. A `CLAUDE.md`
@@ -72,7 +74,7 @@ on one line.
 The values of the IDE project apply, also when the repository you commit to sits
 in a folder inside it.
 
-![The same section on the Global tab while the project sets both values. Both rows carry a P badge, are dimmed and cannot be edited.](./assets/settings-global-tab-overridden.png)
+![The same section on the Global tab while the project sets both values. Both rows carry a P badge, are dimmed and cannot be edited. The "Shortcut" row, which has no project value, is not set.](./assets/settings-global-tab-overridden.png)
 
 ### When the section is greyed out
 

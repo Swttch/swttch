@@ -31,6 +31,8 @@ Claude 버튼 옆의 화살표를 누르고 **Commit Message Settings…**를 �
 그 탭이 앞으로 오고, 스크롤 위치는 그대로입니다. 버튼 자체는 메뉴에서 무엇을
 골랐든 계속 커밋 메시지를 만듭니다.
 
+![Claude 버튼 옆 화살표로 연 메뉴. 오른쪽에 Ctrl+Alt+Shift+G가 붙은 "Generate Commit Message"와 "Commit Message Settings…".](./assets/commit-window-menu.png)
+
 | 설정 | 하는 일 | 기본값 |
 | --- | --- | --- |
 | CLAUDE.md 따르기 | 메시지를 쓰는 CLI가 `CLAUDE.md` 파일도 읽습니다 | 꺼짐 |
@@ -41,7 +43,7 @@ Claude 버튼 옆의 화살표를 누르고 **Commit Message Settings…**를 �
 필수 scope 목록, 본문의 언어, 본문이 필요한지 여부, 트레일러입니다. 입력 칸에서
 벗어나면 저장됩니다.
 
-![설정의 IDE 페이지, 프로젝트 탭. "Commit message" 아래 "Additional instructions"에 규칙 두 줄이 있고 "Follow CLAUDE.md"가 켜져 있다. 두 행에는 P 배지, 위의 행들에는 G 배지가 붙어 있다.](./assets/settings-project-tab.png)
+![설정의 IDE 페이지, 프로젝트 탭. "Commit message" 아래 "Additional instructions"에 규칙 두 줄이 있고 "Follow CLAUDE.md"가 켜져 있다. 두 행에는 P 배지, 위의 행들에는 G 배지가 붙어 있다. 아래의 "Shortcut" 행에는 Ctrl+Alt+Shift+G가 보인다.](./assets/settings-project-tab.png)
 
 두 설정을 함께 쓰고 서로 어긋나면 **추가 지시문**이 `CLAUDE.md`보다 우선하고,
 `CLAUDE.md`가 내장 규칙보다 우선합니다. `CLAUDE.md`는 염두에 둔 규칙 말고도 영향을
@@ -68,7 +70,7 @@ Claude 버튼 옆의 화살표를 누르고 **Commit Message Settings…**를 �
 커밋하는 저장소가 IDE 프로젝트 안의 하위 폴더에 있어도 IDE 프로젝트의 값이
 적용됩니다.
 
-![프로젝트가 두 값을 정한 상태의 전역 탭. 두 행에 P 배지가 붙고 흐려져 편집할 수 없다.](./assets/settings-global-tab-overridden.png)
+![프로젝트가 두 값을 정한 상태의 전역 탭. 두 행에 P 배지가 붙고 흐려져 편집할 수 없다. 프로젝트 값이 없는 "Shortcut" 행은 지정되지 않은 상태다.](./assets/settings-global-tab-overridden.png)
 
 ### 섹션이 흐리게 보일 때
 
