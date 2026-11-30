@@ -2,10 +2,12 @@ package com.github.yhk1038.claudecodegui.editor
 
 import com.github.yhk1038.claudecodegui.toolwindow.UnreadBadgeClearer
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 
 /**
@@ -53,9 +55,21 @@ class ClaudeCodeEditorManagerListener : FileEditorManagerListener {
      */
     override fun fileClosed(source: FileEditorManager, file: VirtualFile) {
         if (file !is ClaudeCodeVirtualFile) return
+        val project = source.project
         ApplicationManager.getApplication().invokeLater {
-            val target = source.selectedEditor?.preferredFocusedComponent ?: return@invokeLater
-            if (target.isShowing) target.requestFocusInWindow()
+            focusSelectedEditor(project) { source.selectedEditor }
         }
     }
+}
+
+/**
+ * Puts the keyboard focus into the selected editor.
+ *
+ * Closing a project closes its tabs, so a task queued from a closing tab can run after the
+ * project is gone, and asking the editor manager for anything then throws.
+ */
+internal fun focusSelectedEditor(project: Project, selectedEditor: () -> FileEditor?) {
+    if (project.isDisposed) return
+    val target = selectedEditor()?.preferredFocusedComponent ?: return
+    if (target.isShowing) target.requestFocusInWindow()
 }
