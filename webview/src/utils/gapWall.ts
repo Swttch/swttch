@@ -1,4 +1,4 @@
-import { haltCoasting } from '@/utils/haltCoasting';
+import { isIOS } from '@/config/environment';
 import { rectMetrics } from '@/utils/zoomRects';
 
 /**
@@ -10,6 +10,9 @@ import { rectMetrics } from '@/utils/zoomRects';
  * hundreds of steps were skipped, on a desktop and on a phone. So a scroll stops where the held messages end, with
  * the loading mark in view, and goes on once the next page is in. A move made on purpose (a jump to a send, the
  * button to the bottom) is let through.
+ *
+ * Not on iOS. A scroll that coasts after a flick can only be stopped there by cutting it off, which on a real iPhone
+ * is worse than the stretch it guards against.
  */
 
 /** How long after a move made on purpose the wall stays open: long enough for a smooth scroll to arrive. */
@@ -66,7 +69,7 @@ export function createGapWall(): GapWall {
       const before = last;
       const top = container.scrollTop;
       last = top;
-      if (following || before === null || Date.now() < openUntil) return;
+      if (isIOS() || following || before === null || Date.now() < openUntil) return;
       const gap = gapIn(container);
       if (!gap) return;
       // Coming from above, the mark may come up to the bottom of what can be seen and no further; from below, down to
@@ -79,7 +82,6 @@ export function createGapWall(): GapWall {
       if (before <= fromAbove + 1 && top > fromAbove + 1) wall = fromAbove;
       else if (before >= fromBelow - 1 && top < fromBelow - 1) wall = fromBelow;
       if (wall === null) return;
-      haltCoasting(container);
       container.scrollTop = wall;
       last = container.scrollTop;
     },

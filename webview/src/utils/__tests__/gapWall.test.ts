@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGapWall, isGapAboveView } from '../gapWall';
 
+const platform = vi.hoisted(() => ({ ios: false }));
+vi.mock('@/config/environment', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isIOS: () => platform.ios,
+}));
+
 /** A chat 1000px high whose gap mark, 40px high, sits `gapAt` px into the content. */
 function chat(scrollTop: number, gapAt: number | null) {
   document.body.innerHTML = `<div data-chat-scroll>${gapAt === null ? '' : '<div data-window-gap></div>'}</div>`;
@@ -20,7 +26,21 @@ describe('createGapWall (#747)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => {
     vi.useRealTimers();
+    platform.ios = false;
     document.body.innerHTML = '';
+  });
+
+  it('never cuts a scroll off on iOS, where it would have to stop a coasting flick', () => {
+    platform.ios = true;
+    const wall = createGapWall();
+    const el = chat(3000, 5000);
+    wall.note(el);
+
+    el.scrollTop = 6200;
+    wall.onScroll(el, false);
+
+    expect(el.scrollTop).toBe(6200);
+    expect(el.style.overflowY).toBe('');
   });
 
   it('stops a scroll going down where the mark reaches the bottom of the screen', () => {
