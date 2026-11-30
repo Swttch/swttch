@@ -559,6 +559,16 @@ export enum MessageType {
    * to turn it off — issue #333.
    */
   OPEN_DEV_TOOLS = 'OPEN_DEV_TOOLS',
+  /**
+   * webview→backend and Node→Kotlin: read the IDE keymap's shortcut for "Generate
+   * Commit Message". Answered with a CommitMessageShortcut (#763).
+   */
+  GET_COMMIT_MESSAGE_SHORTCUT = 'GET_COMMIT_MESSAGE_SHORTCUT',
+  /**
+   * webview→backend and Node→Kotlin: set that shortcut in the IDE keymap, or remove
+   * it with null. Answered with the resulting CommitMessageShortcut (#763).
+   */
+  SET_COMMIT_MESSAGE_SHORTCUT = 'SET_COMMIT_MESSAGE_SHORTCUT',
   /** Open a URL in the external browser. */
   OPEN_URL = 'OPEN_URL',
   /** Open the native folder-picker dialog. */

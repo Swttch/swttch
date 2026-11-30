@@ -13,6 +13,7 @@ import {
   FOLLOW_UP_BEHAVIORS,
   ContextBadgeDisplay,
   CONTEXT_BADGE_DISPLAYS,
+  COMMIT_MESSAGE_INSTRUCTIONS_MAX_LENGTH,
 } from '../../shared';
 import { ideSharedDir } from '../../config/ccg-home';
 
@@ -131,6 +132,12 @@ const DEFAULT_SETTINGS: Record<string, unknown> = {
   allowAllCommandsByDefault: false,
   attachEditorContext: true,
   autoOpenDiffOnPermission: true,
+  // The Commit window's "Generate commit message" button (#763). null = no instructions of the
+  // user's own. GUI-only: the CLI has no setting for the style of a commit message.
+  commitMessageInstructions: null,
+  // Whether the CLI that writes the message loads the CLAUDE.md files. Off by default: it costs
+  // far more input tokens than the message needs on its own.
+  commitMessageUseClaudeMd: false,
   diffSurface: DiffSurface.IDE,
   browserDiffPresentation: BrowserDiffPresentation.NEW_TAB,
   // Whether switching the model (dropdown or the rotate shortcut) also writes the
@@ -226,6 +233,8 @@ const COMMENT_MAP: Record<string, string> = {
   allowAllCommandsByDefault: 'Sponsor-only. Whether every session starts with "Allow all command in this session" already on, so the GUI answers the CLI safety prompts itself. Off by default; a session can still turn it off for itself',
   attachEditorContext: '세션 시작 시 에디터 컨텍스트 칩을 활성 상태로 둘지. false면 칩은 뜨되 비활성으로 시작(세션 중 클릭 변경은 저장되지 않음)',
   autoOpenDiffOnPermission: '파일 편집 권한을 물을 때 diff를 저절로 열지. false면 승인 패널만 뜨고, 프롬프트의 파일명을 눌렀을 때만 diff가 열린다(변경 내용은 어느 쪽이든 보관되므로 나중에 눌러도 볼 수 있다)',
+  commitMessageInstructions: 'IDE의 Commit 창에서 커밋 메시지를 만들 때 덧붙이는 사용자의 지시문(최대 8000자). null이면 없음',
+  commitMessageUseClaudeMd: '커밋 메시지를 만들 때 CLAUDE.md를 읽을지. true면 입력 토큰이 크게 늘 수 있다',
   contextBadgeDisplay: '입력창 아래 컨텍스트 배지가 링 옆에 쓰는 숫자: "percent"(사용 비율) | "tokens"(사용 토큰 수) | "none"(링만). 마우스를 올렸을 때 나오는 설명에는 어느 쪽이든 토큰 수와 비율이 함께 나온다',
   diffSurface: '파일 편집 권한을 물을 때 변경 내용을 어디에 그릴지: "ide"(IDE 자체 diff 뷰어) | "built-in"(우리 diff 페이지). IDE 없이 실행 중이면 항상 "built-in"으로 동작한다',
   browserDiffPresentation: '브라우저에서 우리 diff 페이지를 어떻게 띄울지: "new-tab"(새 브라우저 탭) | "overlay"(현재 세션 위 모달). IDE에서는 에디터 탭으로 뜨므로 이 값과 무관하다',
@@ -721,11 +730,17 @@ function validateSetting(key: string, value: unknown): string | null {
     case 'sessionListDragDrop':
     case 'allowAllCommandsByDefault':
     case 'attachEditorContext':
+    case 'commitMessageUseClaudeMd':
     case 'syncModelToDefault':
     case 'generateSessionTitles':
     case 'sessionTitleFromLastPrompt':
       if (typeof value !== 'boolean') {
         return `${key} must be a boolean`;
+      }
+      break;
+    case 'commitMessageInstructions':
+      if (value !== null && (typeof value !== 'string' || value.length > COMMIT_MESSAGE_INSTRUCTIONS_MAX_LENGTH)) {
+        return `commitMessageInstructions must be null or a string of at most ${COMMIT_MESSAGE_INSTRUCTIONS_MAX_LENGTH} characters`;
       }
       break;
     // Legacy: null clears it once the value has moved to `diffSurface`. Rejecting

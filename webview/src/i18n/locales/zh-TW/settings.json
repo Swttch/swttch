@@ -931,6 +931,26 @@
       "description": "在獨立視窗中開啟聊天內嵌瀏覽器的 DevTools。在 Mac 上也可以按 Cmd+Option+I 開啟。",
       "unavailable": "僅在 IDE 內執行時可用。在瀏覽器中，請使用你瀏覽器本身的 DevTools。",
       "action": "開啟"
+    },
+    "commitMessage": {
+      "sectionTitle": "提交訊息",
+      "unavailable": "連接 IDE 後可用。",
+      "instructions": {
+        "label": "附加指示",
+        "description": "套用於 IDE 提交視窗中「Generate Commit Message」的自訂規則，優先於內建規則。",
+        "placeholder": "例如：每則提交訊息都以工單編號開頭。"
+      },
+      "useClaudeMd": {
+        "label": "遵循 CLAUDE.md",
+        "description": "產生提交訊息時也遵循 CLAUDE.md 檔案中的指示。可能會多耗用大量 token。"
+      },
+      "shortcut": {
+        "label": "快速鍵",
+        "description": "Commit 視窗開啟時，執行「Generate Commit Message」，執行時再按一次即可停止。儲存於 IDE 的按鍵對應中，適用於所有專案。",
+        "remove": "移除",
+        "conflicts": "同時指派給：{{actions}}",
+        "failed": "無法儲存快速鍵。"
+      }
     }
   }
 }

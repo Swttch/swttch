@@ -89,7 +89,7 @@ A few settings apply to the whole app and are always saved to your global file: 
 
 ## Pages without the switch
 
-The IDE, Privacy, Account & Pool, Usage, Tunnel, Releases, Browser, About and Sponsor pages have no Global/Project switch. They always use your global settings. Before, a page like IDE could keep the "Project" choice you made on General and read and save the project's file while showing no switch at all. Leaving for one of these pages now puts the settings back on Global, and the switch on the next page that has one starts from Global.
+The Privacy, Account & Pool, Usage, Tunnel, Releases, Browser, About and Sponsor pages have no Global/Project switch. The IDE page has one since [#763](https://github.com/Swttch/swttch/issues/763). They always use your global settings. Before, a page like IDE could keep the "Project" choice you made on General and read and save the project's file while showing no switch at all. Leaving for one of these pages now puts the settings back on Global, and the switch on the next page that has one starts from Global.
 
 ## Notes
 

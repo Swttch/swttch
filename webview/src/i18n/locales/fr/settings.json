@@ -935,6 +935,26 @@
       "description": "Ouvre les DevTools du navigateur intégré pour le chat, dans une fenêtre séparée. Sur Mac, Cmd+Option+I les ouvre aussi.",
       "unavailable": "Disponible lors de l'exécution dans un IDE. Dans un navigateur, utilisez les outils de développement propres à votre navigateur.",
       "action": "Ouvrir"
+    },
+    "commitMessage": {
+      "sectionTitle": "Message de commit",
+      "unavailable": "Disponible lorsqu'un IDE est connecté.",
+      "instructions": {
+        "label": "Instructions supplémentaires",
+        "description": "Vos propres règles pour « Generate Commit Message » dans la fenêtre Commit de l'IDE. Elles priment sur les règles intégrées.",
+        "placeholder": "ex. : Commencez chaque message de commit par le numéro du ticket."
+      },
+      "useClaudeMd": {
+        "label": "Suivre CLAUDE.md",
+        "description": "Suivre aussi vos fichiers CLAUDE.md pour rédiger le message. Cela peut consommer beaucoup plus de tokens."
+      },
+      "shortcut": {
+        "label": "Raccourci clavier",
+        "description": "Quand la fenêtre Commit est ouverte, lance « Generate Commit Message » et l’arrête si vous appuyez de nouveau. Enregistré dans la configuration clavier de l’IDE, pour tous les projets.",
+        "remove": "Supprimer",
+        "conflicts": "Également attribué à : {{actions}}",
+        "failed": "Impossible d’enregistrer le raccourci."
+      }
     }
   }
 }

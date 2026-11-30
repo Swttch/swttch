@@ -931,6 +931,26 @@
       "description": "채팅 화면을 그리는 내장 브라우저의 DevTools를 별도 창으로 엽니다. Mac에서는 Cmd+Option+I로도 열 수 있습니다.",
       "unavailable": "IDE 안에서 실행할 때 사용할 수 있습니다. 브라우저에서는 브라우저 자체 개발자 도구를 사용해 주세요.",
       "action": "열기"
+    },
+    "commitMessage": {
+      "sectionTitle": "커밋 메시지",
+      "unavailable": "IDE가 연결되어 있을 때 사용할 수 있습니다.",
+      "instructions": {
+        "label": "추가 지시문",
+        "description": "IDE Commit 창의 \"Generate Commit Message\"에 적용할 나만의 규칙입니다. 내장 규칙보다 우선합니다.",
+        "placeholder": "예: 모든 커밋 메시지는 티켓 번호로 시작합니다."
+      },
+      "useClaudeMd": {
+        "label": "CLAUDE.md 따르기",
+        "description": "커밋 메시지를 만들 때 CLAUDE.md 파일의 지시도 따릅니다. 토큰을 훨씬 많이 쓸 수 있습니다."
+      },
+      "shortcut": {
+        "label": "단축키",
+        "description": "Commit 창이 열려 있을 때 \"Generate Commit Message\"를 실행하고, 실행 중에 다시 누르면 중단합니다. IDE의 Keymap에 저장되며 모든 프로젝트에 적용됩니다.",
+        "remove": "지우기",
+        "conflicts": "다음 기능에도 지정되어 있습니다: {{actions}}",
+        "failed": "단축키를 저장하지 못했습니다."
+      }
     }
   }
 }

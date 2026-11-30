@@ -136,6 +136,29 @@ describe('settings', () => {
       }
     });
 
+    // #763: the commit message settings.
+    it('takes commit message instructions as null or a string of at most 8000 characters', async () => {
+      for (const bad of ['x'.repeat(8_001), 1, true, []]) {
+        const result = await saveSettingToFile('commitMessageInstructions', bad);
+        expect(result.status).toBe('error');
+        expect(result.error).toContain('commitMessageInstructions must be null or a string');
+      }
+      for (const good of [null, '', 'Start with the ticket.\nNo body.', 'x'.repeat(8_000)]) {
+        expect((await saveSettingToFile('commitMessageInstructions', good)).status).toBe('ok');
+      }
+    });
+
+    it('takes a boolean for commitMessageUseClaudeMd and nothing else', async () => {
+      for (const bad of ['yes', 1, null]) {
+        const result = await saveSettingToFile('commitMessageUseClaudeMd', bad);
+        expect(result.status).toBe('error');
+        expect(result.error).toContain('commitMessageUseClaudeMd must be a boolean');
+      }
+      for (const good of [true, false]) {
+        expect((await saveSettingToFile('commitMessageUseClaudeMd', good)).status).toBe('ok');
+      }
+    });
+
     it('rejects a page count outside 2..20 and accepts the ends', async () => {
       for (const key of ['chatLatestPages', 'chatHistoryPages']) {
         for (const bad of [1, 21, 2.5]) {
@@ -891,6 +914,8 @@ describe('settings', () => {
         allowAllCommandsByDefault: false,
         attachEditorContext: true,
         autoOpenDiffOnPermission: true,
+        commitMessageInstructions: null,
+        commitMessageUseClaudeMd: false,
         diffSurface: DiffSurface.IDE,
         browserDiffPresentation: BrowserDiffPresentation.NEW_TAB,
         ultracode: null,
@@ -1051,6 +1076,8 @@ export default {
         allowAllCommandsByDefault: false,
         attachEditorContext: true,
         autoOpenDiffOnPermission: true,
+        commitMessageInstructions: null,
+        commitMessageUseClaudeMd: false,
         diffSurface: DiffSurface.IDE,
         browserDiffPresentation: BrowserDiffPresentation.NEW_TAB,
         ultracode: null,

@@ -235,6 +235,13 @@ export enum SettingKey {
   // read the prompt rather than the diff asked for (#349).
   AUTO_OPEN_DIFF_ON_PERMISSION = 'autoOpenDiffOnPermission',
 
+  // The user's own rules for the message the IDE's "Generate Commit Message" button
+  // writes (#763). null means none. Read by the backend when the button is pressed.
+  COMMIT_MESSAGE_INSTRUCTIONS = 'commitMessageInstructions',
+  // Whether the CLI that writes that message reads the CLAUDE.md files. Off by
+  // default, since it costs far more input tokens than the message needs.
+  COMMIT_MESSAGE_USE_CLAUDE_MD = 'commitMessageUseClaudeMd',
+
   // Where a proposed file edit is shown for review while the permission prompt
   // is up, so the user can see WHAT they are approving instead of just the file
   // name. See {@link DiffSurface} for what each value means.
@@ -560,6 +567,8 @@ export interface SettingsState {
   [SettingKey.ALLOW_ALL_COMMANDS_BY_DEFAULT]: boolean;
   [SettingKey.ATTACH_EDITOR_CONTEXT]: boolean;
   [SettingKey.AUTO_OPEN_DIFF_ON_PERMISSION]: boolean;
+  [SettingKey.COMMIT_MESSAGE_INSTRUCTIONS]: string | null;
+  [SettingKey.COMMIT_MESSAGE_USE_CLAUDE_MD]: boolean;
   [SettingKey.DIFF_SURFACE]: DiffSurface;
   [SettingKey.BROWSER_DIFF_PRESENTATION]: BrowserDiffPresentation;
   [SettingKey.SHOW_DIFF_IN_IDE]: boolean | null;
@@ -622,6 +631,8 @@ export const DEFAULT_SETTINGS: SettingsState = {
   [SettingKey.ALLOW_ALL_COMMANDS_BY_DEFAULT]: false,
   [SettingKey.ATTACH_EDITOR_CONTEXT]: true,
   [SettingKey.AUTO_OPEN_DIFF_ON_PERMISSION]: true,
+  [SettingKey.COMMIT_MESSAGE_INSTRUCTIONS]: null,
+  [SettingKey.COMMIT_MESSAGE_USE_CLAUDE_MD]: false,
   [SettingKey.DIFF_SURFACE]: DiffSurface.IDE,
   [SettingKey.BROWSER_DIFF_PRESENTATION]: BrowserDiffPresentation.NEW_TAB,
   [SettingKey.SHOW_DIFF_IN_IDE]: null,

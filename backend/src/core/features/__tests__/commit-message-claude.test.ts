@@ -156,6 +156,7 @@ describe('generateCommitMessage Claude compatibility', () => {
       expect(claudeSettingsMocks.readMergedClaudeSettings).toHaveBeenCalledWith(root);
       expect(claudeMocks.spawnAuthed).toHaveBeenCalledTimes(1);
       expect(claudeMocks.spawnAuthed.mock.calls[0][0]).not.toContain('--restricted');
+      expect(claudeMocks.spawnAuthed.mock.calls[0][0]).toContain('--safe-mode');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -182,6 +183,7 @@ describe('generateCommitMessage Claude compatibility', () => {
       });
 
       expect(claudeMocks.spawnAuthed.mock.calls[0][0]).toContain('--restricted');
+      expect(claudeMocks.spawnAuthed.mock.calls[0][0]).not.toContain('--safe-mode');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -239,6 +241,32 @@ describe('generateCommitMessage Claude compatibility', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it('drops --safe-mode too for a CLI that knows neither isolation flag', async () => {
+    claudeMocks.spawnAuthed
+      .mockResolvedValueOnce(fakeCli("error: unknown option '--restricted'", 1))
+      .mockResolvedValueOnce(fakeCli("error: unknown option '--safe-mode'", 1))
+      .mockResolvedValueOnce(fakeCli('feat: add new content', 0));
+
+    const message = await runClaudeCommitMessage('Generate a commit message.', '/repo');
+
+    expect(message).toBe('feat: add new content');
+    expect(claudeMocks.spawnAuthed).toHaveBeenCalledTimes(3);
+    expect(claudeMocks.spawnAuthed.mock.calls[1][0]).toContain('--safe-mode');
+    expect(claudeMocks.spawnAuthed.mock.calls[2][0]).not.toContain('--safe-mode');
+    expect(claudeMocks.spawnAuthed.mock.calls[2][0]).not.toContain('--restricted');
+  });
+
+  it('starts the CLI without either isolation flag when CLAUDE.md is wanted', async () => {
+    claudeMocks.spawnAuthed.mockResolvedValueOnce(fakeCli('feat: add new content', 0));
+
+    await runClaudeCommitMessage('Generate a commit message.', '/repo', undefined, true);
+
+    const args = claudeMocks.spawnAuthed.mock.calls[0][0];
+    expect(args).toContain('--settings');
+    expect(args).not.toContain('--restricted');
+    expect(args).not.toContain('--safe-mode');
   });
 
   it('kills the CLI when commit-message generation is aborted', async () => {

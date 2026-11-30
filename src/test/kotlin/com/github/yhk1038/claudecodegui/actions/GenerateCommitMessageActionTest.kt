@@ -1,10 +1,15 @@
 package com.github.yhk1038.claudecodegui.actions
 
+import com.github.yhk1038.claudecodegui.toolwindow.normalizeTabPath
 import com.intellij.openapi.vcs.FilePath
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ContentRevision
 import com.intellij.openapi.vcs.history.VcsRevisionNumber
 import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.DataContext
+import com.intellij.openapi.vcs.VcsDataKeys
+import com.intellij.vcs.commit.CommitWorkflowHandler
+import java.lang.reflect.Proxy
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.fileTypes.PlainTextFileType
@@ -20,6 +25,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import java.awt.event.InputEvent
+import java.awt.event.KeyEvent
+import javax.swing.KeyStroke
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
@@ -193,6 +201,18 @@ class GenerateCommitMessageActionTest {
     }
 
     @Test
+    fun `tells a press inside a commit UI from a press anywhere else`() {
+        val handler = Proxy.newProxyInstance(
+            javaClass.classLoader,
+            arrayOf(CommitWorkflowHandler::class.java),
+        ) { _, _, _ -> null }
+        val inCommitUi = DataContext { id -> handler.takeIf { id == VcsDataKeys.COMMIT_WORKFLOW_HANDLER.name } }
+
+        assertTrue(CommitWindow.reachesCommit(inCommitUi))
+        assertFalse(CommitWindow.reachesCommit(DataContext { null }))
+    }
+
+    @Test
     fun `does not update UI after a disposable is disposed`() {
         val lifetime = CommitMessageUiLifetime()
 
@@ -253,9 +273,53 @@ class GenerateCommitMessageActionTest {
 
         assertTrue("GenerateCommitMessageAction" in pluginDescriptor)
         assertTrue("""<depends optional="true" config-file="claudecode-vcs-actions.xml">com.intellij.modules.vcs</depends>""" in pluginDescriptor)
-        assertTrue("ClaudeCode.GenerateCommitMessage" in actionDescriptor)
+        assertTrue("CommitMessageSplitAction" in actionDescriptor)
         assertTrue("Vcs.MessageActionGroup" in actionDescriptor)
         assertFalse("ClaudeCode.GenerateCommitMessage" in vcsDescriptor)
+    }
+
+    @Test
+    fun `the menu lists the generating action first and registers both of its rows`() {
+        val pluginDescriptor = File("src/main/resources/META-INF/plugin.xml").readText()
+
+        assertEquals(
+            listOf("ClaudeCode.GenerateCommitMessage", "ClaudeCode.CommitMessageSettings"),
+            COMMIT_MESSAGE_MENU_ACTION_IDS,
+        )
+        COMMIT_MESSAGE_MENU_ACTION_IDS.forEach { assertTrue("id=\"$it\"" in pluginDescriptor, it) }
+    }
+
+    @Test
+    fun `the button keeps generating after another row of its menu was picked`() {
+        assertFalse(CommitMessageSplitAction().useDynamicSplitButton())
+    }
+
+    @Test
+    fun `the settings row opens the IDE settings page at the commit message section`() {
+        assertEquals("/settings/ide", normalizeTabPath(COMMIT_MESSAGE_SETTINGS_PATH))
+        assertTrue(COMMIT_MESSAGE_SETTINGS_PATH.endsWith("?section=commit-message"))
+    }
+
+    @Test
+    fun `turns a recorded shortcut into the IDE's keystroke`() {
+        assertEquals(
+            KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.META_DOWN_MASK or InputEvent.ALT_DOWN_MASK),
+            commitMessageKeyStroke("Alt+Meta+G"),
+        )
+        assertEquals(
+            KeyStroke.getKeyStroke(KeyEvent.VK_7, InputEvent.CTRL_DOWN_MASK or InputEvent.SHIFT_DOWN_MASK),
+            commitMessageKeyStroke("Ctrl+Shift+7"),
+        )
+        assertEquals(KeyStroke.getKeyStroke(KeyEvent.VK_F13, InputEvent.ALT_DOWN_MASK), commitMessageKeyStroke("Alt+F13"))
+        assertEquals(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK), commitMessageKeyStroke("Ctrl+Enter"))
+        assertEquals(KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, InputEvent.META_DOWN_MASK), commitMessageKeyStroke("Meta+/"))
+    }
+
+    @Test
+    fun `refuses a shortcut it cannot express`() {
+        listOf("", "Alt+", "Hyper+G", "Alt+∂", "Alt+F25", "Alt+Dead").forEach {
+            assertNull(commitMessageKeyStroke(it), it)
+        }
     }
 
     @Test

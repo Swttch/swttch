@@ -935,6 +935,26 @@
       "description": "Abra o DevTools do navegador incorporado do chat em uma janela separada. No Mac, também dá para abrir com Cmd+Option+I.",
       "unavailable": "Disponível ao executar dentro de um IDE. No navegador, use o DevTools do seu próprio navegador.",
       "action": "Abrir"
+    },
+    "commitMessage": {
+      "sectionTitle": "Mensagem de commit",
+      "unavailable": "Disponível quando há um IDE conectado.",
+      "instructions": {
+        "label": "Instruções adicionais",
+        "description": "Suas próprias regras para \"Generate Commit Message\" na janela Commit do IDE. Elas têm prioridade sobre as regras internas.",
+        "placeholder": "ex.: Comece toda mensagem de commit com o número do ticket."
+      },
+      "useClaudeMd": {
+        "label": "Seguir o CLAUDE.md",
+        "description": "Também seguir os arquivos CLAUDE.md ao escrever a mensagem. Isso pode consumir muito mais tokens."
+      },
+      "shortcut": {
+        "label": "Atalho",
+        "description": "Com a janela Commit aberta, inicia \"Generate Commit Message\" e o interrompe quando pressionado novamente. Salvo no mapa de teclas da IDE, para todos os projetos.",
+        "remove": "Remover",
+        "conflicts": "Também atribuído a: {{actions}}",
+        "failed": "Não foi possível salvar o atalho."
+      }
     }
   }
 }

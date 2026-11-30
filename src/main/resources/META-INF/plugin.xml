@@ -220,6 +220,12 @@
             description="Generate a commit message from selected changes with Claude"
             icon="/icons/claudeCode.svg"/>
 
+        <action
+            id="ClaudeCode.CommitMessageSettings"
+            class="com.github.yhk1038.claudecodegui.actions.OpenCommitMessageSettingsAction"
+            text="Commit Message Settings…"
+            description="Edit the instructions Claude follows when writing a commit message"/>
+
         <!-- Action to open Claude Code panel -->
         <action
             id="ClaudeCode.Open"

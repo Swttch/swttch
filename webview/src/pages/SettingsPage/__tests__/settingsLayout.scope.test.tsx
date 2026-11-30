@@ -4,7 +4,7 @@ import { Route } from '@/router';
 
 /**
  * #547: the scope the settings screen reads and writes lives in one place and
- * outlives the page that chose it. Some pages (IDE, privacy, account...) draw
+ * outlives the page that chose it. Some pages (privacy, account...) draw
  * no scope switch, so a user who picked "Project" on General and moved on found
  * those pages reading and saving the project's file with no switch on screen to
  * say so.
@@ -51,7 +51,6 @@ beforeEach(() => {
 
 describe('SettingsLayout scope', () => {
   it.each([
-    Route.SETTINGS_IDE,
     Route.SETTINGS_PRIVACY,
     Route.SETTINGS_ACCOUNT,
     Route.SETTINGS_ABOUT,
@@ -65,7 +64,8 @@ describe('SettingsLayout scope', () => {
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
   });
 
-  it.each([Route.SETTINGS_GENERAL, Route.SETTINGS_APPEARANCE, Route.SETTINGS_PERMISSIONS])(
+  // IDE: its rows, the commit message ones among them (#763), can be set per project.
+  it.each([Route.SETTINGS_GENERAL, Route.SETTINGS_APPEARANCE, Route.SETTINGS_PERMISSIONS, Route.SETTINGS_IDE])(
     'leaves the chosen scope alone on %s, a page with the switch',
     (route) => {
       mockRoute = route;
@@ -89,7 +89,7 @@ describe('SettingsLayout scope', () => {
   });
 
   it('does nothing on a page without the switch when the scope is already global', () => {
-    mockRoute = Route.SETTINGS_IDE;
+    mockRoute = Route.SETTINGS_PRIVACY;
     mockScope = 'global';
     render(<SettingsLayout>content</SettingsLayout>);
 

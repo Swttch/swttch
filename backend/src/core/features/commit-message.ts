@@ -2,6 +2,9 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Command } from '../command';
 import { Claude } from '../claude';
 import { readMergedClaudeSettings } from './claude-settings';
+import { inlineSettingsArg } from './inlineSettingsArg';
+import { readMergedSettings } from './settings';
+import { COMMIT_MESSAGE_INSTRUCTIONS_MAX_LENGTH } from '../../shared';
 
 const MAX_SELECTED_PATHS = 500;
 const MAX_PATH_LENGTH = 4_096;
@@ -24,11 +27,48 @@ interface CommitMessageContext {
   recentCommitMessages: string[];
 }
 
+/** What the user set under Settings > IDE > Commit message (#763). */
+export interface CommitMessagePreferences {
+  /** The user's own rules for the message, or null when the field is empty. */
+  instructions: string | null;
+  /** Whether the CLI that writes the message loads the CLAUDE.md files. */
+  useClaudeMd: boolean;
+}
+
+const NO_PREFERENCES: CommitMessagePreferences = { instructions: null, useClaudeMd: false };
+
 export interface GenerateCommitMessageOptions {
   workingDir: string;
   selectedPaths: string[];
+  /**
+   * The folder whose project settings apply: the IDE project, which is where the settings screen
+   * saves them. It differs from [workingDir] when the committed repository sits inside the project.
+   */
+  projectDir?: string;
   signal?: AbortSignal;
-  runClaude?: (prompt: string, workingDir: string, signal?: AbortSignal) => Promise<string>;
+  runClaude?: (
+    prompt: string,
+    workingDir: string,
+    signal?: AbortSignal,
+    useClaudeMd?: boolean,
+  ) => Promise<string>;
+}
+
+/**
+ * The commit message preferences in effect for [projectDir] (global, overridden by the project).
+ *
+ * A project settings file is committed and edited by hand, so the values are checked again here
+ * rather than trusted to have gone through the settings screen.
+ */
+export async function readCommitMessagePreferences(projectDir: string): Promise<CommitMessagePreferences> {
+  const { settings } = await readMergedSettings(projectDir);
+  const text = typeof settings.commitMessageInstructions === 'string'
+    ? settings.commitMessageInstructions.trim()
+    : '';
+  return {
+    instructions: text ? truncateText(text, COMMIT_MESSAGE_INSTRUCTIONS_MAX_LENGTH) : null,
+    useClaudeMd: settings.commitMessageUseClaudeMd === true,
+  };
 }
 
 async function runGit(
@@ -190,7 +230,29 @@ function chunkPathspecs(paths: string[]): string[][] {
   return chunks;
 }
 
-export function buildCommitMessagePrompt(context: CommitMessageContext): string {
+export function buildCommitMessagePrompt(
+  context: CommitMessageContext,
+  preferences: CommitMessagePreferences = NO_PREFERENCES,
+): string {
+  const { instructions, useClaudeMd } = preferences;
+  // Strongest last: the user's field outranks CLAUDE.md, which outranks the rules above.
+  const claudeMdRule = useClaudeMd
+    ? [
+        'Where your CLAUDE.md instructions say how to write commit messages, follow them over the rules above.',
+        '',
+      ]
+    : [];
+  const additional = instructions
+    ? [
+        useClaudeMd
+          ? 'Additional instructions (these take precedence over the rules above and over CLAUDE.md):'
+          : 'Additional instructions (these take precedence over the rules above):',
+        instructions,
+        '',
+        'Whatever these instructions say, reply with the commit message itself and nothing else.',
+        '',
+      ]
+    : [];
   return [
     'Generate a commit message for the selected code changes.',
     '',
@@ -205,6 +267,8 @@ export function buildCommitMessagePrompt(context: CommitMessageContext): string 
     '- Describe only changes present in the diff; do not invent implementation details.',
     '- Return only the commit message, with no explanation or code fence.',
     '',
+    ...claudeMdRule,
+    ...additional,
     'Recent commit messages:',
     context.recentCommitMessages.length > 0
       ? context.recentCommitMessages.join('\n')
@@ -223,7 +287,37 @@ export function cleanCommitMessage(output: string): string {
   return message;
 }
 
-export function buildClaudeCommitMessageArgs(restricted = true, lowEffort = true): string[] {
+export interface CommitMessageCliOptions {
+  restricted: boolean;
+  safeMode: boolean;
+  lowEffort: boolean;
+  useClaudeMd: boolean;
+}
+
+/**
+ * What the CLI is told when it should read CLAUDE.md. Loading CLAUDE.md means loading the user's
+ * settings, and with them things that would end up in the message: hooks, an output style that
+ * adds its own prose, and auto memory, which is not CLAUDE.md.
+ */
+const CLAUDE_MD_CLI_SETTINGS = {
+  disableAllHooks: true,
+  autoMemoryEnabled: false,
+  outputStyle: 'default',
+};
+
+export function buildClaudeCommitMessageArgs(
+  options: Partial<CommitMessageCliOptions> = {},
+  platform: NodeJS.Platform = process.platform,
+): string[] {
+  const { restricted = true, safeMode = false, lowEffort = true, useClaudeMd = false } = options;
+  // Without CLAUDE.md: `--restricted` keeps it out, and where that flag cannot be used
+  // `--safe-mode` does. With CLAUDE.md neither may be passed, since both stop it being read.
+  const isolation = useClaudeMd
+    ? ['--settings', inlineSettingsArg(CLAUDE_MD_CLI_SETTINGS, platform)]
+    : [
+        ...(restricted ? ['--restricted'] : []),
+        ...(safeMode ? ['--safe-mode'] : []),
+      ];
   return [
     '-p',
     '--no-session-persistence',
@@ -236,7 +330,7 @@ export function buildClaudeCommitMessageArgs(restricted = true, lowEffort = true
     '--strict-mcp-config',
     '--disable-slash-commands',
     ...(lowEffort ? ['--effort', 'low'] : []),
-    ...(restricted ? ['--restricted'] : []),
+    ...isolation,
   ];
 }
 
@@ -261,14 +355,13 @@ function supportsRestrictedMode(settings: Record<string, unknown>): boolean {
 async function runClaudeCommitMessageOnce(
   prompt: string,
   workingDir: string,
-  restricted: boolean,
-  lowEffort: boolean,
+  cliOptions: CommitMessageCliOptions,
   signal?: AbortSignal,
 ): Promise<string> {
   if (signal?.aborted) throw new Error('Commit message generation cancelled');
 
   const proc = await Claude.spawnAuthed(
-    buildClaudeCommitMessageArgs(restricted, lowEffort),
+    buildClaudeCommitMessageArgs(cliOptions),
     workingDir,
     {
       cwd: workingDir,
@@ -329,20 +422,22 @@ export async function runClaudeCommitMessage(
   prompt: string,
   workingDir: string,
   signal?: AbortSignal,
+  useClaudeMd = false,
 ): Promise<string> {
   const { settings } = await readMergedClaudeSettings(workingDir);
 
   let supportsRestricted = supportsRestrictedMode(settings);
+  let supportsSafeMode = true;
   let supportsLowEffort = true;
   while (true) {
+    const cliOptions: CommitMessageCliOptions = {
+      restricted: supportsRestricted,
+      safeMode: !supportsRestricted && supportsSafeMode,
+      lowEffort: supportsLowEffort,
+      useClaudeMd,
+    };
     try {
-      return await runClaudeCommitMessageOnce(
-        prompt,
-        workingDir,
-        supportsRestricted,
-        supportsLowEffort,
-        signal,
-      );
+      return await runClaudeCommitMessageOnce(prompt, workingDir, cliOptions, signal);
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
       if (supportsLowEffort && message.includes("unknown option '--effort'")) {
@@ -353,6 +448,10 @@ export async function runClaudeCommitMessage(
         supportsRestricted = false;
         continue;
       }
+      if (supportsSafeMode && message.includes("unknown option '--safe-mode'")) {
+        supportsSafeMode = false;
+        continue;
+      }
       throw err;
     }
   }
@@ -360,12 +459,16 @@ export async function runClaudeCommitMessage(
 
 export async function generateCommitMessage(
   options: GenerateCommitMessageOptions,
+  signal: AbortSignal | undefined = options.signal,
 ): Promise<string> {
-  if (options.signal?.aborted) throw new Error('Commit message generation cancelled');
+  if (signal?.aborted) throw new Error('Commit message generation cancelled');
   const paths = normalizeSelectedPaths(options.workingDir, options.selectedPaths);
-  const context = await collectCommitMessageContext(options.workingDir, paths, options.signal);
-  if (options.signal?.aborted) throw new Error('Commit message generation cancelled');
-  const prompt = buildCommitMessagePrompt(context);
+  const context = await collectCommitMessageContext(options.workingDir, paths, signal);
+  const preferences = await readCommitMessagePreferences(options.projectDir ?? options.workingDir);
+  if (signal?.aborted) throw new Error('Commit message generation cancelled');
+  const prompt = buildCommitMessagePrompt(context, preferences);
   const runClaude = options.runClaude ?? runClaudeCommitMessage;
-  return cleanCommitMessage(await runClaude(prompt, options.workingDir, options.signal));
+  return cleanCommitMessage(
+    await runClaude(prompt, options.workingDir, signal, preferences.useClaudeMd),
+  );
 }
