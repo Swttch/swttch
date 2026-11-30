@@ -195,6 +195,16 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.39.1 - Next message suggestions, custom commit message instructions, and various bug fixes</h3>
+            <ul>
+                <li>Add allowing a tool in a project from the permission card, and viewing and deleting allowed tools in Settings (#780, reported by @stlv-k)</li>
+                <li>Add settings for additional commit message instructions, following CLAUDE.md, and a shortcut (#787, reported by @lisaak1)</li>
+                <li>Add Claude's suggestion for your next message to the message box (#788)</li>
+                <li>Keep the view mode you switch to on screen for each conversation (#780)</li>
+                <li>Reduce jumps and blank screens when scrolling long conversations, especially on iPhone (#776, #786 by @TobbeLino)</li>
+                <li>Fix idle and covered chat tabs continuing to use CPU (#781, reported by @EndiButler)</li>
+                <li>Fix empty subagent transcripts on Windows and in forked conversations, and improve subagent progress display (#784)</li>
+            </ul>
             <h3>0.39.0 - New chat input UI and a fix for long chats freezing</h3>
             <ul>
                 <li>Add a new chat input UI to the next-gen view modes (#778)</li>
