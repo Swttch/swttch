@@ -95,8 +95,8 @@ import { carriedSend } from './SendIndex/carriedSend';
 import { useSessionSends } from '@/hooks/useSessionSends';
 import type { SessionSend } from '@/shared';
 import { rectMetrics } from '@/utils/zoomRects';
-import { createGapWall, isGapAboveView } from '@/utils/gapWall';
-import { haltCoasting } from '@/utils/haltCoasting';
+import { createGapWall } from '@/utils/gapWall';
+import { afterHeldPages, flushHeldPages, noteScroll, onScrollQuiet, scrollGateBusy, watchTouches } from '@/utils/scrollGate';
 
 /** Stable empty list, so a session with no index yet does not re-render everything each time. */
 const EMPTY_SENDS: SessionSend[] = [];
@@ -345,6 +345,11 @@ function ChatPageContent() {
   }, [gapWall, releaseFollow]);
   // The last page asked for and when, so a page that adds nothing new is not asked for again at once.
   const lastRequestRef = useRef<{ key: string; at: number } | null>(null);
+  // One function for as long as the page lives, so that asking for it again while it waits asks once (see reconcile).
+  const reconcileWhenQuiet = useCallback(() => reconcileRef.current(), []);
+  // The session shown, read when a page request ends, which can be after the reader has opened another.
+  const shownSessionRef = useRef(currentSessionId);
+  shownSessionRef.current = currentSessionId;
 
   useEffect(() => {
     hasMoreOlderRef.current = hasMoreOlder;
@@ -473,14 +478,6 @@ function ChatPageContent() {
   const oldestLoadedUuidRef = useRef<string | null>(null);
   oldestLoadedUuidRef.current = oldestLoadedUuid;
 
-  // Right before the window changes: note where the reader is, and when the change is above them, see that nothing
-  // coasts while it is made up for (#747, see utils/haltCoasting). A page filling the stretch below them moves nothing.
-  const noteBeforeWindowChange = useCallback(() => {
-    captureScrollAnchor();
-    const el = scrollContainerRef.current;
-    if (el && (prevOldestUuidRef.current !== oldestLoadedUuidRef.current || isGapAboveView())) haltCoasting(el);
-  }, [captureScrollAnchor, scrollContainerRef]);
-
   // The guard is let go once the screen says nothing is loading, which is when the page asked for is on it. Let go
   // earlier, the window would be judged on the screen without the page and would ask for it again.
   useLayoutEffect(() => {
@@ -506,7 +503,13 @@ function ChatPageContent() {
     // The page is drawn a piece at a time after it has arrived (see `startTransition` in useChatStream), so "no
     // longer loading" is said the same way: it is written to the screen with the page, not ahead of it.
     return request(currentSessionId).finally(() => {
-      startTransition(() => setLoadingPage(null));
+      // If the page itself is waiting for scrolling to stop (utils/scrollGate), this is queued after it. The page and
+      // the end of loading are then applied together, and the loading guard is not released before the page is shown.
+      afterHeldPages(() => {
+        // Another session has been opened meanwhile: the loading shown is its own, if any.
+        if (shownSessionRef.current !== currentSessionId) return;
+        startTransition(() => setLoadingPage(null));
+      });
     });
   }, [currentSessionId, captureScrollAnchor]);
 
@@ -527,6 +530,8 @@ function ChatPageContent() {
   // answered with a second request for the same page.
   const loadThrough = useCallback(async (uuid: string): Promise<void> => {
     gapWall.release();
+    // The reader asked to be taken somewhere: a page waiting for them to stop scrolling goes in now.
+    flushHeldPages();
     for (let waited = 0; isLoadingMoreRef.current && waited < 100; waited++) {
       await new Promise(resolve => setTimeout(resolve, 50));
     }
@@ -606,6 +611,11 @@ function ChatPageContent() {
    */
   const reconcile = useCallback(() => {
     if (!scrollContainerRef.current || !currentSessionId || isLoadingMoreRef.current) return;
+    // On iOS, what is above the reader is left alone while they scroll. While a finger is on the screen or the page is
+    // still coasting, the scroll correction that keeps the content in place may be undone, and the content jumps by a
+    // whole page (#747, see utils/scrollGate). Only the stretch below them is filled; the rest waits until they stop.
+    const scrolling = scrollGateBusy();
+    if (scrolling) onScrollQuiet(reconcileWhenQuiet);
     // Entries just drawn are not at their final height yet (a long reply is folded a frame after it lands, so
     // the entries above the reader shrink by hundreds of pixels), and the reader's range measured on them
     // is off by whole pages: a page loaded for it was dropped again for the range measured a frame later,
@@ -624,10 +634,13 @@ function ChatPageContent() {
     const state = windowStateRef.current;
     const config = windowConfigRef.current;
     // While the screen settles, only the page that goes into the stretch below the reader is asked for: it moves
-    // nothing they read, and made to wait it is overtaken by a quick scroll (#747).
-    const settling = settlingFor > 0;
-    let step = nextStep(messagesRef.current, state, config, range.top, range.bottom, { onlyBelow: settling });
-    if (step.kind === 'none' && config.recycle === false && !settling) {
+    // nothing they read, and made to wait it is overtaken by a quick scroll (#747). While they scroll (iOS), pages
+    // above them are asked for too, so one is ready when they reach it: the loader holds it until they stop
+    // (utils/scrollGate). Only dropping a page waits.
+    const onlyBelow = settlingFor > 0;
+    const noDrop = scrolling && !onlyBelow;
+    let step = nextStep(messagesRef.current, state, config, range.top, range.bottom, { onlyBelow, noDrop });
+    if (step.kind === 'none' && config.recycle === false && !onlyBelow) {
       // The way the chat loaded before the window: the next older page is asked for once the reader is within
       // a screen (at least 400px) of the top, and nothing is ever dropped.
       const el = scrollContainerRef.current;
@@ -659,13 +672,14 @@ function ChatPageContent() {
     } else {
       requestPage('gap', sessionId => api.sessions.loadOlder(sessionId, step.beforeUuid, state.gap?.afterUuid))?.catch(failed);
     }
-  }, [currentSessionId, readerRange, captureScrollAnchor, dropWindowPage, requestPage, api.sessions, scrollContainerRef]);
+  }, [currentSessionId, readerRange, captureScrollAnchor, dropWindowPage, requestPage, api.sessions, scrollContainerRef, reconcileWhenQuiet]);
   reconcileRef.current = reconcile;
 
   const handleScroll = useCallback(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
 
+    noteScroll(el.scrollTop, el.scrollHeight - el.clientHeight); // lets page changes wait until scrolling stops (utils/scrollGate)
     // A scroll stops where the held messages end.
     gapWall.onScroll(el, autoFollowRef.current || scrollingToBottomRef.current);
 
@@ -678,6 +692,12 @@ function ChatPageContent() {
     // 3. Note the entry in view, so a page added above it does not move the reader (see useScrollAnchor).
     captureScrollAnchor();
   }, [rememberScrollPosition, reconcile, captureScrollAnchor, gapWall, autoFollowRef]);
+
+  // Track the fingers on the chat, so page changes can wait until scrolling stops (utils/scrollGate).
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    return el ? watchTouches(el) : undefined;
+  }, [scrollContainerRef]);
 
   // After the held messages change, or a request ends, ask again: the page that just arrived may not
   // have been enough, and no scroll event is coming to say so.
@@ -752,7 +772,7 @@ function ChatPageContent() {
         reserved: every block there carries its own side padding.
       */}
       <SendIndex sections={sections} sessionSends={sessionSends} side={railAtStart ? 'start' : 'end'} />
-      <ReadBeforeCommit when={`${oldestLoadedUuid}|${windowGapKey}`} read={noteBeforeWindowChange} />
+      <ReadBeforeCommit when={`${oldestLoadedUuid}|${windowGapKey}`} read={captureScrollAnchor} />
       <ReadBeforeCommit when={transcriptViewMode === null ? 'classic' : 'next-gen'} read={keepComposerCaret} />
       <div
         ref={scrollContainerRef}

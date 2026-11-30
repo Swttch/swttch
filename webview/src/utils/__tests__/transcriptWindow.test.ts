@@ -557,3 +557,26 @@ describe('asking only for the page that goes in below the reader (#747)', () => 
     expect(nextStep(held, state, off, 10, 10, below).kind).toBe('none');
   });
 });
+
+describe('dropping nothing while the reader scrolls on iOS (#747)', () => {
+  const noDrop = { noDrop: true };
+
+  it('does not let go of a page above the reader, and asks for the one that is missing', () => {
+    const chain = range('c', 1, 400);
+    // Seven recycler pages above the reader, then a gap, then the newest pages.
+    const messages = [...chain.slice(0, 32), ...chain.slice(380)];
+    const long: WindowState = {
+      gap: { afterUuid: 'c32', beforeUuid: 'c381' },
+      hasOlder: false,
+      starts: ['c1', 'c5', 'c9', 'c13', 'c17', 'c21', 'c25', 'c29', 'c381', 'c385', 'c389', 'c393', 'c397'],
+    };
+    expect(nextStep(messages, long, five, 28, 31).kind).toBe('drop');
+    expect(nextStep(messages, long, five, 28, 31, noDrop)).toEqual({ kind: 'loadNewer', afterUuid: 'c32' });
+  });
+
+  it('still asks for the older page above them', () => {
+    const chain = range('c', 1, 400);
+    const top = loadInitial(chain.slice(380), true);
+    expect(nextStep(top.messages, top.state, five, 0, 0, noDrop).kind).toBe('loadOlder');
+  });
+});
