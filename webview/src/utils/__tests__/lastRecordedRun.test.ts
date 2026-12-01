@@ -26,6 +26,19 @@ describe('findLastRecordedRun', () => {
     expect(run).toEqual({ model: 'claude-opus-5-5', effort: 'high' });
   });
 
+  it('reads the name the request carried, not the name the answer came back with (#789)', () => {
+    // Behind a gateway the answer names the gateway's own deployment, which is in no model list.
+    const run = findLastRecordedRun(
+      entries(reply('deepseek-v4-1-flash-261017', { requestedModel: 'EB-DeepSeek-Flash[1M]', effort: 'high' })),
+    );
+
+    expect(run).toEqual({ model: 'EB-DeepSeek-Flash[1M]', effort: 'high' });
+  });
+
+  it('reads the answer’s name for a record written before the CLI kept the request’s', () => {
+    expect(findLastRecordedRun(entries(reply('claude-sonnet-4-5-20250929'))).model).toBe('claude-sonnet-4-5-20250929');
+  });
+
   it('reports the model with no effort for an entry written before the CLI recorded effort', () => {
     expect(findLastRecordedRun(entries(reply('claude-haiku-5-5')))).toEqual({
       model: 'claude-haiku-5-5',

@@ -73,6 +73,8 @@ vi.mock('../contexts/SessionContext', () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
+// The provider reads the model list through this hook (#789); these tests do not exercise models.
+vi.mock('../hooks/useModelCatalog', () => ({ useModelCatalog: () => [] }));
 vi.mock('../contexts/CliConfigContext', () => ({
   useCliConfig: () => ({ controlResponse: null, isLoading: false, refresh: vi.fn() }),
   CliConfigProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,

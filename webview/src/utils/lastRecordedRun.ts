@@ -2,8 +2,13 @@ import { LoadedMessageType } from '@/dto/common';
 import type { LoadedMessageDto } from '@/types';
 
 /**
- * What the CLI wrote on the newest model response of a session: the model that answered and the effort level it ran
- * at. Both are the CLI's own fields on its `assistant` entry, passed on as written (original-data preservation).
+ * What the CLI wrote on the newest model response of a session: the model that was asked for and the effort level it
+ * ran at. Both are the CLI's own fields on its `assistant` entry, passed on as written (original-data preservation).
+ *
+ * The model is the name the request carried (`requestedModel`), not the name the answer came back with
+ * (`message.model`). Behind a gateway the answer names the gateway's own deployment, which is in no model list, and the
+ * slot would show it as a raw id (#789). The name the request carried is one the list knows. A record written before
+ * the CLI kept `requestedModel` (2.1.293 and older) has only the answer's name, and that is used.
  */
 export interface LastRecordedRun {
   model: string | null;
@@ -30,10 +35,11 @@ export function findLastRecordedRun(messages: ReadonlyArray<LoadedMessageDto>): 
   for (let i = messages.length - 1; i >= 0; i--) {
     const entry = messages[i];
     if (entry.type !== LoadedMessageType.Assistant || entry.isSidechain) continue;
-    const model = entry.message?.model;
-    if (typeof model !== 'string' || model === '' || model === SYNTHETIC_MODEL) continue;
+    const answered = entry.message?.model;
+    if (typeof answered !== 'string' || answered === '' || answered === SYNTHETIC_MODEL) continue;
+    const asked = entry.requestedModel;
     return {
-      model,
+      model: typeof asked === 'string' && asked !== '' ? asked : answered,
       effort: typeof entry.effort === 'string' ? entry.effort : null,
     };
   }

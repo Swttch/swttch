@@ -62,6 +62,9 @@ export class LoadedMessageDto {
 
   message_id?: string;
 
+  // `assistant` entries: the model name the request carried, which is not always the name the answer came back with
+  // (`message.model`): behind a gateway the answer names the gateway's own deployment. Named as the CLI names it.
+  requestedModel?: string;
   // `assistant` entries: the effort level the CLI ran that response at. Named as the CLI names it.
   effort?: string;
   perTurnEffort?: string;

@@ -67,6 +67,7 @@ vi.mock('../SettingsContext', async (importOriginal) => ({
   useSettings: () => ({ settings: {} }),
 }));
 
+vi.mock('../../hooks/useModelCatalog', () => ({ useModelCatalog: () => [] }));
 vi.mock('../../hooks/useTools', () => ({
   useTools: () => ({ clearToolUses: vi.fn() }),
 }));

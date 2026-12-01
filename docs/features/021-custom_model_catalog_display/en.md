@@ -72,10 +72,15 @@ When the name is clear, the name still wins. Values whose shape differs slightly
 from the list (a suffix like `glm-4.5-air-mayi[1m]`, or different
 capitalization) now resolve to the same model too.
 
-**An unknown model shows as itself.** A model we ultimately can't identify is
-displayed by the name we received rather than dressed up as "Default", and the
-model picker ticks no row at all when it isn't sure — rather than claiming a
-selection the user never made.
+**The model shown under the input box is the model that runs (#789).** A send
+always runs the model the model slot shows. The slot shows the row the current
+model is in the list, or the Default row when the list has no such row, so a name
+we don't know is never shown as itself. Earlier an unknown name was shown as
+received and the picker ticked no row, which let the screen and the model that
+actually runs drift apart. When a conversation is opened again, the model shown is
+the **request name** on the newest reply in its record (`requestedModel`). Behind
+a gateway the answer's name (`message.model`) is the gateway's own deployment
+name, which is in no list.
 
 **Labels stay short, like labels.** A model you connected yourself is shown by
 its real name (`glm-4.5-air-mayi`) rather than its description. No more full
