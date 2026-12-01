@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LoadedMessageDto } from '../../../../types';
 import { LoadedMessageType, toInstance } from '../../../../dto/common';
 import { SectionFoldContext, SectionKeyContext } from '../../SectionFoldContext';
+import { SendActionsContext, type SendActionsValue } from '../../SendActionsContext';
+import { formatMessageTimestamp } from '@/utils/time';
 
 // The renderer reads the CLI config to localize a `/model` echo; no provider is
 // mounted here, so stub it with an empty response.
@@ -11,7 +13,7 @@ vi.mock('@/contexts/CliConfigContext', () => ({
 }));
 
 vi.mock('@/i18n', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 
 const toastSuccess = vi.fn();
@@ -157,5 +159,57 @@ describe('UserMessageRenderer — copying a send (issue #412)', () => {
 
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('sendActions.copyFailed'));
     expect(toastSuccess).not.toHaveBeenCalled();
+  });
+});
+
+// Live, the webview draws its own plain-text copy of the command and the line is there; reopened, the same send is the
+// recorded `<command-name>` entry, and it has to carry the line too (#760).
+describe('UserMessageRenderer — the line under a recorded slash command (issue #760)', () => {
+  const SENT_AT = '2026-12-01T09:42:00.000Z';
+
+  function renderRecorded(actions?: Partial<SendActionsValue>) {
+    const fold = { isCollapsed: () => false, toggle: vi.fn() };
+    const message = toInstance(LoadedMessageDto, {
+      type: LoadedMessageType.User,
+      uuid: SECTION_KEY,
+      timestamp: SENT_AT,
+      message: { role: 'user', content: CLEAR_ENTRY },
+    });
+    return render(
+      <SendActionsContext.Provider value={(actions as SendActionsValue) ?? null}>
+        <SectionFoldContext.Provider value={fold}>
+          <SectionKeyContext.Provider value={SECTION_KEY}>
+            <UserMessageRenderer message={message} />
+          </SectionKeyContext.Provider>
+        </SectionFoldContext.Provider>
+      </SendActionsContext.Provider>,
+    );
+  }
+
+  // The corner menu is closed, so a copy button found here is the one in the line under the bubble.
+  it('has a copy button that copies the command as it reads on screen', () => {
+    renderRecorded();
+
+    fireEvent.click(screen.getByRole('button', { name: 'sendActions.copyMessage' }));
+
+    expect(writeText).toHaveBeenCalledWith('/clear');
+  });
+
+  it('says when the command was sent', () => {
+    renderRecorded();
+
+    expect(screen.getByText(formatMessageTimestamp(SENT_AT, 'en'))).toBeInTheDocument();
+  });
+
+  it('offers fork when the send can be forked', () => {
+    renderRecorded({ canFork: () => true, canRewind: () => false, forkConversation: vi.fn() });
+
+    expect(screen.getByRole('button', { name: 'sendActions.forkConversation' })).toBeInTheDocument();
+  });
+
+  it('leaves fork out when the send cannot be forked', () => {
+    renderRecorded({ canFork: () => false, canRewind: () => false, forkConversation: vi.fn() });
+
+    expect(screen.queryByRole('button', { name: 'sendActions.forkConversation' })).not.toBeInTheDocument();
   });
 });

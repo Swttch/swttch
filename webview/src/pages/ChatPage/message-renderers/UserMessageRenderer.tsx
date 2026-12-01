@@ -158,7 +158,7 @@ export const UserMessageRenderer: React.FC<UserMessageRendererProps> = ({ messag
             <div className="relative min-w-0">
               {/* Folds the reply below this send; see `SendFoldToggle`. */}
               <SendFoldToggle />
-              <MessageBox>
+              <MessageBox expanded={expanded} onExpandedChange={setExpanded}>
                 <div className="text-[var(--tr-text)] text-[1rem] leading-relaxed whitespace-pre-wrap break-words">
                   <span className="text-text-primary/50">{'/'}</span>{parsedContent.commandName}
                   {parsedContent.text && (
@@ -166,6 +166,19 @@ export const UserMessageRenderer: React.FC<UserMessageRendererProps> = ({ messag
                   )}
                 </div>
               </MessageBox>
+
+              {/* The recorded command carries the same line as the plain text the screen showed live (#760). */}
+              <MessageFooter
+                copyText={commandSendText(parsedContent.commandName, parsedContent.text)}
+                onFork={
+                  sendActions && sectionKey !== null && sendActions.canFork(sectionKey)
+                    ? () => sendActions.forkConversation(sectionKey)
+                    : undefined
+                }
+                timestamp={message.timestamp}
+                expanded={expanded}
+                alwaysDisplay={isLastEntry}
+              />
               {allContexts.length > 0 && <ContextPills context={allContexts} />}
 
               {/* A slash command heads a section like any other send. */}
