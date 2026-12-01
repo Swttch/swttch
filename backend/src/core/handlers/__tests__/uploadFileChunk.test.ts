@@ -118,6 +118,23 @@ describe('uploading a folder', () => {
     expect(await readFile(ack.path as string, 'utf-8')).toBe('x');
   });
 
+  // A folder with no files has no bytes to send, and the folder itself is what was dropped.
+  it('makes an empty folder and names it as the root', async () => {
+    const ack = await send({ uploadId: UPLOAD_ID, fileName: 'empty', relativePath: 'empty', directory: true, offset: 0, base64: '', last: true });
+
+    const made = join(uploadsBaseDir(), UPLOAD_ID, 'empty');
+    expect(ack.status).toBeUndefined();
+    expect(ack.rootPath).toBe(made);
+    expect(await readdir(made)).toEqual([]);
+  });
+
+  it('makes an empty subfolder where it sat below the folder', async () => {
+    const ack = await send({ uploadId: UPLOAD_ID, fileName: 'none', relativePath: 'f/inner/none', directory: true, offset: 0, base64: '', last: true });
+
+    expect(ack.rootPath).toBe(join(uploadsBaseDir(), UPLOAD_ID, 'f'));
+    expect(await readdir(join(uploadsBaseDir(), UPLOAD_ID, 'f', 'inner', 'none'))).toEqual([]);
+  });
+
   it('puts every file of the folder under the same root', async () => {
     const first = await send({ uploadId: UPLOAD_ID, fileName: 'a.txt', relativePath: 'f/a.txt', offset: 0, base64: b64('1'), last: true });
     const second = await send({ uploadId: UPLOAD_ID, fileName: 'b.txt', relativePath: 'f/inner/b.txt', offset: 0, base64: b64('2'), last: true });

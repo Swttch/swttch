@@ -1284,12 +1284,15 @@ class ClaudeCodePanel(
         //   3. The webview's drop handler issues NATIVE_DROP_FLUSH, which makes
         //      the backend replay the stashed paths back as NATIVE_DROP_ENTRIES.
         // Net effect: attach happens on drop (not on hover) AND uses real OS
-        // paths. CEF can give only a file's name (macOS); the backend then looks
-        // up the full path before it replays the entry.
+        // paths. CEF can give only a file's name (macOS, and Windows on IDEA
+        // 2024.2). A drag from the IDE itself still has the paths (IdeDragWatch);
+        // otherwise the backend looks them up before it replays the entry.
+        val ideDrag = IdeDragWatch { transferable -> extractDroppedFiles(transferable).map { File(it.path) } }
+        Disposer.register(this, Disposable { ideDrag.dispose() })
         JcefHandlers.onFileDrag(b) { names ->
             logger.debug("[NativeDrop] CefDragHandler.onDragEnter stashing ${names.size} file(s)")
             val files = names.map { name ->
-                val path = cefDraggedPath(name)
+                val path = ideDraggedPath(cefDraggedPath(name), ideDrag.files)
                 val file = File(path)
                 DroppedFile(path, file.isAbsolute && file.isDirectory)
             }
@@ -3070,7 +3073,7 @@ class ClaudeCodePanel(
                 ApplicationManager.getApplication().invokeLater {
                     try {
                         val remoteDevHost = com.github.yhk1038.claudecodegui.remotedev.RemoteDevHost.isRunningAsHost()
-                        if (leavesFileWindowToBackend(mode, systemDialogAvailable, remoteDevHost)) {
+                        if (leavesFileWindowToBackend(systemDialogAvailable, remoteDevHost)) {
                             result.complete(null)
                         } else {
                             val descriptor = createFileChooserDescriptor(mode, multiple)
@@ -3790,13 +3793,13 @@ internal fun resolveFileUriPath(raw: String): String? {
 }
 
 /**
- * Whether the backend should open the file window instead of the IDE. Picking files shows the same system window in
- * every IDE version: older IDEs draw their own, and newer ones lose the extensions of several picked files while
- * Explorer hides them. The backend only says a system window is available on Windows. The IDE keeps its own window
- * for folders, and on a Remote Development host, whose screen the person is not looking at.
+ * Whether the backend should open the window for choosing files or folders instead of the IDE. The backend opens the
+ * operating system's own (Explorer, Finder, the Linux desktop's), the same in every IDE version, where the IDE would
+ * draw its own or, newer ones on Windows, lose the extensions of several picked files. The IDE keeps its window on a
+ * Remote Development host, whose screen the person is not looking at, and where the backend says it cannot open one.
  */
-internal fun leavesFileWindowToBackend(mode: String, systemDialogAvailable: Boolean, remoteDevHost: Boolean): Boolean =
-    systemDialogAvailable && !remoteDevHost && mode == "files"
+internal fun leavesFileWindowToBackend(systemDialogAvailable: Boolean, remoteDevHost: Boolean): Boolean =
+    systemDialogAvailable && !remoteDevHost
 
 /** The name the chat gives the frame a visual is drawn in (the webview's VISUAL_FRAME_NAME). */
 internal const val VISUAL_FRAME_NAME = "ccg-visual-frame"

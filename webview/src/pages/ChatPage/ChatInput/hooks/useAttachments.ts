@@ -6,7 +6,7 @@ import { MessageType } from '@/shared';
 import { isJetBrains } from '@/config/environment';
 import { basename } from '../basename';
 import {
-  collectFolderFiles,
+  collectFolderContents,
   readDroppedEntries,
   totalBytesOf,
   uploadFile,
@@ -242,9 +242,9 @@ export function useAttachments(): UseAttachmentsReturn {
       try {
         if (control.isCancelled()) throw new UploadCancelledError();
         if (entry.directory) {
-          const files = await collectFolderFiles(entry.directory);
-          control.onProgress(0, totalBytesOf(files));
-          const savedPath = await uploadFolder(files, request, control);
+          const contents = await collectFolderContents(entry.directory);
+          control.onProgress(0, totalBytesOf(contents.files));
+          const savedPath = await uploadFolder(contents, request, control);
           addFolderAttachment(savedPath, entry.directory.name);
         } else {
           const savedPath = await uploadFile(entry.file, request, control);

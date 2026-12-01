@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { MessageType } from '@/shared';
 import {
-  collectFolderFiles,
+  collectFolderContents,
   readDroppedEntries,
   uploadFile,
   uploadFolder,
@@ -129,7 +129,7 @@ function fakeFile(name: string, body = 'x'): FileSystemFileEntry {
   } as unknown as FileSystemFileEntry;
 }
 
-describe('collectFolderFiles', () => {
+describe('collectFolderContents', () => {
   it('walks every level and keeps where each file sat below the folder', async () => {
     const folder = fakeDirectory('photos', [
       fakeFile('a.png'),
@@ -137,8 +137,9 @@ describe('collectFolderFiles', () => {
       fakeFile('d.png'),
     ]);
 
-    const found = await collectFolderFiles(folder);
+    const { files: found, emptyFolders } = await collectFolderContents(folder);
 
+    expect(emptyFolders).toEqual([]);
     expect(found.map((f) => f.relativePath).sort()).toEqual([
       'photos/2026/b.png',
       'photos/2026/trip/c.png',
@@ -149,12 +150,21 @@ describe('collectFolderFiles', () => {
 
   it('keeps reading until the browser reports an empty batch, since it lists in pieces', async () => {
     const names = Array.from({ length: 7 }, (_, i) => `f${i}.txt`);
-    const found = await collectFolderFiles(fakeDirectory('many', names.map((n) => fakeFile(n)), 3));
-    expect(found).toHaveLength(7);
+    const found = await collectFolderContents(fakeDirectory('many', names.map((n) => fakeFile(n)), 3));
+    expect(found.files).toHaveLength(7);
   });
 
-  it('finds nothing in an empty folder', async () => {
-    expect(await collectFolderFiles(fakeDirectory('empty', []))).toEqual([]);
+  it('names an empty folder, which has no file to stand for it', async () => {
+    expect(await collectFolderContents(fakeDirectory('empty', []))).toEqual({ files: [], emptyFolders: ['empty'] });
+  });
+
+  it('names the empty folders below a folder, and not the ones that hold something', async () => {
+    const folder = fakeDirectory('p', [
+      fakeDirectory('full', [fakeFile('a.txt')]),
+      fakeDirectory('outer', [fakeDirectory('none', [])]),
+    ]);
+
+    expect((await collectFolderContents(folder)).emptyFolders).toEqual(['p/outer/none']);
   });
 });
 
@@ -170,15 +180,27 @@ describe('uploadFolder', () => {
       { file: new File(['2'], 'b.png'), relativePath: 'photos/2026/b.png' },
     ];
 
-    const root = await uploadFolder(files, request);
+    const root = await uploadFolder({ files, emptyFolders: [] }, request);
 
     expect(root).toBe('/saved/photos');
     expect(sent.map((s) => s.relativePath)).toEqual(['photos/a.png', 'photos/2026/b.png']);
     expect(new Set(sent.map((s) => s.uploadId)).size).toBe(1);
   });
 
-  it('refuses a folder with no files, which would leave a chip pointing at nothing', async () => {
-    await expect(uploadFolder([], async () => ({}))).rejects.toThrow();
+  it('sends an empty folder as a folder to make, and returns its saved path', async () => {
+    const sent: Array<Record<string, unknown>> = [];
+    const request = async (_type: string, payload: Record<string, unknown>) => {
+      sent.push(payload);
+      return { path: '/saved/empty', rootPath: '/saved/empty' };
+    };
+
+    await expect(uploadFolder({ files: [], emptyFolders: ['empty'] }, request)).resolves.toBe('/saved/empty');
+
+    expect(sent).toEqual([expect.objectContaining({ relativePath: 'empty', fileName: 'empty', directory: true, last: true })]);
+  });
+
+  it('refuses a listing with nothing in it, which would leave a chip pointing at nothing', async () => {
+    await expect(uploadFolder({ files: [], emptyFolders: [] }, async () => ({}))).rejects.toThrow();
   });
 
   it('stops at the first file the backend refuses', async () => {
@@ -191,7 +213,7 @@ describe('uploadFolder', () => {
       { file: new File(['1'], 'a.png'), relativePath: 'p/a.png' },
       { file: new File(['2'], 'b.png'), relativePath: 'p/b.png' },
     ];
-    await expect(uploadFolder(files, request)).rejects.toThrow('disk full');
+    await expect(uploadFolder({ files, emptyFolders: [] }, request)).rejects.toThrow('disk full');
     expect(calls).toBe(1);
   });
 });
@@ -221,7 +243,7 @@ describe('upload progress and cancellation', () => {
       { file: new File(['123'], 'b.txt'), relativePath: 'p/b.txt' },
     ];
 
-    await uploadFolder(files, async (type, payload) => ({ ...(await request(type, payload)), rootPath: '/saved/p' }), {
+    await uploadFolder({ files, emptyFolders: [] }, async (type, payload) => ({ ...(await request(type, payload)), rootPath: '/saved/p' }), {
       onProgress: (sent, total) => progress.push([sent, total]),
     });
 

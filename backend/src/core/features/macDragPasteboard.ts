@@ -2,6 +2,8 @@ import { execFile } from 'child_process';
 import { stat } from 'fs/promises';
 import { basename, win32 } from 'path';
 import type { NativeDropEntry } from '../types';
+import { insideWsl } from '../../bridge/wsl-windows';
+import { readWindowsExplorerSelection } from './windowsExplorerSelection';
 
 /*
  * A file dropped on the chat in a macOS IDE can reach us as a bare name: the browser inside
@@ -93,12 +95,17 @@ export interface ResolveDroppedPathsOptions {
  */
 export async function resolveDroppedPaths(
   entries: NativeDropEntry[],
-  { platform = process.platform, read = readMacDragPasteboard, isFolder = isDirectory }: ResolveDroppedPathsOptions = {},
+  {
+    platform = process.platform,
+    read = platform === 'darwin' ? readMacDragPasteboard : readWindowsExplorerSelection,
+    isFolder = isDirectory,
+  }: ResolveDroppedPathsOptions = {},
 ): Promise<NativeDropEntry[]> {
   if (entries.every((entry) => isFullPath(entry.path))) return entries;
 
   let dragged: DraggedFile[] = [];
-  if (platform === 'darwin') {
+  // A backend inside WSL is driven by an IDE on Windows, so the drag is a Windows one.
+  if (platform === 'darwin' || platform === 'win32' || (platform === 'linux' && insideWsl())) {
     try {
       dragged = await read();
     } catch (error) {
@@ -106,6 +113,7 @@ export async function resolveDroppedPaths(
     }
   }
 
+  const baseName = platform === 'win32' ? win32.basename : basename;
   const resolved: NativeDropEntry[] = [];
   let missing = 0;
   for (const entry of entries) {
@@ -114,7 +122,7 @@ export async function resolveDroppedPaths(
       continue;
     }
     const at = dragged.findIndex(
-      (file) => sameName(basename(file.path), entry.path) || sameName(file.name, entry.path),
+      (file) => sameName(baseName(file.path), entry.path) || sameName(file.name, entry.path),
     );
     if (at < 0) {
       missing += 1;

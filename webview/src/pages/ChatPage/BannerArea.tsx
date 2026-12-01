@@ -25,7 +25,8 @@ export function BannerArea(props: Props) {
 
   return (
     <div className="relative w-full">
-      <div ref={bannerRef} className="fixed start-0 w-full z-20" style={{ top: topBarHeight }}>
+      {/* Solid behind: banner colors are see-through, and the conversation scrolls under this. */}
+      <div ref={bannerRef} className="fixed start-0 w-full z-20 bg-surface-base" style={{ top: topBarHeight }}>
         {children}
       </div>
       {bannerHeight > 0 && (

@@ -13,3 +13,12 @@ internal fun cefDraggedPath(name: String): String {
     val file = File(name)
     return if (file.isAbsolute) file.absolutePath else name
 }
+
+/**
+ * The full path for a name CEF gave without one, from the files a drag that started in this IDE is
+ * carrying. On Windows IDEA 2024.2 a drag from the project tree reaches the chat only as names.
+ */
+internal fun ideDraggedPath(name: String, ideDragged: List<File>): String {
+    if (File(name).isAbsolute) return name
+    return ideDragged.firstOrNull { it.name == name }?.absolutePath ?: name
+}

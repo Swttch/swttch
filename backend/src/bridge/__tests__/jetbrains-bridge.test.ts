@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { JetBrainsBridge, parseClipboardResult, parseProjectRoots, redactRpcLog } from '../jetbrains-bridge';
 import { MessageType } from '../../shared';
+import { mkdtemp, readFile } from 'fs/promises';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import * as settings from '../../core/features/settings';
 import * as winJob from '../../core/win-job';
-import * as windowsFileDialog from '../windows-file-dialog';
+import * as systemFileDialog from '../system-file-dialog';
 
 type MsgHandler = (data: Buffer) => void;
 type CloseHandler = () => void;
@@ -717,6 +720,11 @@ describe('JetBrainsBridge.pickFiles', () => {
   }
 
   it('tells the IDE whether a system window can be opened here', async () => {
+    onPlatform('darwin');
+    const onMac = ask({ paths: [] });
+    await onMac.answer;
+    expect(onMac.params.systemDialogAvailable).toBe(true);
+
     onPlatform('win32');
     vi.spyOn(winJob, 'isPowerShellUsable').mockReturnValue(true);
     const windows = ask({ paths: [] });
@@ -728,22 +736,23 @@ describe('JetBrainsBridge.pickFiles', () => {
     await withoutPowerShell.answer;
     expect(withoutPowerShell.params.systemDialogAvailable).toBe(false);
 
-    onPlatform('darwin');
-    vi.spyOn(winJob, 'isPowerShellUsable').mockReturnValue(true);
-    const mac = ask({ paths: [] });
-    await mac.answer;
-    expect(mac.params.systemDialogAvailable).toBe(false);
+    onPlatform('linux');
+    const linux = ask({ paths: [] });
+    await linux.answer;
+    expect(linux.params.systemDialogAvailable).toBe(true);
   });
 
   it('takes the paths the IDE picked', async () => {
-    const open = vi.spyOn(windowsFileDialog, 'pickWithWindowsDialog');
+    const open = vi.spyOn(systemFileDialog, 'pickWithSystemDialog');
 
     await expect(ask({ paths: ['/a', '/b'] }).answer).resolves.toEqual({ paths: ['/a', '/b'] });
     expect(open).not.toHaveBeenCalled();
   });
 
   it('opens the system window when the IDE leaves it to this bridge', async () => {
-    const open = vi.spyOn(windowsFileDialog, 'pickWithWindowsDialog')
+    onPlatform('win32');
+    vi.spyOn(winJob, 'isPowerShellUsable').mockReturnValue(true);
+    const open = vi.spyOn(systemFileDialog, 'pickWithSystemDialog')
       .mockResolvedValue({ paths: ['C:\\work\\a.txt', '\\\\server\\share\\b.txt'] });
 
     // Written the way the IDE writes its own paths, whichever of the two opened the window.
@@ -756,7 +765,7 @@ describe('JetBrainsBridge.pickFiles', () => {
     onPlatform('win32');
     vi.spyOn(winJob, 'isPowerShellUsable').mockReturnValue(true);
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(windowsFileDialog, 'pickWithWindowsDialog').mockRejectedValue(new Error('Add-Type is blocked'));
+    vi.spyOn(systemFileDialog, 'pickWithSystemDialog').mockRejectedValue(new Error('Add-Type is blocked'));
     const bridge = new JetBrainsBridge();
     const ws = createMockWs();
     bridge.addRpcClient(ws as never);
@@ -772,5 +781,77 @@ describe('JetBrainsBridge.pickFiles', () => {
     ws.emitMessage({ jsonrpc: '2.0', id: picks()[1].id, result: { paths: ['C:/work/a.txt'] } });
 
     await expect(answer).resolves.toEqual({ paths: ['C:/work/a.txt'] });
+  });
+
+  // A backslash is part of a name outside Windows.
+  it('leaves the paths of other systems as they are', async () => {
+    onPlatform('darwin');
+    vi.spyOn(systemFileDialog, 'pickWithSystemDialog').mockResolvedValue({ paths: ['/work/a\\b.txt'] });
+
+    await expect(ask({ paths: [], useSystemDialog: true }).answer).resolves.toEqual({ paths: ['/work/a\\b.txt'] });
+  });
+});
+
+// The IDE's own save window is not the operating system's on Windows, so the IDE leaves it to
+// this bridge, which also writes the file.
+describe('JetBrainsBridge.saveFile', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function start() {
+    const bridge = new JetBrainsBridge();
+    const ws = createMockWs();
+    bridge.addRpcClient(ws as never);
+    const saves = () => ws.send.mock.calls
+      .map(([raw]) => JSON.parse(raw as string) as { id: string; method: string; params: Record<string, unknown> })
+      .filter((sent) => sent.method === MessageType.SAVE_FILE);
+    const answer = bridge.saveFile({ suggestedName: 'a.txt', contents: 'hello' });
+    const reply = (index: number, result: Record<string, unknown>) =>
+      ws.emitMessage({ jsonrpc: '2.0', id: saves()[index].id, result });
+    return { answer, saves, reply };
+  }
+
+  it('takes the path the IDE saved to', async () => {
+    vi.spyOn(winJob, 'isPowerShellUsable').mockReturnValue(true);
+    const { answer, saves, reply } = start();
+
+    expect(saves()[0].params).toMatchObject({ suggestedName: 'a.txt', contents: 'hello', systemDialogAvailable: true });
+    reply(0, { path: '/work/a.txt' });
+
+    await expect(answer).resolves.toEqual({ path: '/work/a.txt' });
+  });
+
+  it('asks the system window and writes the file when the IDE leaves it to this bridge', async () => {
+    const target = join(await mkdtemp(join(tmpdir(), 'ccg-save-')), 'a.txt');
+    vi.spyOn(systemFileDialog, 'saveWithSystemDialog').mockResolvedValue(target);
+    const { answer, reply } = start();
+
+    reply(0, { useSystemDialog: true });
+
+    // The IDE writes paths with forward slashes on Windows too, and this answer reads like its own.
+    await expect(answer).resolves.toEqual({ path: target.replace(/\\/g, '/') });
+    await expect(readFile(target, 'utf-8')).resolves.toBe('hello');
+  });
+
+  it('saves nothing when the person cancels', async () => {
+    vi.spyOn(systemFileDialog, 'saveWithSystemDialog').mockResolvedValue(null);
+    const { answer, saves, reply } = start();
+
+    reply(0, { useSystemDialog: true });
+
+    await expect(answer).resolves.toEqual({ path: null });
+    expect(saves()).toHaveLength(1);
+  });
+
+  it('falls back to the IDE window when the system window cannot be opened', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(systemFileDialog, 'saveWithSystemDialog').mockRejectedValue(new Error('blocked'));
+    const { answer, saves, reply } = start();
+
+    reply(0, { useSystemDialog: true });
+    await vi.waitFor(() => expect(saves()).toHaveLength(2));
+    expect(saves()[1].params).toMatchObject({ systemDialogAvailable: false });
+    reply(1, { path: '/work/a.txt' });
+
+    await expect(answer).resolves.toEqual({ path: '/work/a.txt' });
   });
 });

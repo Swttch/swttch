@@ -1,5 +1,7 @@
 package com.github.yhk1038.claudecodegui.bridge
 
+import com.github.yhk1038.claudecodegui.remotedev.RemoteDevHost
+import com.github.yhk1038.claudecodegui.toolwindow.leavesFileWindowToBackend
 import com.github.yhk1038.claudecodegui.actions.CommitMessageShortcut
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.diagnostic.Logger
@@ -624,9 +626,15 @@ class RpcWebSocketClient(
             "SAVE_FILE" -> {
                 val suggestedName = params["suggestedName"]?.jsonPrimitive?.content ?: "export.json"
                 val contents = params["contents"]?.jsonPrimitive?.content ?: ""
-                val path = rpcHandler.saveFile(suggestedName, contents)
-                buildJsonObject {
-                    if (path != null) put("path", path) else put("path", JsonNull)
+                val systemDialogAvailable = params["systemDialogAvailable"]?.jsonPrimitive?.booleanOrNull == true
+                if (leavesFileWindowToBackend(systemDialogAvailable, RemoteDevHost.isRunningAsHost())) {
+                    // The backend opens the system save window and writes the file itself.
+                    buildJsonObject { put("useSystemDialog", true) }
+                } else {
+                    val path = rpcHandler.saveFile(suggestedName, contents)
+                    buildJsonObject {
+                        if (path != null) put("path", path) else put("path", JsonNull)
+                    }
                 }
             }
             "UPDATE_PLUGIN" -> {
