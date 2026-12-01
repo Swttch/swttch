@@ -1375,7 +1375,8 @@
     },
     "compact": {
       "title": "Komprimierte Sitzung",
-      "saved": "Komprimierte Sitzung · {{tokens}} Tokens gespart",
+      "saved": "Komprimierte Sitzung · {{tokens}} Token gespart",
+      "from": "Komprimierte Sitzung · von {{tokens}} Token",
       "notices": "Claude Code-Hinweise: {{count}}"
     },
     "userFooter": {

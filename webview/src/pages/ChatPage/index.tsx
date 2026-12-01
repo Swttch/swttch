@@ -73,6 +73,7 @@ import { buildEntries } from './sendList';
 import { SendListContext } from './SendListContext';
 import { hideCliNotes } from './hideCliNotes';
 import { placeCompactCommand } from './placeCompactCommand';
+import { hideCompactOutput } from './transcript/compact';
 import { splitSectionsAtGap } from './windowGapSections';
 import { ENTRY_UUID_ATTRIBUTE, useScrollAnchor } from './useScrollAnchor';
 import { ReadBeforeCommit } from './ReadBeforeCommit';
@@ -374,7 +375,7 @@ function ChatPageContent() {
   const workflowState = useOptionalWorkflowState();
   const liveEndedRuns = workflowState?.liveEndedRuns;
   const mergedMessages = useMemo(() => {
-    const merged = mergeToolResults(mergeSplitThinkingMessages(hideCliNotes(placeCompactCommand(restoreQueuedMessages(messages)))), {
+    const merged = mergeToolResults(mergeSplitThinkingMessages(hideCliNotes(hideCompactOutput(placeCompactCommand(restoreQueuedMessages(messages))))), {
       keepTaskNotices: transcriptViewMode !== null,
     });
     // Not the results whose calls are on a page still to come (see withoutSplitResults).

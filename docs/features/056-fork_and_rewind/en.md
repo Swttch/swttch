@@ -37,10 +37,12 @@ file or selection your IDE had open when you sent the message. A quote you
 attached with Reply goes back above the composer as a card, ready to send again
 ([#719](https://github.com/Swttch/swttch/issues/719)).
 
-Some cards in the chat are output Claude Code wrote, not messages you sent: the
-"Compacted …" line `/compact` leaves at the end is one. Forking from one of
-these keeps the card in the new session and leaves the composer empty, since
-there is nothing in it to send again.
+Some cards in the chat are output Claude Code wrote, not messages you sent, such
+as what a slash command prints. Forking from one of these keeps the card in the
+new session and leaves the composer empty, since there is nothing in it to send
+again. The "Compacted …" line a successful `/compact` prints is not shown: the
+compaction divider, or the summary card in the Classic view, stands for it
+([#760](https://github.com/Swttch/swttch/issues/760)).
 
 This is for "that was the wrong question." You keep the context you built up and
 try again from the last point where things were still going well.

@@ -1356,6 +1356,7 @@
     "compact": {
       "title": "已压缩的会话",
       "saved": "已压缩的会话 · 节省 {{tokens}} 个令牌",
+      "from": "已压缩的会话 · 原有 {{tokens}} 个令牌",
       "notices": "Claude Code 通知 {{count}} 条"
     },
     "userFooter": {

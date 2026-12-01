@@ -1356,6 +1356,7 @@
     "compact": {
       "title": "已壓縮的工作階段",
       "saved": "已壓縮的工作階段 · 節省 {{tokens}} 個 token",
+      "from": "已壓縮的工作階段 · 原有 {{tokens}} 個 token",
       "notices": "Claude Code 通知 {{count}} 則"
     },
     "userFooter": {

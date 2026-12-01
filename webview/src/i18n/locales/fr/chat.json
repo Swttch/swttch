@@ -1384,7 +1384,8 @@
     },
     "compact": {
       "title": "Session compactée",
-      "saved": "Session compactée · {{tokens}} jetons économisés",
+      "saved": "Session compactée · {{tokens}} tokens économisés",
+      "from": "Session compactée · à partir de {{tokens}} tokens",
       "notices": "Notifications Claude Code : {{count}}"
     },
     "userFooter": {

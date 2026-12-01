@@ -1424,6 +1424,7 @@
     "compact": {
       "title": "Сжатый сеанс",
       "saved": "Сжатый сеанс · сэкономлено токенов: {{tokens}}",
+      "from": "Сжатый сеанс · было токенов: {{tokens}}",
       "notices": "Уведомления Claude Code: {{count}}"
     },
     "userFooter": {

@@ -1458,6 +1458,7 @@
     "compact": {
       "title": "جلسة مضغوطة",
       "saved": "جلسة مضغوطة · تم توفير {{tokens}} رمز",
+      "from": "جلسة مضغوطة · من {{tokens}} رمز",
       "notices": "إشعارات Claude Code: {{count}}"
     },
     "userFooter": {
