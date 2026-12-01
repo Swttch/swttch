@@ -140,6 +140,7 @@
     },
     "modelTag": {
       "switchModel": "切换模型({{hint}})",
+      "switchModelNoHint": "切换模型",
       "setModelNotification": "已将模型设置为 {{model}}"
     },
     "placeholder": {

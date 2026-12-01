@@ -129,3 +129,36 @@ export function resolveComposerShortcuts(
 
   return { send, newline };
 }
+
+/**
+ * Which keystroke switches the chat to the next model.
+ *
+ * `Default` is Cmd+Shift+. on macOS and Ctrl+Shift+. elsewhere, which is what the
+ * app did before this setting existed. `Off` frees the key: nothing in the chat
+ * answers it, so the IDE or the browser can have it (issue #796).
+ */
+export enum RotateModelShortcut {
+  Default = 'default',
+  Custom = 'custom',
+  Off = 'off',
+}
+
+/** Every accepted {@link RotateModelShortcut} value, for validating storage. */
+export const ROTATE_MODEL_SHORTCUTS: readonly string[] = Object.values(RotateModelShortcut);
+
+/** What the next-model keystroke setting looks like once read out of a settings file. */
+export interface RotateModelShortcutSettings {
+  /** Null when the user has never chosen, which reads as {@link RotateModelShortcut.Default}. */
+  rotateModelShortcut?: RotateModelShortcut | string | null;
+  rotateModelShortcutCustom?: string | null;
+}
+
+/** The mode in effect, with nothing left null. */
+export function resolveRotateModelShortcut(
+  settings: RotateModelShortcutSettings,
+): RotateModelShortcut {
+  const stored = settings.rotateModelShortcut;
+  return ROTATE_MODEL_SHORTCUTS.includes(stored as string)
+    ? (stored as RotateModelShortcut)
+    : RotateModelShortcut.Default;
+}

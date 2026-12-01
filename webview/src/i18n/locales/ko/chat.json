@@ -140,6 +140,7 @@
     },
     "modelTag": {
       "switchModel": "모델 전환 ({{hint}})",
+      "switchModelNoHint": "모델 전환",
       "setModelNotification": "모델을 {{model}}(으)로 설정"
     },
     "placeholder": {

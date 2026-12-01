@@ -7,6 +7,7 @@ import {
   ComposerSendShortcut,
   ComposerNewlineShortcut,
   FollowUpBehavior,
+  RotateModelShortcut,
   ContextBadgeDisplay,
 } from '@/shared';
 
@@ -171,6 +172,12 @@ export enum SettingKey {
   // What a message sent while a turn is running does: wait for the turn, or
   // end it and be answered instead. Null until chosen, which reads as waiting.
   COMPOSER_FOLLOW_UP_BEHAVIOR = 'composerFollowUpBehavior',
+
+  // Which key switches to the next model: the default one, one the user records,
+  // or none at all (issue #796). The custom key holds the recorded combination in
+  // stored form ('Alt+M'); it is read only when the mode beside it is 'custom'.
+  ROTATE_MODEL_SHORTCUT = 'rotateModelShortcut',
+  ROTATE_MODEL_SHORTCUT_CUSTOM = 'rotateModelShortcutCustom',
 
   // What the context badge under the chat input writes next to its ring: the
   // percentage, the token count, or nothing. See {@link ContextBadgeDisplay}.
@@ -561,6 +568,8 @@ export interface SettingsState {
   [SettingKey.COMPOSER_NEWLINE_SHORTCUT]: ComposerNewlineShortcut | null;
   [SettingKey.COMPOSER_NEWLINE_SHORTCUT_CUSTOM]: string | null;
   [SettingKey.COMPOSER_FOLLOW_UP_BEHAVIOR]: FollowUpBehavior | null;
+  [SettingKey.ROTATE_MODEL_SHORTCUT]: RotateModelShortcut | null;
+  [SettingKey.ROTATE_MODEL_SHORTCUT_CUSTOM]: string | null;
   [SettingKey.CONTEXT_BADGE_DISPLAY]: ContextBadgeDisplay;
   [SettingKey.NOTIFICATION_BANNER]: boolean | null;
   [SettingKey.NOTIFICATION_SOUND]: string | null;
@@ -626,6 +635,8 @@ export const DEFAULT_SETTINGS: SettingsState = {
   [SettingKey.COMPOSER_NEWLINE_SHORTCUT]: null,
   [SettingKey.COMPOSER_NEWLINE_SHORTCUT_CUSTOM]: null,
   [SettingKey.COMPOSER_FOLLOW_UP_BEHAVIOR]: null,
+  [SettingKey.ROTATE_MODEL_SHORTCUT]: null,
+  [SettingKey.ROTATE_MODEL_SHORTCUT_CUSTOM]: null,
   [SettingKey.CONTEXT_BADGE_DISPLAY]: ContextBadgeDisplay.PERCENT,
   [SettingKey.NOTIFICATION_BANNER]: null,
   [SettingKey.NOTIFICATION_SOUND]: null,

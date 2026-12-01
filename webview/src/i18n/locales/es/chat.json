@@ -140,6 +140,7 @@
     },
     "modelTag": {
       "switchModel": "Cambiar modelo ({{hint}})",
+      "switchModelNoHint": "Cambiar modelo",
       "setModelNotification": "Modelo establecido en {{model}}"
     },
     "placeholder": {

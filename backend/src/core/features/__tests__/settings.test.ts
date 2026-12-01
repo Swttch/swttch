@@ -598,6 +598,20 @@ describe('settings', () => {
       }
     });
 
+    it('should accept the next-model key modes, null, and nothing else (#796)', async () => {
+      for (const mode of ['default', 'custom', 'off']) {
+        expect((await saveSettingToFile('rotateModelShortcut', mode)).status).toBe('ok');
+      }
+      expect((await saveSettingToFile('rotateModelShortcut', null)).status).toBe('ok');
+      expect((await saveSettingToFile('rotateModelShortcutCustom', 'Alt+M')).status).toBe('ok');
+      expect((await saveSettingToFile('rotateModelShortcutCustom', null)).status).toBe('ok');
+
+      const bad = await saveSettingToFile('rotateModelShortcut', 'sometimes');
+      expect(bad.status).toBe('error');
+      expect(bad.error).toContain('must be null or one of');
+      expect((await saveSettingToFile('rotateModelShortcutCustom', 42)).status).toBe('error');
+    });
+
     it('should accept the follow-up behaviours, null, and nothing else', async () => {
       for (const mode of ['queue', 'steer']) {
         expect((await saveSettingToFile('composerFollowUpBehavior', mode)).status).toBe('ok');
@@ -904,6 +918,8 @@ describe('settings', () => {
         composerNewlineShortcut: null,
         composerNewlineShortcutCustom: null,
         composerFollowUpBehavior: null,
+        rotateModelShortcut: null,
+        rotateModelShortcutCustom: null,
         contextBadgeDisplay: "percent",
         notificationBanner: null,
         notificationSound: null,
@@ -1067,6 +1083,8 @@ export default {
         composerNewlineShortcut: null,
         composerNewlineShortcutCustom: null,
         composerFollowUpBehavior: null,
+        rotateModelShortcut: null,
+        rotateModelShortcutCustom: null,
         contextBadgeDisplay: "percent",
         notificationBanner: null,
         notificationSound: null,

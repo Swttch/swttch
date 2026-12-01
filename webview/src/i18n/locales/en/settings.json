@@ -705,6 +705,11 @@
       "label": "Default Model",
       "description": "Default model for new sessions",
       "defaultRecommended": "Default (recommended)",
+      "rotateModel": {
+        "label": "Next-model shortcut",
+        "description": "The key that switches the chat to the next model.",
+        "off": "Off"
+      },
       "syncToDefault": {
         "label": "Sync model changes to default",
         "description": "When switching models, also update the CLI default so new sessions keep using it — matching how the CLI's /model works. Off keeps the change to the current session only."

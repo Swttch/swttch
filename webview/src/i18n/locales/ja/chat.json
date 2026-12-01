@@ -140,6 +140,7 @@
     },
     "modelTag": {
       "switchModel": "モデルを切り替え ({{hint}})",
+      "switchModelNoHint": "モデルを切り替え",
       "setModelNotification": "モデルを {{model}} に設定しました"
     },
     "placeholder": {

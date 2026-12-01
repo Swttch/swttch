@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ComposerNewlineShortcut, ComposerSendShortcut } from '@/shared';
+import { ComposerNewlineShortcut, ComposerSendShortcut, RotateModelShortcut } from '@/shared';
 import enCommon from '@/i18n/locales/en/common.json';
 import koCommon from '@/i18n/locales/ko/common.json';
 import {
@@ -85,6 +85,17 @@ describe('visibleShortcuts', () => {
       visibleShortcuts(context).find((row) => row.id === id)?.combos;
     expect(find(ctx({ mac: true }), ShortcutId.OpenHelp)).toEqual([['⌘', '/']]);
     expect(find(ctx({ mac: false }), ShortcutId.OpenHelp)).toEqual([['Ctrl', '/']]);
+  });
+
+  it('follows the next-model setting: the built-in keys, a recorded key, or no row when off (#796)', () => {
+    const find = (context: ShortcutContext) =>
+      visibleShortcuts(context).find((row) => row.id === ShortcutId.RotateModel)?.combos;
+
+    expect(find(base)).toEqual([['⇧', '⌘', '.']]);
+    expect(
+      find(ctx({ composer: { rotateModelShortcut: RotateModelShortcut.Custom, rotateModelShortcutCustom: 'Alt+M' } })),
+    ).toEqual([['⌥', 'M']]);
+    expect(find(ctx({ composer: { rotateModelShortcut: RotateModelShortcut.Off } }))).toBeUndefined();
   });
 
   it('follows the composer settings for send and newline', () => {

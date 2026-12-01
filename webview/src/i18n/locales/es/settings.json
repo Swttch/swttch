@@ -705,6 +705,11 @@
       "label": "Modelo predeterminado",
       "description": "Modelo predeterminado para nuevas sesiones",
       "defaultRecommended": "Predeterminado (recomendado)",
+      "rotateModel": {
+        "label": "Atajo del siguiente modelo",
+        "description": "La tecla que cambia el chat al siguiente modelo.",
+        "off": "Desactivado"
+      },
       "syncToDefault": {
         "label": "Sincronizar los cambios de modelo con el valor predeterminado",
         "description": "Al cambiar de modelo, también actualiza el modelo predeterminado de la CLI para que las nuevas sesiones sigan usándolo — igual que /model en la CLI. Desactivado, el cambio solo se aplica a la sesión actual"

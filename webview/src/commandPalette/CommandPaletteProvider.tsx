@@ -30,7 +30,9 @@ import { applyModelCapabilityFlags } from './applyModelCapabilityFlags';
 import { applyArchiveItemVisibility } from './applyArchiveItemVisibility';
 import { isOpenInDesktopShortcut } from './openInDesktopShortcut';
 import { isOpenDevToolsShortcut } from './devToolsShortcut';
-import { ClientEnv } from '@/shared';
+import { ClientEnv, type RotateModelShortcutSettings } from '@/shared';
+import { useSettingsOrNull } from '@/contexts/SettingsContext';
+import { isRotateModelShortcut } from '@/utils/rotateModelShortcut';
 import { confirmAndOpenSessionInDesktop } from '@/hooks/useOpenSessionInDesktop';
 import { isArchiveShortcut, canToggleArchive, toggleArchiveOfOpenSession } from './archiveShortcut';
 import { isDownloadLogShortcut } from './downloadLogShortcut';
@@ -98,6 +100,11 @@ export function CommandPaletteProvider({ children }: CommandPaletteProviderProps
   const supportsEffort = getModelEffortConfig(controlResponse, currentModel).supportsEffort;
   const models = controlResponse?.response?.response?.models ?? [];
   const supportsFastMode = resolveModelInfo(models, currentModel)?.supportsFastMode ?? false;
+
+  // The next-model keys, as the settings say now. Absent settings read as the defaults.
+  const appSettings = useSettingsOrNull()?.settings;
+  const rotateModelSettingsRef = useRef<RotateModelShortcutSettings>({});
+  rotateModelSettingsRef.current = (appSettings ?? {}) as RotateModelShortcutSettings;
 
   // Services ref - always points to current React state
   const servicesRef = useRef<CommandPaletteServices>({
@@ -248,10 +255,11 @@ export function CommandPaletteProvider({ children }: CommandPaletteProviderProps
       },
     });
 
+    // Which keys switch the model is a setting (issue #796): read through a ref so a changed setting
+    // takes effect without registering the shortcut again.
     keyboardReg.register({
       id: 'rotate-model',
-      match: (e: KeyboardEvent) =>
-        (e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === '.' || e.key === '>'),
+      match: (e: KeyboardEvent) => isRotateModelShortcut(e, rotateModelSettingsRef.current),
       execute: async () => {
         window.dispatchEvent(new CustomEvent(ROTATE_MODEL_EVENT));
       },

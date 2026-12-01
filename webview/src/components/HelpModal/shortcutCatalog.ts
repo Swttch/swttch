@@ -1,5 +1,6 @@
 import { composerBindings } from '@/utils/composerShortcut';
-import type { ComposerShortcutSettings } from '@/shared';
+import { rotateModelCombos } from '@/utils/rotateModelShortcut';
+import type { ComposerShortcutSettings, RotateModelShortcutSettings } from '@/shared';
 import { keyCapsFor } from './keyCombo';
 
 /** The sections the shortcut list is divided into, in the order they appear. */
@@ -58,8 +59,8 @@ export interface ShortcutContext {
   mac: boolean;
   /** True inside a JetBrains IDE, where the IDE's own shortcuts exist. */
   ideAttached: boolean;
-  /** The send and newline choices the user made in settings. */
-  composer: ComposerShortcutSettings;
+  /** The send, newline and next-model choices the user made in settings. */
+  composer: ComposerShortcutSettings & RotateModelShortcutSettings;
   /** The voice input shortcut, or null when voice input is off or unbound. */
   voiceShortcut: string | null;
 }
@@ -130,6 +131,9 @@ const textStartKeys: ShortcutKeys = ({ ideAttached }) => (ideAttached ? [] : ['M
 const wordKeys: ShortcutKeys = ({ mac }) =>
   mac ? ['Alt+ArrowLeft', 'Alt+ArrowRight'] : ['Ctrl+ArrowLeft', 'Ctrl+ArrowRight'];
 
+/** The next-model key follows the setting, and the row is left out when it is turned off. */
+const rotateModelKeys: ShortcutKeys = ({ composer }) => rotateModelCombos(composer);
+
 const voiceKeys: ShortcutKeys = ({ voiceShortcut }) => (voiceShortcut ? [voiceShortcut] : []);
 
 const k = (key: string) => `helpModal.shortcuts.${key}`;
@@ -140,7 +144,7 @@ export const SHORTCUT_CATALOG: readonly ShortcutEntry[] = [
   { id: ShortcutId.NewTab, group: ShortcutGroup.General, descriptionKey: k('newTab'), keys: fixed('Mod+N') },
   { id: ShortcutId.OpenSettings, group: ShortcutGroup.General, descriptionKey: k('openSettings'), keys: fixed('Mod+,') },
   { id: ShortcutId.OpenModelMenu, group: ShortcutGroup.General, descriptionKey: k('openModelMenu'), keys: fixed('Mod+Shift+M') },
-  { id: ShortcutId.RotateModel, group: ShortcutGroup.General, descriptionKey: k('rotateModel'), keys: fixed('Mod+Shift+.') },
+  { id: ShortcutId.RotateModel, group: ShortcutGroup.General, descriptionKey: k('rotateModel'), keys: rotateModelKeys },
   { id: ShortcutId.ClearConversation, group: ShortcutGroup.General, descriptionKey: k('clearConversation'), keys: fixed('Mod+Shift+C') },
   { id: ShortcutId.ArchiveConversation, group: ShortcutGroup.General, descriptionKey: k('archiveConversation'), keys: fixed('Mod+Alt+A') },
   { id: ShortcutId.OpenInDesktop, group: ShortcutGroup.General, descriptionKey: k('openInDesktop'), keys: fixed('Mod+Alt+Shift+O') },
