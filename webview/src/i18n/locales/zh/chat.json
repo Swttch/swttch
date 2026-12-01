@@ -88,7 +88,8 @@
         "unsupportedType": "不支持的文件类型:{{type}}",
         "tooLarge": "文件过大:{{size}}MB(最大 {{max}}MB)",
         "uploadFailed": "无法附加“{{name}}”",
-        "dropNotReadable": "无法读取拖入的文件。请改用 + 菜单附加。"
+        "dropNotReadable": "无法读取拖入的文件。请改用 + 菜单附加。",
+        "imageNotReadable": "无法读取图片。请将其另存为文件，然后通过 + 菜单添加。"
       }
     },
     "contextWindow": {

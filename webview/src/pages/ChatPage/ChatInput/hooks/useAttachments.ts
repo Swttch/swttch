@@ -5,6 +5,8 @@ import { getBridge } from '@/api/bridge/Bridge';
 import { MessageType } from '@/shared';
 import { isJetBrains } from '@/config/environment';
 import { basename } from '../basename';
+import { HostClipboard, type HostClipboardResponse } from '../HostClipboard';
+import { HOST_CLIPBOARD_TIMEOUT_MS } from '@/utils/hostPaste';
 import {
   collectFolderContents,
   readDroppedEntries,
@@ -56,6 +58,24 @@ function reportImageAttached(source: ImageAttachSource, file: File): void {
 }
 
 /**
+ * What the IDE makes of a paste the page could not read: the picture the clipboard
+ * carries, else the files, which the host has already sent to the chat the way a drop
+ * of them goes. Nothing when it holds neither or cannot be asked.
+ */
+async function askHostAboutUnreadablePaste(workingDir: string | null | undefined): Promise<HostClipboard> {
+  try {
+    const response = await getBridge().request<HostClipboardResponse>(
+      MessageType.GET_CLIPBOARD,
+      { workingDir: workingDir ?? undefined, unreadableFile: true },
+      { timeout: HOST_CLIPBOARD_TIMEOUT_MS },
+    );
+    return HostClipboard.from(response);
+  } catch {
+    return HostClipboard.NONE;
+  }
+}
+
+/**
  * The attachments in the order `ids` names them.
  *
  * An id the list no longer holds is ignored, and an attachment `ids` does not name
@@ -71,6 +91,21 @@ export function orderAttachmentsBy(attachments: Attachment[], ids: string[]): At
   });
   return [...named, ...byId.values()];
 }
+
+/** A file or folder the IDE reports a drop carried, with the path it really has. */
+export interface NativeDropEntry {
+  path: string;
+  type: 'file' | 'folder';
+}
+
+/**
+ * How long after a drop the paths the IDE sends for it are matched against the pictures that
+ * drop attached inline. The paths come within a fraction of a second.
+ */
+const NATIVE_DROP_MATCH_MS = 5_000;
+
+/** The same name written two ways (macOS stores Hangul decomposed) is still the same name. */
+const sameNameKey = (name: string): string => name.normalize('NFC');
 
 export interface UseAttachmentsReturn {
   attachments: Attachment[];
@@ -94,25 +129,38 @@ export interface UseAttachmentsReturn {
   setIsDragOver: (v: boolean) => void;
   handlePaste: (e: React.ClipboardEvent<HTMLElement>) => Promise<void>;
   handleDrop: (e: React.DragEvent) => Promise<void>;
+  /**
+   * Turn the paths the IDE reports for a drop into chips, leaving out the pictures that
+   * drop already attached inline: the page and the IDE both see a dropped picture, and it
+   * must not appear twice.
+   */
+  addNativeDropEntries: (entries: NativeDropEntry[]) => Promise<void>;
 }
 
-export function useAttachments(): UseAttachmentsReturn {
+export function useAttachments(options?: {
+  /** Which IDE window to ask when a pasted picture has to be read off its clipboard. */
+  workingDirectory?: string | null;
+}): UseAttachmentsReturn {
+  const workingDirectory = options?.workingDirectory;
   const { t } = useTranslation('chat');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
   const cancelledUploads = useRef(new Set<string>());
   const [error, setError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  // The pictures the latest drop attached inline, by file name, to tell them from the paths the IDE reports.
+  const lastInlineDrop = useRef<{ at: number; names: Promise<string[]> } | null>(null);
 
-  const addImageAttachment = useCallback(async (file: File, source: ImageAttachSource) => {
-    // Clear previous error
-    setError(null);
-
+  /**
+   * Attach one picture, leaving whatever message is on screen for the caller to decide.
+   * Answers the attachment, or null when the picture was turned away.
+   */
+  const attachImage = useCallback(async (file: File, source: ImageAttachSource): Promise<ImageAttachment | null> => {
     // Validate MIME type
     if (!ATTACHMENT_LIMITS.ALLOWED_IMAGE_MIME_TYPES.includes(file.type as (typeof ATTACHMENT_LIMITS.ALLOWED_IMAGE_MIME_TYPES)[number])) {
       setError(t('chatInput.attachments.errors.unsupportedType', { type: file.type || 'unknown' }));
       setTimeout(() => setError(null), 3000);
-      return;
+      return null;
     }
 
     // Validate file size
@@ -121,7 +169,7 @@ export function useAttachments(): UseAttachmentsReturn {
       const maxMB = ATTACHMENT_LIMITS.MAX_FILE_SIZE / (1024 * 1024);
       setError(t('chatInput.attachments.errors.tooLarge', { size: sizeMB, max: maxMB }));
       setTimeout(() => setError(null), 3000);
-      return;
+      return null;
     }
 
     // Read file as base64
@@ -149,7 +197,14 @@ export function useAttachments(): UseAttachmentsReturn {
     // Only after the attachment actually lands: a rejected type or an oversize
     // file returned above, so those never count as an attach.
     reportImageAttached(source, file);
-  }, []);
+    return attachment;
+  }, [t]);
+
+  const addImageAttachment = useCallback(async (file: File, source: ImageAttachSource) => {
+    // Clear previous error
+    setError(null);
+    await attachImage(file, source);
+  }, [attachImage]);
 
   const addFileAttachment = useCallback((absolutePath: string, fileName: string, size?: number) => {
     const attachment = new FileAttachment({ fileName, absolutePath, size });
@@ -194,6 +249,53 @@ export function useAttachments(): UseAttachmentsReturn {
   }, []);
 
   /**
+   * Attach a picture that a drop or a paste carried as a file. `unreadable` is true when
+   * the browser would not let the page read it.
+   *
+   * Holding the file does not mean it can be read: an app can put a path inside its
+   * own folder on the clipboard, and the system then refuses the browser the read (#793).
+   */
+  const attachCarriedImage = useCallback(async (
+    file: File,
+    source: ImageAttachSource,
+  ): Promise<{ attachment: ImageAttachment | null; unreadable: boolean }> => {
+    try {
+      return { attachment: await attachImage(file, source), unreadable: false };
+    } catch (err) {
+      // The error's name only: a message or a file name can carry personal paths.
+      console.warn('[useAttachments] Could not read an image:', err instanceof Error ? err.name : typeof err);
+      return { attachment: null, unreadable: true };
+    }
+  }, [attachImage]);
+
+  /**
+   * Finish a paste in which the page could not read a file. Whatever is on the clipboard
+   * is never left unpasted: in the IDE the host answers with the picture the clipboard
+   * carries, else with the files, which reach the chat as chips the way a drop of them
+   * does (and then stand in place of the copies of the same paste that did attach).
+   * Only where the host has nothing, or there is no host, is the user told.
+   */
+  const recoverUnreadablePaste = useCallback(async (source: ImageAttachSource, attachedIds: string[]) => {
+    // A drop in the IDE reaches the chat a second way: the IDE reports the paths of what was
+    // dropped, which become chips. The page has nothing to add, and no message to give.
+    if (source === ImageAttachSource.Drop && isJetBrains()) return;
+    if (source === ImageAttachSource.Paste && isJetBrains()) {
+      const host = await askHostAboutUnreadablePaste(workingDirectory);
+      const hostImage = host.toImageFile();
+      if (hostImage) {
+        await attachImage(hostImage, source);
+        return;
+      }
+      if (host.fileCount > 0) {
+        if (attachedIds.length > 0) setAttachments((prev) => prev.filter((a) => !attachedIds.includes(a.id)));
+        return;
+      }
+    }
+    setError(t('chatInput.attachments.errors.imageNotReadable'));
+    setTimeout(() => setError(null), 3000);
+  }, [attachImage, workingDirectory, t]);
+
+  /**
    * Turn what a drop or a paste carried into attachments.
    *
    * Pictures the model can read inline stay inline, in every environment.
@@ -204,7 +306,7 @@ export function useAttachments(): UseAttachmentsReturn {
    * text/plain *and* deliver a sandbox-mirror path via CefDragHandler — two
    * different strings for the same file, so the dedup guard can't collapse them.
    */
-  const attachEntries = useCallback(async (entries: DroppedEntry[], source: ImageAttachSource) => {
+  const attachEntries = useCallback(async (entries: DroppedEntry[], source: ImageAttachSource): Promise<string[]> => {
     const isInline = ({ file, isDirectory }: DroppedEntry) => !isDirectory && isInlineImageType(file.type);
 
     // Every chip that will need an upload appears at once, so the person sees the
@@ -223,9 +325,22 @@ export function useAttachments(): UseAttachmentsReturn {
 
     const request = (type: string, payload: Record<string, unknown>) => getBridge().request(type, payload);
 
+    // A new drop or paste starts clean. Cleared once for the whole batch, so a picture
+    // that attaches does not wipe the message about the one before it.
+    setError(null);
+
+    const attachedIds: string[] = [];
+    const inlineNames: string[] = [];
+    let unreadable = false;
+
     for (const entry of entries) {
       if (isInline(entry)) {
-        await addImageAttachment(entry.file, source);
+        const result = await attachCarriedImage(entry.file, source);
+        if (result.attachment) {
+          attachedIds.push(result.attachment.id);
+          inlineNames.push(entry.file.name);
+        }
+        if (result.unreadable) unreadable = true;
         continue;
       }
       const upload = pending.get(entry);
@@ -262,7 +377,10 @@ export function useAttachments(): UseAttachmentsReturn {
         setUploads((prev) => prev.filter((u) => u.id !== upload.id));
       }
     }
-  }, [addImageAttachment, addFileAttachment, addFolderAttachment, t]);
+
+    if (unreadable) await recoverUnreadablePaste(source, attachedIds);
+    return inlineNames;
+  }, [attachCarriedImage, recoverUnreadablePaste, addFileAttachment, addFolderAttachment, t]);
 
   const cancelUpload = useCallback((id: string) => {
     cancelledUploads.current.add(id);
@@ -293,8 +411,26 @@ export function useAttachments(): UseAttachmentsReturn {
 
     // Read before the first await: the browser empties the DataTransfer once
     // this handler yields.
-    await attachEntries(readDroppedEntries(e.dataTransfer), ImageAttachSource.Drop);
+    const names = attachEntries(readDroppedEntries(e.dataTransfer), ImageAttachSource.Drop);
+    lastInlineDrop.current = { at: Date.now(), names };
+    await names;
   }, [attachEntries, setIsDragOver]);
+
+  const addNativeDropEntries = useCallback(async (entries: NativeDropEntry[]) => {
+    const drop = lastInlineDrop.current;
+    const inlineNames = drop && Date.now() - drop.at < NATIVE_DROP_MATCH_MS
+      ? new Set((await drop.names.catch(() => [] as string[])).map(sameNameKey))
+      : new Set<string>();
+    for (const entry of entries) {
+      if (!entry.path) continue;
+      const name = basename(entry.path);
+      if (entry.type === 'folder') {
+        addFolderAttachment(entry.path, name);
+      } else if (!inlineNames.has(sameNameKey(name))) {
+        addFileAttachment(entry.path, name);
+      }
+    }
+  }, [addFileAttachment, addFolderAttachment]);
 
   return useMemo(() => ({
     attachments,
@@ -313,5 +449,6 @@ export function useAttachments(): UseAttachmentsReturn {
     setIsDragOver,
     handlePaste,
     handleDrop,
-  }), [attachments, uploads, addImageAttachment, addFileAttachment, addFolderAttachment, removeAttachment, reorderAttachments, cancelUpload, clearAttachments, restoreAttachments, replaceAttachments, error, isDragOver, setIsDragOver, handlePaste, handleDrop]);
+    addNativeDropEntries,
+  }), [attachments, uploads, addImageAttachment, addFileAttachment, addFolderAttachment, removeAttachment, reorderAttachments, cancelUpload, clearAttachments, restoreAttachments, replaceAttachments, error, isDragOver, setIsDragOver, handlePaste, handleDrop, addNativeDropEntries]);
 }

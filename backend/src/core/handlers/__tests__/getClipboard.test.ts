@@ -66,6 +66,59 @@ describe('getClipboardHandler', () => {
     });
   });
 
+  it('answers a paste the page could not read with the clipboard picture, and hands no files to the chat', async () => {
+    const files = [{ path: '/Users/a/Library/Containers/some.app/temp/shot.png', type: 'file' }];
+    const image = { mimeType: 'image/png', base64: 'iVBORw0KGgo=' };
+    const bridge = createMockBridge(vi.fn().mockResolvedValue({ text: null, image, files }));
+    const connections = createMockConnections();
+
+    await getClipboardHandler('conn-1', message({ workingDir: '/proj', unreadableFile: true }), connections, bridge);
+
+    expect(connections.sendTo.mock.calls).toEqual([
+      ['conn-1', MessageType.ACK, { requestId: 'req-9', text: null, image }],
+    ]);
+  });
+
+  it('hands a file manager copy to the chat as files, never its icon as a picture', async () => {
+    // What the macOS Finder puts on the clipboard: the file, its name as text (here with
+    // the extension hidden and in decomposed form), and a generic document icon.
+    const files = [{ path: '/Users/a/Desktop/스크린샷.png', type: 'file' }];
+    const icon = { mimeType: 'image/png', base64: 'aWNvbg==' };
+    const text = '스크린샷'.normalize('NFD');
+    const bridge = createMockBridge(vi.fn().mockResolvedValue({ text, image: icon, files }));
+    const connections = createMockConnections();
+
+    await getClipboardHandler('conn-1', message({ unreadableFile: true }), connections, bridge);
+
+    expect(connections.sendTo.mock.calls).toEqual([
+      ['conn-1', MessageType.NATIVE_DROP_ENTRIES, { entries: files }],
+      ['conn-1', MessageType.ACK, { requestId: 'req-9', text: null, image: null, files: 1 }],
+    ]);
+  });
+
+  it('answers nothing when the paste holds neither a picture nor a file', async () => {
+    const bridge = createMockBridge(vi.fn().mockResolvedValue({ text: 'a caption', image: null, files: [] }));
+    const connections = createMockConnections();
+
+    await getClipboardHandler('conn-1', message({ unreadableFile: true }), connections, bridge);
+
+    expect(connections.sendTo.mock.calls).toEqual([
+      ['conn-1', MessageType.ACK, { requestId: 'req-9', text: null, image: null }],
+    ]);
+  });
+
+  it('gives the picture when the clipboard holds no file at all', async () => {
+    const image = { mimeType: 'image/png', base64: 'iVBORw0KGgo=' };
+    const bridge = createMockBridge(vi.fn().mockResolvedValue({ text: 'a caption', image, files: [] }));
+    const connections = createMockConnections();
+
+    await getClipboardHandler('conn-1', message({ unreadableFile: true }), connections, bridge);
+
+    expect(connections.sendTo.mock.calls).toEqual([
+      ['conn-1', MessageType.ACK, { requestId: 'req-9', text: null, image }],
+    ]);
+  });
+
   it('answers a text-only request with the text alone, and hands no files to the chat', async () => {
     const files = [{ path: '/home/a/report.xlsx', type: 'file' }];
     const image = { mimeType: 'image/png', base64: 'iVBORw0KGgo=' };

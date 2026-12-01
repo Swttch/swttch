@@ -103,7 +103,6 @@ import { composerDraftStore } from './draft/composerDraftStore';
 import { attachmentsOf, contentOfComposer, elementsOf } from './draft/composerContent';
 import { useLocation } from 'react-router-dom';
 import type { ComposerContent } from '@/shared';
-import { basename } from './basename';
 import {
   findChipRange,
   caretAfterArrow,
@@ -219,7 +218,8 @@ export function ChatInput({ cardWaiting = false, onQuestionReplied }: ChatInputP
     handlePaste,
     handleDrop,
     setIsDragOver,
-  } = useAttachments();
+    addNativeDropEntries,
+  } = useAttachments({ workingDirectory });
   const pasteFromHost = useHostClipboardPaste({ workingDirectory, addImageAttachment });
 
   const {
@@ -291,16 +291,9 @@ export function ChatInput({ cardWaiting = false, onQuestionReplied }: ChatInputP
     return subscribe(MessageType.NATIVE_DROP_ENTRIES, (message) => {
       const entries = (message.payload?.entries as NativeDropEntry[] | undefined) ?? [];
       if (entries.length > 0) lastNativeEntriesAt.current = Date.now();
-      for (const entry of entries) {
-        if (!entry.path) continue;
-        if (entry.type === 'folder') {
-          addFolderAttachment(entry.path, basename(entry.path));
-        } else {
-          addFileAttachment(entry.path, basename(entry.path));
-        }
-      }
+      void addNativeDropEntries(entries);
     });
-  }, [subscribe, addFileAttachment, addFolderAttachment]);
+  }, [subscribe, addNativeDropEntries]);
 
   // The IDE saw a drop but could not read any file out of it. Say so: the drop would
   // otherwise end with no chip and no message, and nothing tells the person why.
