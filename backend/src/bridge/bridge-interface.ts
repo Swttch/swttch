@@ -1,5 +1,16 @@
 import type { HostClipboardContents } from '../core/types';
 import type { CommitMessageShortcut } from '../shared';
+/**
+ * The view a request came from, for work that is about that view and no other.
+ * `workingDir` picks the IDE window when several share this backend, `panelId`
+ * the tab, and `viewId` the half of a split tab.
+ */
+export interface ViewAddress {
+  workingDir?: string;
+  panelId?: string;
+  viewId?: string;
+}
+
 export interface Bridge {
   /**
    * [workingDir] is the project the request came from, so the "open files with"
@@ -162,7 +173,14 @@ export interface Bridge {
    * JetBrains mode only — the browser bridge rejects, since a browser already
    * has its own DevTools and there is no JCEF window for us to open.
    */
-  openDevTools(): Promise<void>;
+  openDevTools(view?: ViewAddress): Promise<void>;
+
+  /**
+   * Whether [openDevTools] can be used without harm (#690). The IDE answers false
+   * where its DevTools window would suspend every embedded browser until a restart.
+   * A host with nothing to open (the browser bridge) answers false.
+   */
+  getDevToolsAvailable(view?: ViewAddress): Promise<boolean>;
 
   /** The IDE keymap's shortcut for "Generate Commit Message" (#763). */
   getCommitMessageShortcut(workingDir?: string): Promise<CommitMessageShortcut>;

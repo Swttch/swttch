@@ -602,6 +602,11 @@ if ($dialog.ShowDialog() -eq 'OK') {
     // disabled without an IDE attached, so this is only a backstop.
   }
 
+  async getDevToolsAvailable(): Promise<boolean> {
+    // There is no JCEF window to open here (see openDevTools).
+    return false;
+  }
+
   async showNotification(_params: {
     title: string;
     body: string;

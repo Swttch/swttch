@@ -938,6 +938,22 @@
       "label": "Outils de développement",
       "description": "Ouvre les DevTools du navigateur intégré pour le chat, dans une fenêtre séparée. Sur Mac, Cmd+Option+I les ouvre aussi.",
       "unavailable": "Disponible lors de l'exécution dans un IDE. Dans un navigateur, utilisez les outils de développement propres à votre navigateur.",
+      "blockedDialog": {
+        "title": "Impossible d'ouvrir une fenêtre d'outils de développement dans cet IDE",
+        "message": "À cause d'un bug de l'IDE JetBrains, ouvrir une fenêtre d'outils de développement dans cet IDE Windows fige toutes les vues JCEF, y compris le chat Swttch.\nLes vues figées ne reviennent qu'après avoir quitté complètement l'IDE et l'avoir relancé.\nL'entrée « Open DevTools » du menu contextuel, activée via le Registry, les fige de la même façon.",
+        "close": "Fermer",
+        "openInBrowser": "Ouvrir dans le navigateur",
+        "issueLink": "Voir le ticket JetBrains",
+        "inspectTitle": "Inspecter depuis Chrome l'écran Swttch dans l'IDE (rien ne se fige)",
+        "steps": {
+          "openRegistry": "Appuyez sur Ctrl+Shift+A, recherchez `Registry` et ouvrez « Registry… ».",
+          "setPort": "Réglez `ide.browser.jcef.debug.port` sur `9222` et redémarrez l'IDE.",
+          "openChrome": "Saisissez `chrome://inspect/#devices` dans la barre d'adresse de Chrome.",
+          "inspect": "Dans la liste sous « localhost:9222 », cliquez sur « inspect » pour l'écran Swttch.",
+          "restore": "Une fois terminé, remettez la valeur à `-1` et redémarrez l'IDE. Tant que le port est ouvert, d'autres programmes de cet ordinateur peuvent aussi se connecter aux écrans de l'IDE."
+        },
+        "browserNote": "Pour un coup d'œil rapide sans configuration, vous pouvez rouvrir l'écran Swttch dans votre navigateur. Les erreurs déjà survenues n'apparaissent pas sur le nouvel écran."
+      },
       "action": "Ouvrir"
     },
     "commitMessage": {

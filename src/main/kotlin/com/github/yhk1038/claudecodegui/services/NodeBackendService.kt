@@ -325,9 +325,18 @@ class NodeBackendService : Disposable {
                 any()?.openTerminal(workingDir) ?: warn("openTerminal")
             }
 
-            override suspend fun openDevTools() {
-                any()?.openDevTools() ?: warn("openDevTools")
+            // DevTools belong to one view: the one that asked, or any panel when its tab has since
+            // been closed.
+            private fun asking(panelId: String?, viewId: String?): NodeProcessManager.RpcHandler? =
+                panelId?.let { id -> handlers.view(id) { it.viewId == viewId } } ?: any()
+
+            override suspend fun openDevTools(panelId: String?, viewId: String?) {
+                asking(panelId, viewId)?.openDevTools(panelId, viewId) ?: warn("openDevTools")
             }
+
+            override suspend fun getDevToolsAvailable(panelId: String?, viewId: String?): Boolean =
+                asking(panelId, viewId)?.getDevToolsAvailable(panelId, viewId)
+                    ?: run { warn("getDevToolsAvailable"); true }
 
             override suspend fun openUrl(url: String) {
                 any()?.openUrl(url) ?: warn("openUrl")

@@ -938,6 +938,22 @@
       "label": "Ferramentas de desenvolvedor",
       "description": "Abra o DevTools do navegador incorporado do chat em uma janela separada. No Mac, também dá para abrir com Cmd+Option+I.",
       "unavailable": "Disponível ao executar dentro de um IDE. No navegador, use o DevTools do seu próprio navegador.",
+      "blockedDialog": {
+        "title": "Não é possível abrir janelas de ferramentas do desenvolvedor nesta IDE",
+        "message": "Por causa de um bug da IDE da JetBrains, abrir uma janela de ferramentas do desenvolvedor nesta IDE no Windows congela todas as telas JCEF, incluindo o chat do Swttch.\nAs telas congeladas só voltam depois que você fecha a IDE completamente e a abre de novo.\nO item \"Open DevTools\" do menu de contexto, ativado pelo Registry, congela as telas do mesmo jeito.",
+        "close": "Fechar",
+        "openInBrowser": "Abrir no navegador",
+        "issueLink": "Ver a issue da JetBrains",
+        "inspectTitle": "Inspecionar pelo Chrome a tela do Swttch dentro da IDE (nada congela)",
+        "steps": {
+          "openRegistry": "Pressione Ctrl+Shift+A, procure por `Registry` e abra \"Registry…\".",
+          "setPort": "Altere `ide.browser.jcef.debug.port` para `9222` e reinicie a IDE.",
+          "openChrome": "Digite `chrome://inspect/#devices` na barra de endereço do Chrome.",
+          "inspect": "Na lista abaixo de \"localhost:9222\", clique em \"inspect\" na tela do Swttch.",
+          "restore": "Quando terminar, volte o valor para `-1` e reinicie a IDE. Enquanto a porta estiver aberta, outros programas neste computador também podem se conectar às telas da IDE."
+        },
+        "browserNote": "Para uma olhada rápida sem configurar nada, você pode abrir a tela do Swttch novamente no navegador. Os erros que já aconteceram não aparecem na tela nova."
+      },
       "action": "Abrir"
     },
     "commitMessage": {

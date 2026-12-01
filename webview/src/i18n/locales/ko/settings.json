@@ -934,6 +934,22 @@
       "label": "개발자 도구",
       "description": "채팅 화면을 그리는 내장 브라우저의 DevTools를 별도 창으로 엽니다. Mac에서는 Cmd+Option+I로도 열 수 있습니다.",
       "unavailable": "IDE 안에서 실행할 때 사용할 수 있습니다. 브라우저에서는 브라우저 자체 개발자 도구를 사용해 주세요.",
+      "blockedDialog": {
+        "title": "이 IDE에서는 개발자 도구 창을 열 수 없습니다",
+        "message": "JetBrains IDE의 결함 때문에, 이 Windows IDE에서 개발자 도구 창을 열면 Swttch 채팅 화면을 포함한 모든 JCEF 화면이 멈춥니다.\n멈춘 화면은 IDE를 완전히 종료하고 다시 켜야 돌아옵니다.\nRegistry 설정으로 켜는 우클릭 메뉴 \"Open DevTools\"도 똑같이 멈춥니다.",
+        "close": "닫기",
+        "openInBrowser": "브라우저에서 열기",
+        "issueLink": "JetBrains 이슈 보기",
+        "inspectTitle": "IDE 안의 Swttch 화면을 Chrome에서 점검하는 방법 (멈추지 않습니다)",
+        "steps": {
+          "openRegistry": "Ctrl+Shift+A를 누르고 `Registry`를 검색해 \"Registry…\"를 엽니다.",
+          "setPort": "`ide.browser.jcef.debug.port` 값을 `9222`로 바꾸고 IDE를 다시 켭니다.",
+          "openChrome": "Chrome 주소창에 `chrome://inspect/#devices`를 입력합니다.",
+          "inspect": "\"localhost:9222\" 아래 목록에서 Swttch 화면의 \"inspect\"를 누릅니다.",
+          "restore": "점검이 끝나면 값을 `-1`로 되돌리고 IDE를 다시 켭니다. 포트가 열려 있으면 같은 컴퓨터의 다른 프로그램도 IDE 안의 화면에 접속할 수 있습니다."
+        },
+        "browserNote": "설정 없이 바로 보려면 Swttch 화면을 웹 브라우저에서 새로 열 수 있습니다. 새로 연 화면에는 이미 난 오류가 나오지 않습니다."
+      },
       "action": "열기"
     },
     "commitMessage": {

@@ -36,13 +36,26 @@ describe('openDevToolsHandler', () => {
     expect(sendTo).toHaveBeenCalledWith(connId, MessageType.ACK, { requestId: 'req-1' });
   });
 
-  it('takes no payload — the action carries no arguments', async () => {
+  // #690: with several chat tabs open, the DevTools wanted are those of the view that asked.
+  it('addresses the view that asked: its IDE window, tab and half of a split', async () => {
     const bridge = { openDevTools: vi.fn() } as unknown as Bridge;
-    const connId = connections.addConnection(createMockWs(), ClientEnv.JETBRAINS);
+    connections.addConnection(createMockWs(), ClientEnv.JETBRAINS, 'other-tab', null, 'other-view');
+    const connId = connections.addConnection(createMockWs(), ClientEnv.JETBRAINS, 'tab-2', null, 'view-b');
+    const message = { ...openDevToolsMessage(), payload: { workingDir: '/demo' } };
 
-    await openDevToolsHandler(connId, openDevToolsMessage(), connections, bridge);
+    await openDevToolsHandler(connId, message, connections, bridge);
 
-    expect(bridge.openDevTools).toHaveBeenCalledWith();
+    expect(bridge.openDevTools).toHaveBeenCalledWith({ workingDir: '/demo', panelId: 'tab-2', viewId: 'view-b' });
+  });
+
+  it('takes the tab from the connection, never from what the webview names', async () => {
+    const bridge = { openDevTools: vi.fn() } as unknown as Bridge;
+    const connId = connections.addConnection(createMockWs(), ClientEnv.JETBRAINS, 'tab-2');
+    const message = { ...openDevToolsMessage(), payload: { panelId: 'other-tab', viewId: 'other-view' } };
+
+    await openDevToolsHandler(connId, message, connections, bridge);
+
+    expect(bridge.openDevTools).toHaveBeenCalledWith({ workingDir: undefined, panelId: 'tab-2', viewId: undefined });
   });
 
   /**

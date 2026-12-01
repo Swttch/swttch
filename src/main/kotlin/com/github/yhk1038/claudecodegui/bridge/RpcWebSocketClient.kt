@@ -590,8 +590,18 @@ class RpcWebSocketClient(
             "SET_COMMIT_MESSAGE_SHORTCUT" ->
                 CommitMessageShortcut.write(params["shortcut"]?.jsonPrimitive?.contentOrNull)
             "OPEN_DEV_TOOLS" -> {
-                rpcHandler.openDevTools()
+                rpcHandler.openDevTools(
+                    params["panelId"]?.jsonPrimitive?.contentOrNull,
+                    params["viewId"]?.jsonPrimitive?.contentOrNull,
+                )
                 buildJsonObject {}
+            }
+            "GET_DEV_TOOLS_AVAILABLE" -> {
+                val available = rpcHandler.getDevToolsAvailable(
+                    params["panelId"]?.jsonPrimitive?.contentOrNull,
+                    params["viewId"]?.jsonPrimitive?.contentOrNull,
+                )
+                buildJsonObject { put("available", available) }
             }
             "OPEN_URL" -> {
                 val url = params["url"]?.jsonPrimitive?.content

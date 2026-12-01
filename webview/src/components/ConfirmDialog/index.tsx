@@ -40,6 +40,10 @@ export interface ConfirmCheckbox {
 interface Props {
   title: string;
   message: string;
+  /** What the question needs besides its message, such as steps the reader can unfold. Shown under the message. */
+  children?: ReactNode;
+  /** An aside at the start of the button row, away from the two answers, such as a link to read more. */
+  footerStart?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'default' | 'danger';
@@ -79,6 +83,8 @@ export function ConfirmDialog(props: Props) {
   const {
     title,
     message,
+    children,
+    footerStart,
     confirmLabel = t('confirmDialog.confirm'),
     cancelLabel = t('confirmDialog.cancel'),
     variant = 'default',
@@ -227,7 +233,7 @@ export function ConfirmDialog(props: Props) {
         <div
           ref={dialogRef}
           role="dialog"
-          className="relative bg-surface-raised border border-border-default rounded-xl shadow-2xl w-full max-w-md p-6 flex flex-col gap-4"
+          className="relative bg-surface-raised border border-border-default rounded-xl shadow-2xl w-full max-w-md max-h-full overflow-y-auto p-6 flex flex-col gap-4"
         >
           {/* Only where leaving without answering is its own outcome. A plain
               confirmation has no need of it — Cancel already says that. */}
@@ -267,6 +273,7 @@ export function ConfirmDialog(props: Props) {
           {readiness.phase === 'ready' && (
             <p className="text-sm text-[var(--tr-text)] whitespace-pre-line">{message}</p>
           )}
+          {readiness.phase === 'ready' && children}
           {readiness.phase === 'ready' && checkbox && (
             <div className="flex flex-col gap-1">
               <label
@@ -300,7 +307,8 @@ export function ConfirmDialog(props: Props) {
               {checkbox.hint && <p className="ps-[1.375rem] text-xs text-text-tertiary">{checkbox.hint}</p>}
             </div>
           )}
-          <div className="flex justify-end gap-2 mt-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 mt-2">
+            {footerStart && <div className="me-auto">{footerStart}</div>}
             <button
               className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--tr-text)] hover:bg-surface-tooltip transition-colors disabled:opacity-40 disabled:pointer-events-none"
               disabled={busy}

@@ -938,6 +938,22 @@
       "label": "Entwicklertools",
       "description": "Öffnet die DevTools des eingebetteten Browsers für den Chat in einem separaten Fenster. Auf dem Mac öffnet sie auch Cmd+Option+I.",
       "unavailable": "Verfügbar, wenn die Anwendung in einer IDE läuft. Verwenden Sie in einem Browser dessen eigene Entwicklertools.",
+      "blockedDialog": {
+        "title": "In dieser IDE können keine Entwicklertools-Fenster geöffnet werden",
+        "message": "Wegen eines Fehlers in der JetBrains-IDE frieren in dieser Windows-IDE alle JCEF-Ansichten ein, auch der Swttch-Chat, wenn ein Entwicklertools-Fenster geöffnet wird.\nEingefrorene Ansichten kehren erst zurück, nachdem Sie die IDE vollständig beendet und neu gestartet haben.\nDer über die Registry aktivierte Rechtsklick-Eintrag \"Open DevTools\" führt genauso zum Einfrieren.",
+        "close": "Schließen",
+        "openInBrowser": "Im Browser öffnen",
+        "issueLink": "JetBrains-Issue ansehen",
+        "inspectTitle": "Den Swttch-Bildschirm in der IDE mit Chrome untersuchen (nichts friert ein)",
+        "steps": {
+          "openRegistry": "Drücken Sie Strg+Umschalt+A, suchen Sie nach `Registry` und öffnen Sie \"Registry…\".",
+          "setPort": "Setzen Sie `ide.browser.jcef.debug.port` auf `9222` und starten Sie die IDE neu.",
+          "openChrome": "Geben Sie `chrome://inspect/#devices` in die Adressleiste von Chrome ein.",
+          "inspect": "Klicken Sie in der Liste unter \"localhost:9222\" beim Swttch-Bildschirm auf \"inspect\".",
+          "restore": "Setzen Sie den Wert danach wieder auf `-1` und starten Sie die IDE neu. Solange der Port offen ist, können sich auch andere Programme auf diesem Computer mit den Ansichten in der IDE verbinden."
+        },
+        "browserNote": "Für einen schnellen Blick ohne Einrichtung können Sie den Swttch-Bildschirm neu im Webbrowser öffnen. Bereits aufgetretene Fehler erscheinen auf dem neuen Bildschirm nicht."
+      },
       "action": "Öffnen"
     },
     "commitMessage": {
