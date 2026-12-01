@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { saveImageHandler } from '../saveImage';
+import { saveHtmlHandler, saveImageHandler } from '../saveImage';
 
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
 
@@ -39,5 +39,21 @@ describe('saveImageHandler', () => {
     expect(await run({ suggestedName: 'a.png', base64: png.toString('base64') }, async () => ({ path: null }))).toMatchObject({ path: null });
     expect(await run({ suggestedName: 'a.png' }, async () => ({ path: null }))).toMatchObject({ error: 'bad-request' });
     expect(await run({ suggestedName: 'a.png', base64: '' }, async () => ({ path: null }))).toMatchObject({ error: 'bad-size' });
+  });
+});
+
+describe('saveHtmlHandler', () => {
+  it('writes the page where the person chose, with its own extension when the dialog dropped it', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ccg-html-'));
+    const bare = join(dir, 'visual');
+    writeFileSync(bare, '');
+    const sent: Array<Record<string, unknown>> = [];
+    const connections = { sendTo: (_id: string, _type: string, body: Record<string, unknown>) => sent.push(body) };
+    const payload = { suggestedName: 'visual.html', base64: Buffer.from('<p>\u00e9t\u00e9</p>').toString('base64') };
+    await saveHtmlHandler('c', { type: 'SAVE_HTML', requestId: 'r', payload } as never, connections as never, { saveFile: async () => ({ path: bare }) } as never);
+    expect(sent[0]).toMatchObject({ path: `${bare}.html` });
+    expect(readFileSync(`${bare}.html`, 'utf8')).toBe('<p>\u00e9t\u00e9</p>');
+    expect(existsSync(bare)).toBe(false);
+    rmSync(dir, { recursive: true, force: true });
   });
 });

@@ -367,5 +367,27 @@
   },
   "sessionLink": {
     "archived": "已归档"
+  },
+  "visual": {
+    "making": "正在制作可视化内容",
+    "made": "已制作可视化内容",
+    "failed": "无法制作可视化内容",
+    "title": "Claude 制作的可视化内容",
+    "readingGuide": "正在读取可视化指南",
+    "readGuide": "已读取可视化指南",
+    "readGuideFailed": "无法读取可视化指南",
+    "showInPane": "在另一个窗格中显示",
+    "showingInPane": "正在另一个窗格中显示",
+    "showHere": "在此处显示",
+    "copyImage": "复制为图片",
+    "downloadHtml": "下载为 HTML",
+    "more": "可视化内容菜单",
+    "fold": "收起可视化内容",
+    "unfold": "展开可视化内容",
+    "copied": "图片已复制",
+    "copyFailed": "无法复制图片",
+    "saved": "已保存到 {{path}}",
+    "downloaded": "已下载 {{name}}",
+    "attachFailed": "无法附加文件"
   }
 }

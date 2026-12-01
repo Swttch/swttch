@@ -371,5 +371,27 @@
   },
   "sessionLink": {
     "archived": "Archiviert"
+  },
+  "visual": {
+    "making": "Visualisierung wird erstellt",
+    "made": "Visualisierung erstellt",
+    "failed": "Visualisierung konnte nicht erstellt werden",
+    "title": "Visualisierung von Claude",
+    "readingGuide": "Liest visuelle Richtlinien",
+    "readGuide": "Visuelle Richtlinien gelesen",
+    "readGuideFailed": "Visuelle Richtlinien konnten nicht gelesen werden",
+    "showInPane": "In einem anderen Bereich anzeigen",
+    "showingInPane": "Wird in einem anderen Bereich angezeigt",
+    "showHere": "Hier anzeigen",
+    "copyImage": "Als Bild kopieren",
+    "downloadHtml": "Als HTML herunterladen",
+    "more": "Optionen der Visualisierung",
+    "fold": "Visualisierung ausblenden",
+    "unfold": "Visualisierung anzeigen",
+    "copied": "Bild kopiert",
+    "copyFailed": "Das Bild konnte nicht kopiert werden",
+    "saved": "Gespeichert unter {{path}}",
+    "downloaded": "{{name}} heruntergeladen",
+    "attachFailed": "Die Dateien konnten nicht angehängt werden"
   }
 }

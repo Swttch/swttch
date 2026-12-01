@@ -400,6 +400,10 @@
       "label": "Tool-Aufrufe ausblenden",
       "description": "Blendet die Karten für Befehle und Lesezugriffe aus. Dateiänderungen, Fragen und Pläne bleiben sichtbar."
     },
+    "inlineVisuals": {
+      "label": "Visualisierungen im Chat",
+      "description": "Ermögliche Claude, interaktive Visualisierungen, Diagramme und Grafiken direkt im Chat zu erstellen."
+    },
     "transcriptViewMode": {
       "label": "Transkript-Ansicht",
       "description": "Ansichtsmodi kontrollieren, wie viel Detail im Chat-Transkript angezeigt wird.",

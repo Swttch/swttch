@@ -512,6 +512,11 @@ export enum MessageType {
    */
   SAVE_IMAGE = 'SAVE_IMAGE',
   /**
+   * Save a page the webview made (a visual as a file of its own), `{ suggestedName, base64 }`, as SAVE_IMAGE does a
+   * picture. Inbound webview→backend; ACKed with `{ path }` (null when cancelled) or `{ error }`.
+   */
+  SAVE_HTML = 'SAVE_HTML',
+  /**
    * Save a file Claude sent where the person chooses (the host's own save dialog), `{ path, suggestedName }`. The backend
    * copies the file itself, so no bytes travel through the webview.
    * Inbound webview→backend; ACKed with `{ path }` (null when cancelled) or `{ error }`.

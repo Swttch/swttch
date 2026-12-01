@@ -5,6 +5,7 @@ import { isCliSessionId } from '../message-renderers/utils/startedSessions';
 import { isUserDeclined, toolResultRawText, toolResultText, toolStatus } from '../message-renderers/ToolRenderers/common/toolStatus';
 import { APP_EVENT_TOOL, BACKGROUND_DONE_TOOL, PEER_MESSAGE_TOOL, type ToolCall } from './buildSegments';
 import { changedLineCounts } from './fileDiff';
+import { VISUAL_READ_ME_TOOL } from '@/components/InlineVisual/visualTools';
 
 /** The kinds of call the summary line tells apart. Anything else is counted as "other actions". */
 export type ToolKind =
@@ -43,6 +44,7 @@ export type ToolKind =
   | 'sessionLookup'
   | 'sessionRead'
   | 'messageSent'
+  | 'visualGuide'
   | 'other';
 
 const BROWSER_TOOL = /^mcp__(?:Claude_Browser|claude-in-chrome)__(.+)$/;
@@ -120,6 +122,8 @@ export function toolKindOf(call: ToolCall): ToolKind {
       return 'backgroundDone';
     case 'ToolSearch':
       return 'toolLoad';
+    case VISUAL_READ_ME_TOOL:
+      return 'visualGuide';
     case 'EnterPlanMode':
       return 'planStart';
     case 'Skill':
@@ -523,6 +527,8 @@ export function rowLabel(call: ToolCall, t: TFunction, agentName?: (to: string) 
     }
     case 'stopTask':
       return plain(t('transcript.tools.stoppedTask', { ns: 'chat' }));
+    case 'visualGuide':
+      return plain(t(hasFailed(call) ? 'visual.readGuideFailed' : isRunning(call) ? 'visual.readingGuide' : 'visual.readGuide', { ns: 'chatTools' }));
     case 'skill':
       return { ...plain(t('transcript.tools.skillRan', { ns: 'chat' })), meta: inputString(call, 'skill') ? `/${inputString(call, 'skill')}` : '' };
     case 'sessionLookup':
@@ -814,7 +820,8 @@ export function groupLabelParts(
         case 'sessionDetach':
         case 'sessionStart':
         case 'sessionList':
-        case 'sessionMessage': {
+        case 'sessionMessage':
+        case 'visualGuide': {
           // A phrase of its own: the title it names is in the row, not in the line over the group. Said "n times" when repeated.
           const phrase = rowLabel(first.get(kind) as ToolCall, t).before;
           return named(kind, count > 1 ? t('transcript.tools.times', { ns: 'chat', label: phrase, count }) : phrase);
@@ -870,6 +877,8 @@ export function isExpandable(call: ToolCall): boolean {
   switch (toolKindOf(call)) {
     case 'backgroundDone':
     case 'planStart':
+    // The guidelines are written for Claude: the desktop app's line about reading them opens to nothing.
+    case 'visualGuide':
       return false;
     case 'resize':
       return call.toolUse.input?.width === undefined || call.toolUse.input?.height === undefined;

@@ -400,6 +400,10 @@
       "label": "Ocultar llamadas a herramientas",
       "description": "Oculta las tarjetas de los comandos y las lecturas. Los cambios de archivos, las preguntas y los planes siguen visibles."
     },
+    "inlineVisuals": {
+      "label": "Visualizaciones en el chat",
+      "description": "Permite que Claude genere visualizaciones interactivas, gráficos y diagramas directamente en la conversación."
+    },
     "transcriptViewMode": {
       "label": "Vista de transcripción",
       "description": "Los modos de vista controlan cuánto detalle aparece en la transcripción del chat.",

@@ -367,5 +367,27 @@
   },
   "sessionLink": {
     "archived": "アーカイブ済み"
+  },
+  "visual": {
+    "making": "ビジュアルを作成中",
+    "made": "図を作成しました",
+    "failed": "ビジュアルを作成できませんでした",
+    "title": "Claude によるビジュアル",
+    "readingGuide": "ビジュアルガイドラインを読み取り中",
+    "readGuide": "ビジュアルガイドラインを読み取りました",
+    "readGuideFailed": "ビジュアルガイドラインを読み取れませんでした",
+    "showInPane": "別のペインに表示",
+    "showingInPane": "別のペインに表示中",
+    "showHere": "ここに表示",
+    "copyImage": "画像としてコピー",
+    "downloadHtml": "HTML としてダウンロード",
+    "more": "ビジュアルのメニュー",
+    "fold": "ビジュアルを折りたたむ",
+    "unfold": "ビジュアルを展開",
+    "copied": "画像をコピーしました",
+    "copyFailed": "画像をコピーできませんでした",
+    "saved": "{{path}} に保存しました",
+    "downloaded": "{{name}} をダウンロードしました",
+    "attachFailed": "ファイルを添付できませんでした"
   }
 }

@@ -33,6 +33,7 @@ function tabUrlFor(path: string, workingDir?: string): string {
  */
 export class BrowserAdapter implements IdeAdapter {
   readonly type = ClientEnv.BROWSER;
+  readonly hostCancelsFrameNavigation = false;
 
   isReady(): boolean {
     return true; // Browser is always ready

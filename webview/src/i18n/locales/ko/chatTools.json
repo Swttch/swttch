@@ -367,5 +367,27 @@
   },
   "sessionLink": {
     "archived": "보관됨"
+  },
+  "visual": {
+    "making": "시각 자료 만드는 중",
+    "made": "시각 자료 생성됨",
+    "failed": "시각 자료 생성 실패",
+    "title": "Claude가 만든 시각 자료",
+    "readingGuide": "시각화 가이드라인 읽는 중",
+    "readGuide": "시각화 가이드라인 읽음",
+    "readGuideFailed": "시각화 가이드라인 읽기 실패",
+    "showInPane": "다른 패널에 표시",
+    "showingInPane": "다른 패널에 표시 중",
+    "showHere": "여기에 표시",
+    "copyImage": "이미지로 복사",
+    "downloadHtml": "HTML로 다운로드",
+    "more": "시각 자료 메뉴",
+    "fold": "시각 자료 접기",
+    "unfold": "시각 자료 펼치기",
+    "copied": "이미지를 복사했어요",
+    "copyFailed": "이미지를 복사하지 못했어요",
+    "saved": "{{path}}에 저장했어요",
+    "downloaded": "{{name}} 파일을 다운로드했어요",
+    "attachFailed": "파일을 첨부하지 못했어요"
   }
 }

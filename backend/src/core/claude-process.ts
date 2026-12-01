@@ -45,6 +45,7 @@ import { homedir } from 'os';
 import { MessageType, SessionActivity, claudeFolderOf, sessionAllowHolds, type WorkflowTask } from '../shared';
 import { ingestRateLimitWindows } from './handlers/getUsage';
 import { SESSION_MCP_AREAS, resolveInstalledSessionMcp, type InstalledSessionMcp } from './session-mcp';
+import { inlineVisualCliConfig } from './inline-visuals/cli-config';
 import { announceSessionsUpdated } from './features/sessionsUpdated';
 import { recordMcpWatch, whenMcpContainersReclaimed } from './mcp-container-reclaimer';
 
@@ -561,9 +562,25 @@ export function buildSessionMcpArgs(
   inherited: NodeJS.ProcessEnv,
   sessionId: string,
   installed?: InstalledSessionMcp | null,
+  // Servers of this backend's own (inline visuals), written into the same config.
+  ownServers: Record<string, unknown> = {},
 ): string[] {
+  const mcpServers: Record<string, unknown> = {
+    ...ownServers,
+    ...sessionMcpServers(inherited, sessionId, installed),
+  };
+  if (Object.keys(mcpServers).length === 0) return [];
+  const configPath = writeSessionMcpConfig(inherited, sessionId, { mcpServers });
+  return configPath ? ['--mcp-config', configPath] : [];
+}
+
+function sessionMcpServers(
+  inherited: NodeJS.ProcessEnv,
+  sessionId: string,
+  installed?: InstalledSessionMcp | null,
+): Record<string, unknown> {
   const bin = inherited.SWTTCH_SESSION_MCP_BIN || installed?.entry;
-  if (!bin) return [];
+  if (!bin) return {};
   const nodeCommand = inherited.SWTTCH_SESSION_MCP_BIN
     ? inherited.SWTTCH_SESSION_MCP_NODE || 'node'
     : process.execPath;
@@ -573,7 +590,7 @@ export function buildSessionMcpArgs(
       : [...SESSION_MCP_AREAS]
     : installed!.areas;
   const areas = requested.filter((a) => /^[a-z][a-z0-9_]*$/.test(a));
-  if (areas.length === 0) return [];
+  if (areas.length === 0) return {};
   const env: Record<string, string> = { SWTTCH_SESSION_ID: sessionId };
   if (inherited.CCG_HOME) env.CCG_HOME = inherited.CCG_HOME;
   if (inherited.CLAUDE_CONFIG_DIR) env.CLAUDE_CONFIG_DIR = inherited.CLAUDE_CONFIG_DIR;
@@ -587,8 +604,7 @@ export function buildSessionMcpArgs(
       env,
     };
   }
-  const configPath = writeSessionMcpConfig(inherited, sessionId, { mcpServers });
-  return configPath ? ['--mcp-config', configPath] : [];
+  return mcpServers;
 }
 
 /**
@@ -624,7 +640,7 @@ function writeSessionMcpConfig(
     writeFileSync(file, JSON.stringify(config), 'utf8');
     return file;
   } catch (err) {
-    console.error('[node-backend]', 'Starting without the session MCP, its config was not written:', err);
+    console.error('[node-backend]', 'Starting without our MCP servers, their config was not written:', err);
     return null;
   }
 }
@@ -1062,7 +1078,15 @@ export async function ensureClaudeProcess(
   const installedSessionMcp = process.env.SWTTCH_SESSION_MCP_BIN
     ? null
     : await resolveInstalledSessionMcp(workingDir).catch(() => null);
-  args.push(...buildSessionMcpArgs(process.env, targetSessionId, installedSessionMcp));
+  // Read per spawn, like the session MCP above. A settings file that cannot be read leaves the default, on.
+  const visualsEnabled = await readMergedSettings(workingDir)
+    .then(({ settings }) => settings.inlineVisuals !== false)
+    .catch(() => true);
+  const visuals = inlineVisualCliConfig(process.env, visualsEnabled);
+  const mcpArgs = buildSessionMcpArgs(process.env, targetSessionId, installedSessionMcp, visuals?.mcpServers);
+  // Leave to use the tools is given only where the server that has them was handed over.
+  if (visuals && mcpArgs.length > 0) args.push(...visuals.args);
+  args.push(...mcpArgs);
   args.push(...buildSessionGrantArgs(process.env, targetSessionId, Claude.command));
   const mcpConfigOwner = Symbol(targetSessionId);
   sessionMcpOwners.set(targetSessionId, mcpConfigOwner);

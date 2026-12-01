@@ -400,6 +400,10 @@
       "label": "隱藏工具呼叫",
       "description": "隱藏指令與讀取操作的卡片。檔案變更、提問與計畫仍會顯示。"
     },
+    "inlineVisuals": {
+      "label": "對話內視覺化",
+      "description": "允許 Claude 直接在對話中產生互動式視覺內容、圖表與示意圖。"
+    },
     "transcriptViewMode": {
       "label": "對話記錄檢視",
       "description": "檢視模式控制聊天逐字稿中顯示多少詳細資訊。",

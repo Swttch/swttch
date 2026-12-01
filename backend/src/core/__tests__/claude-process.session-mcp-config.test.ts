@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'events';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { PassThrough } from 'stream';
@@ -9,6 +9,7 @@ import { ConnectionManager } from '../../ws/connection-manager';
 import type { Bridge } from '../../bridge/bridge-interface';
 import { ensureClaudeProcess, removeOwnSessionMcpConfigs, sweepStaleSessionMcpConfigs } from '../claude-process';
 import { Claude } from '../claude';
+import * as settingsStore from '../features/settings';
 
 vi.mock('../cli-auto-update', () => ({ triggerCliAutoUpdate: vi.fn() }));
 
@@ -66,6 +67,22 @@ it('keeps the config while the CLI runs and removes it when the CLI exits', asyn
   cli.emit('close', 0);
 
   expect(existsSync(file)).toBe(false);
+});
+
+it('hands the CLI the visualize server and the leave to use its tools, unless the setting is off', async () => {
+  const spawn = spawnInTurn(fakeCli(), fakeCli());
+  const config = (sessionId: string) => JSON.parse(readFileSync(join(home, 'mcp', `${sessionId}.json`), 'utf8'));
+
+  await start(new ConnectionManager(true), 'sess-visuals');
+  const on = spawn.mock.calls[0][0];
+  expect(on[on.indexOf('--allowedTools') + 1]).toBe('mcp__visualize__show_widget,mcp__visualize__read_me');
+  expect(Object.keys(config('sess-visuals').mcpServers)).toContain('visualize');
+
+  vi.spyOn(settingsStore, 'readMergedSettings').mockResolvedValue({ settings: { inlineVisuals: false }, overrides: [] });
+  await start(new ConnectionManager(true), 'sess-no-visuals');
+  const off = spawn.mock.calls[1][0];
+  expect(off).not.toContain('--allowedTools');
+  expect(Object.keys(config('sess-no-visuals').mcpServers)).not.toContain('visualize');
 });
 
 // A backend that shuts down leaves before its CLIs report 'close', so it has to remove the

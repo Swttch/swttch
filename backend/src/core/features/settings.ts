@@ -101,6 +101,7 @@ const DEFAULT_SETTINGS: Record<string, unknown> = {
   chatLatestPages: 5,
   chatHistoryPages: 5,
   hideToolCalls: false,
+  inlineVisuals: true,
   transcriptViewMode: 'normal',
   transcriptViewModeBySession: {},
   runViewPlacement: null,
@@ -209,6 +210,7 @@ const COMMENT_MAP: Record<string, string> = {
   chatLatestPages: '항상 메모리에 두는 가장 최근 페이지 수. 2~20',
   chatHistoryPages: '과거를 볼 때 메모리에 두는 페이지 수. 스크롤을 따라 이동한다. 2~20',
   hideToolCalls: '명령 실행·조회처럼 과정에 해당하는 도구 카드를 채팅에서 숨긴다(CLI의 focus view와 같은 자리). 파일 변경(Edit/Write)과 질문·계획처럼 사용자를 향한 것은 계속 보인다',
+  inlineVisuals: 'Claude가 답변 중간에 그림(도표, 차트, 목업, 작은 대화형 화면)을 그릴 수 있게 한다. 켜 두면 CLI를 띄울 때 visualize 도구(show_widget, read_me)를 주고, 그 도구 설명이 컨텍스트를 조금 차지한다. 다음에 시작하는 CLI부터 적용된다',
   transcriptViewMode: '채팅 보기 방식: "normal" | "thinking" | "verbose" | "classic". 비어 있으면(null) normal. classic은 이전 버전 채팅 UI이고, 나머지 셋은 데스크탑 앱의 Transcript view와 같으며 사용자 말풍선을 오른쪽에 두고 접기·상단 고정을 없앤다',
   transcriptViewModeBySession: '더 이상 읽지 않는 옛 값. 세션별 보기는 설정이 아니라 entities의 session_views 표에 둔다. 이 파일을 다시 쓸 때 이전 버전이 읽는 값이 지워지지 않도록 키만 남겨 둔다',
   runViewPlacement: '백그라운드 작업의 실행 화면이 열리는 자리: "side"(채팅 옆 패널) | "center"(채팅 위 창) | "page" | "tab". 보기 옵션 메뉴의 핀으로 프로젝트마다 고정한다. null이면 고정 없음(채팅 옆 패널)',
@@ -587,6 +589,7 @@ function validateSetting(key: string, value: unknown): string | null {
     case 'chatWindowing':
     case 'autoOpenDiffOnPermission':
     case 'hideToolCalls':
+    case 'inlineVisuals':
     case 'includeNestedSessions':
     case 'softWrap':
       if (typeof value !== 'boolean') {

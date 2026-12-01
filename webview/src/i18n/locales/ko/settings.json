@@ -400,6 +400,10 @@
       "label": "도구 호출 숨기기",
       "description": "명령 실행과 조회 카드를 숨긴다. 파일 변경, 질문, 계획은 계속 보인다."
     },
+    "inlineVisuals": {
+      "label": "채팅 내 시각화",
+      "description": "Claude가 대화 중에 바로 인터랙티브 시각화, 차트, 다이어그램을 생성할 수 있도록 허용합니다."
+    },
     "transcriptViewMode": {
       "label": "트랜스크립트 보기",
       "description": "보기 모드는 채팅 트랜스크립트에 나타나는 세부 정보의 양을 제어합니다.",

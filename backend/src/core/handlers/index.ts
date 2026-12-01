@@ -82,7 +82,7 @@ import { openFileHandler } from './openFile';
 import { openFileWithSystemAppHandler, revealFileHandler } from './fileActions';
 import { getDefaultBrowserHandler } from './defaultBrowser';
 import { getFaviconHandler, getPageUrlHandler } from './pageUrl';
-import { saveImageHandler } from './saveImage';
+import { saveHtmlHandler, saveImageHandler } from './saveImage';
 import { saveSentFileHandler } from './saveSentFile';
 import { saveFrontendLogHandler } from './saveFrontendLog';
 import { saveSentFilesHandler } from './saveSentFiles';
@@ -454,6 +454,9 @@ export async function handleMessage(
       break;
     case MessageType.SAVE_IMAGE:
       await saveImageHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.SAVE_HTML:
+      await saveHtmlHandler(connectionId, message, connections, bridge);
       break;
     case MessageType.SAVE_FRONTEND_LOG:
       await saveFrontendLogHandler(connectionId, message, connections, bridge);

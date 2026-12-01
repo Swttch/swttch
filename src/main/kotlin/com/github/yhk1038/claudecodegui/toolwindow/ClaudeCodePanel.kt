@@ -1307,6 +1307,16 @@ class ClaudeCodePanel(
                 isRedirect: Boolean,
             ): Boolean {
                 val url = request?.url ?: return false
+                // An inline visual may not take its frame, or one it made, to another address: what it
+                // wrote into the address would leave the computer. Cancelled here, because this
+                // browser crashes when a page's own policy is what blocks a frame.
+                if (frame != null && !frame.isMain &&
+                    isVisualLeaving(url, generateSequence(frame) { it.parent }.map { it.name })
+                ) {
+                    // Without the address, which may hold what the visual tried to send.
+                    logger.info("[ClaudeCodePanel] Navigation cancelled: a visual tried to load another address")
+                    return true
+                }
                 // A click that would take the chat tab itself to an outside page
                 // (e.g. a target="_blank" link whose popup never reached
                 // onBeforePopup) goes to the browser instead; the tab only ever
@@ -3772,6 +3782,19 @@ internal fun resolveFileUriPath(raw: String): String? {
         // Windows: URI.path returns "/C:/..." — strip the leading slash.
         if (path.matches(Regex("^/[A-Za-z]:.*"))) path.substring(1) else path
     }.getOrNull()
+}
+
+/** The name the chat gives the frame a visual is drawn in (the webview's VISUAL_FRAME_NAME). */
+internal const val VISUAL_FRAME_NAME = "ccg-visual-frame"
+
+/**
+ * Whether loading [url] would take an inline visual, or a frame it made, to another address. [frameNames] are the
+ * names of the loading frame and then of each frame around it. The chat's own frame around the visual carries
+ * [VISUAL_FRAME_NAME]; its loads are the chat's, and nothing inside it may go anywhere but what is written in place.
+ */
+internal fun isVisualLeaving(url: String, frameNames: Sequence<String?>): Boolean {
+    if (listOf("about:", "data:", "blob:").any { url.startsWith(it, ignoreCase = true) }) return false
+    return frameNames.drop(1).any { it == VISUAL_FRAME_NAME }
 }
 
 /**

@@ -371,5 +371,27 @@
   },
   "sessionLink": {
     "archived": "Archivée"
+  },
+  "visual": {
+    "making": "Création d’un visuel",
+    "made": "Visuel créé",
+    "failed": "Échec de la création du visuel",
+    "title": "Visuel de Claude",
+    "readingGuide": "Lecture des consignes visuelles",
+    "readGuide": "Consignes visuelles lues",
+    "readGuideFailed": "Échec de la lecture des consignes visuelles",
+    "showInPane": "Afficher dans un autre volet",
+    "showingInPane": "Affiché dans un autre panneau",
+    "showHere": "Afficher ici",
+    "copyImage": "Copier comme image",
+    "downloadHtml": "Télécharger au format HTML",
+    "more": "Options du visuel",
+    "fold": "Masquer le visuel",
+    "unfold": "Afficher le visuel",
+    "copied": "Image copiée",
+    "copyFailed": "Impossible de copier l’image",
+    "saved": "Enregistré dans {{path}}",
+    "downloaded": "{{name}} téléchargé",
+    "attachFailed": "Impossible de joindre les fichiers"
   }
 }

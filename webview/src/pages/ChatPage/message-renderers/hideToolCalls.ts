@@ -1,5 +1,6 @@
 import { useSettingsOrNull } from '@/contexts/SettingsContext';
 import { SettingKey } from '@/types/settings';
+import { SHOW_WIDGET_TOOL } from '@/components/InlineVisual/visualTools';
 
 /**
  * Tools that stay on screen with `hideToolCalls` on.
@@ -24,6 +25,8 @@ const ALWAYS_VISIBLE_TOOLS = new Set([
   // What it sends is the point of the turn: a picture or file made for the reader.
   'SendUserFile',
   'Brief',
+  // A visual Claude drew is part of its reply.
+  SHOW_WIDGET_TOOL,
 ]);
 
 export function isAlwaysVisibleTool(name: string): boolean {
