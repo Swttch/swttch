@@ -934,6 +934,22 @@
       "label": "デベロッパーツール",
       "description": "チャット用の組み込みブラウザの DevTools を別ウィンドウで開きます。Mac では Cmd+Option+I でも開けます。",
       "unavailable": "IDE 内で実行しているときに利用できます。ブラウザでは、ブラウザ自体のデベロッパーツールをご利用ください。",
+      "blockedDialog": {
+        "title": "このIDEでは開発者ツールのウィンドウを開けません",
+        "message": "JetBrains IDEの不具合により、このWindows版IDEで開発者ツールのウィンドウを開くと、Swttchのチャット画面を含むすべてのJCEF画面が停止します。\n停止した画面は、IDEを完全に終了して再起動するまで戻りません。\nRegistryの設定で有効にする右クリックメニュー「Open DevTools」でも同じように停止します。",
+        "close": "閉じる",
+        "openInBrowser": "ブラウザで開く",
+        "issueLink": "JetBrainsの課題を見る",
+        "inspectTitle": "IDE内のSwttch画面をChromeで調べる方法（停止しません）",
+        "steps": {
+          "openRegistry": "Ctrl+Shift+Aを押して`Registry`を検索し、「Registry…」を開きます。",
+          "setPort": "`ide.browser.jcef.debug.port`の値を`9222`に変更してIDEを再起動します。",
+          "openChrome": "Chromeのアドレスバーに`chrome://inspect/#devices`と入力します。",
+          "inspect": "「localhost:9222」の下の一覧で、Swttch画面の「inspect」をクリックします。",
+          "restore": "調査が終わったら値を`-1`に戻してIDEを再起動します。ポートが開いている間は、同じコンピュータの他のプログラムもIDE内の画面に接続できます。"
+        },
+        "browserNote": "設定せずにすぐ確認するには、Swttch画面をWebブラウザで新しく開けます。すでに発生したエラーは新しい画面には表示されません。"
+      },
       "action": "開く"
     },
     "commitMessage": {

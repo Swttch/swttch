@@ -25,6 +25,13 @@ class PanelRegistry<T : Any> {
     /** The latest registration still held for [panelId]. */
     operator fun get(panelId: String): T? = byPanel[panelId]?.lastOrNull()
 
+    /**
+     * The registration of [panelId] that [isWanted] picks, which tells apart the two views of a
+     * split tab. Falls back to the panel's latest one; null when the panel id is unknown.
+     */
+    fun view(panelId: String, isWanted: (T) -> Boolean): T? =
+        byPanel[panelId]?.let { held -> held.lastOrNull(isWanted) ?: held.lastOrNull() }
+
     /** One registration of any panel, for work that is not about a particular one. */
     fun any(): T? = byPanel.values.firstOrNull()?.lastOrNull()
 

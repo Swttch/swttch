@@ -114,6 +114,21 @@ internal fun resolveRemoteJcef(cefRemoteEnabled: Boolean?, legacySystemProperty:
     cefRemoteEnabled == true || "true" == legacySystemProperty
 
 /**
+ * Whether opening the embedded browser's DevTools takes every JCEF view in the IDE down
+ * until it restarts (issue #690, IJPL-261739).
+ *
+ * On Windows with out-of-process JCEF, the GPU process aborts when it fails to create the
+ * child window the DevTools window is drawn into, is relaunched and aborts again, until
+ * the IDE suspends all embedded browsers. The likely cause is in JetBrains' cef_server.exe,
+ * which ships without the Windows 8+ `supportedOS` manifest entry a layered child window
+ * needs; nothing on our side can add it. Remove this once JetBrains has fixed it.
+ *
+ * Pure so the decision is unit-testable.
+ */
+internal fun devToolsSuspendsJcef(isWindows: Boolean, isRemoteJcef: Boolean): Boolean =
+    isWindows && isRemoteJcef
+
+/**
  * Project-level service that pools JCEF browser instances by tabId.
  *
  * When a tab is moved or split, JetBrains disposes the FileEditor and creates

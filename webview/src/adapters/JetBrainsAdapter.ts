@@ -73,7 +73,7 @@ export class JetBrainsAdapter implements IdeAdapter {
   }
 
   async openDevTools(): Promise<void> {
-    await getBridge().request(MessageType.OPEN_DEV_TOOLS, {});
+    await getBridge().request(MessageType.OPEN_DEV_TOOLS, { workingDir: readWorkingDirFromUrl() });
     console.log('[JetBrainsAdapter] Sent OPEN_DEV_TOOLS via WebSocket bridge');
   }
 

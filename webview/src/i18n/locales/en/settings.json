@@ -938,6 +938,22 @@
       "label": "Developer tools",
       "description": "Open the embedded browser's DevTools for the chat, in a separate window. On a Mac, Cmd+Option+I does the same.",
       "unavailable": "Available when running inside an IDE. In a browser, use your browser's own developer tools.",
+      "blockedDialog": {
+        "title": "Developer tools windows can't be opened in this IDE",
+        "message": "Because of a JetBrains IDE bug, opening a developer tools window in this Windows IDE freezes every JCEF view, the Swttch chat included.\nFrozen views come back only after you quit the IDE completely and start it again.\nThe \"Open DevTools\" right-click item, enabled through the Registry, freezes them the same way.",
+        "close": "Close",
+        "openInBrowser": "Open in browser",
+        "issueLink": "View the JetBrains issue",
+        "inspectTitle": "Inspect the Swttch screen inside the IDE from Chrome (nothing freezes)",
+        "steps": {
+          "openRegistry": "Press Ctrl+Shift+A, search for `Registry` and open \"Registry…\".",
+          "setPort": "Set `ide.browser.jcef.debug.port` to `9222` and restart the IDE.",
+          "openChrome": "Enter `chrome://inspect/#devices` in Chrome's address bar.",
+          "inspect": "In the list under \"localhost:9222\", click \"inspect\" for the Swttch screen.",
+          "restore": "When you're done, set the value back to `-1` and restart the IDE. While the port is open, other programs on this computer can also connect to the screens inside the IDE."
+        },
+        "browserNote": "For a quick look without any setup, you can open the Swttch screen anew in your web browser. Errors that already happened don't show up on the new screen."
+      },
       "action": "Open"
     },
     "commitMessage": {

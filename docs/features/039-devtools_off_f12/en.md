@@ -21,6 +21,37 @@ way in changed; the tools themselves are unchanged.
 If you are using the app in a browser, this button appears disabled. Use your
 browser's own developer tools there.
 
+With several chat tabs, split tabs or project windows open, the button opens the
+DevTools of the chat you pressed it in. On a Mac, `Cmd+Option+I` does the same.
+
+## Where a DevTools window would freeze the IDE
+
+On a Windows IDE that runs its embedded browser (JCEF) out of process, the
+default since 2025.1, opening a DevTools window freezes every JCEF view in the
+IDE, the chat included. The views come back only after you quit the IDE
+completely and start it again. This is a bug in the JetBrains IDE
+([IJPL-261739](https://youtrack.jetbrains.com/issue/IJPL-261739)). The
+**Open DevTools** right-click item that the registry key
+`ide.browser.jcef.contextMenu.devTools.enabled` adds freezes them the same way.
+
+There the **Open** button opens no window. It explains what would happen and
+gives you two other ways.
+
+**Inspect the chat inside the IDE from Chrome.** Nothing freezes, and you see
+the console messages that are already there.
+
+1. Press `Ctrl+Shift+A`, search for `Registry` and open **Registry…**.
+2. Set `ide.browser.jcef.debug.port` to `9222` and restart the IDE.
+3. Enter `chrome://inspect/#devices` in Chrome's address bar.
+4. In the list under `localhost:9222`, click **inspect** for the Swttch screen.
+5. When you are done, set the value back to `-1` and restart the IDE. While the
+   port is open, other programs on your computer can also connect to the screens
+   inside the IDE.
+
+**Open in browser** opens the Swttch screen anew in your web browser, where the
+browser's own developer tools work. Errors that already happened inside the IDE
+do not show up on the new screen.
+
 ## Why we changed it
 
 Searching the keymap did nothing, and turning off the registry key
@@ -45,4 +76,5 @@ saving a few clicks.
 ## Notes
 
 - This applies when running inside a JetBrains IDE.
-- Issue: [#333](https://github.com/Swttch/swttch/issues/333)
+- Issues: [#333](https://github.com/Swttch/swttch/issues/333),
+  [#690](https://github.com/Swttch/swttch/issues/690)

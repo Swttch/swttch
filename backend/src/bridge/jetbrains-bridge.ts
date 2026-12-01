@@ -1,4 +1,4 @@
-import type { Bridge } from './bridge-interface';
+import type { Bridge, ViewAddress } from './bridge-interface';
 import type { HostClipboardContents, NativeDropEntry } from '../core/types';
 import type { WebSocket } from 'ws';
 import { extractRoutingPath, selectRpcClientIndex } from './rpc-routing';
@@ -483,8 +483,14 @@ export class JetBrainsBridge implements Bridge {
     await this.request(MessageType.OPEN_TERMINAL, { workingDir });
   }
 
-  async openDevTools(): Promise<void> {
-    await this.request(MessageType.OPEN_DEV_TOOLS, {});
+  async openDevTools(view: ViewAddress = {}): Promise<void> {
+    await this.request(MessageType.OPEN_DEV_TOOLS, { ...view });
+  }
+
+  async getDevToolsAvailable(view: ViewAddress = {}): Promise<boolean> {
+    // Addressed like openDevTools, so the tab asked is the one that would open them.
+    const result = await this.request(MessageType.GET_DEV_TOOLS_AVAILABLE, { ...view });
+    return result['available'] !== false;
   }
 
   async openUrl(url: string): Promise<void> {

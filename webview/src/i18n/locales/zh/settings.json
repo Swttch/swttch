@@ -934,6 +934,22 @@
       "label": "开发者工具",
       "description": "在单独的窗口中打开聊天所用的内置浏览器 DevTools。在 Mac 上也可以按 Cmd+Option+I 打开。",
       "unavailable": "仅在 IDE 内运行时可用。在浏览器中，请使用浏览器自带的开发者工具。",
+      "blockedDialog": {
+        "title": "此 IDE 中无法打开开发者工具窗口",
+        "message": "由于 JetBrains IDE 的缺陷，在此 Windows IDE 中打开开发者工具窗口会使所有 JCEF 界面卡死，包括 Swttch 聊天界面。\n卡死的界面需要完全退出 IDE 并重新启动后才能恢复。\n通过 Registry 启用的右键菜单“Open DevTools”也会以同样方式卡死。",
+        "close": "关闭",
+        "openInBrowser": "在浏览器中打开",
+        "issueLink": "查看 JetBrains 问题",
+        "inspectTitle": "在 Chrome 中检查 IDE 内的 Swttch 界面的方法（不会卡死）",
+        "steps": {
+          "openRegistry": "按 Ctrl+Shift+A，搜索 `Registry` 并打开“Registry…”。",
+          "setPort": "将 `ide.browser.jcef.debug.port` 改为 `9222` 并重启 IDE。",
+          "openChrome": "在 Chrome 地址栏输入 `chrome://inspect/#devices`。",
+          "inspect": "在“localhost:9222”下方的列表中，点击 Swttch 界面的“inspect”。",
+          "restore": "检查完成后，将该值改回 `-1` 并重启 IDE。端口开启期间，本机上的其他程序也可以连接到 IDE 内的界面。"
+        },
+        "browserNote": "如果想不做任何设置快速查看，可以在网页浏览器中重新打开 Swttch 界面。已经发生的错误不会出现在新界面中。"
+      },
       "action": "打开"
     },
     "commitMessage": {

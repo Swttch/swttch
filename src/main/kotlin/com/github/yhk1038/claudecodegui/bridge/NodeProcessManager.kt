@@ -363,11 +363,20 @@ class NodeProcessManager(
         /**
          * Open the JCEF DevTools window for this panel's webview.
          *
+         * [panelId] and [viewId] name the view that asked, whose DevTools are the
+         * wanted ones.
+         *
          * Driven from the settings screen only; no key is bound to it. F12 used to
          * be, which made the chat swallow the IDE's own F12 shortcuts — Alt+F12 is
          * the Terminal tool window in WebStorm (issue #333).
          */
-        suspend fun openDevTools()
+        suspend fun openDevTools(panelId: String?, viewId: String?)
+
+        /** Whether [openDevTools] can be used without suspending the IDE's embedded browsers (#690). */
+        suspend fun getDevToolsAvailable(panelId: String?, viewId: String?): Boolean
+
+        /** Which view of its panel this handler serves; null for one that serves no single view. */
+        val viewId: String? get() = null
         suspend fun openUrl(url: String)
         suspend fun pickFiles(mode: String, multiple: Boolean): List<String>
         /**

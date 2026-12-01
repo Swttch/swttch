@@ -21,6 +21,33 @@
 브라우저로 접속해 쓰고 있다면 이 버튼은 비활성으로 보입니다. 그 경우에는
 브라우저 자체 개발자 도구를 쓰시면 됩니다.
 
+채팅 탭이 여러 개이거나, 탭을 나눠 놓았거나, 프로젝트 창이 여러 개여도 버튼을 누른
+채팅의 개발자 도구가 열립니다. Mac에서는 `Cmd+Option+I`도 같은 일을 합니다.
+
+## 개발자 도구 창이 IDE를 멈추는 환경
+
+IDE가 내장 브라우저(JCEF)를 별도 프로세스로 돌리는 Windows IDE(2025.1부터 기본값)에서는,
+개발자 도구 창을 열면 채팅 화면을 포함한 IDE의 모든 JCEF 화면이 멈춥니다. IDE를 완전히
+종료하고 다시 켜야 돌아옵니다. JetBrains IDE의 결함입니다
+([IJPL-261739](https://youtrack.jetbrains.com/issue/IJPL-261739)). 레지스트리 설정
+`ide.browser.jcef.contextMenu.devTools.enabled`를 켜면 생기는 우클릭 메뉴
+**Open DevTools**도 똑같이 멈춥니다.
+
+이 환경에서는 **열기** 버튼이 창을 열지 않습니다. 무슨 일이 생기는지 알려주고 다른 두 가지
+방법을 안내합니다.
+
+**IDE 안의 채팅 화면을 Chrome에서 점검하기.** 멈추지 않고, 이미 쌓인 콘솔 기록도 보입니다.
+
+1. `Ctrl+Shift+A`를 누르고 `Registry`를 검색해 **Registry…**(한국어 IDE는 **레지스트리…**)를 엽니다.
+2. `ide.browser.jcef.debug.port` 값을 `9222`로 바꾸고 IDE를 다시 켭니다.
+3. Chrome 주소창에 `chrome://inspect/#devices`를 입력합니다.
+4. `localhost:9222` 아래 목록에서 Swttch 화면의 **inspect**를 누릅니다.
+5. 점검이 끝나면 값을 `-1`로 되돌리고 IDE를 다시 켭니다. 포트가 열려 있으면 같은 컴퓨터의
+   다른 프로그램도 IDE 안의 화면에 접속할 수 있습니다.
+
+**브라우저에서 열기**는 Swttch 화면을 웹 브라우저에서 새로 열며, 거기서는 브라우저의 개발자
+도구를 쓸 수 있습니다. IDE 안에서 이미 난 오류는 새로 연 화면에 나오지 않습니다.
+
 ## 왜 이렇게 바꿨나
 
 키맵을 뒤져도, 레지스트리 설정(`ide.browser.jcef.contextMenu.devTools.enabled`)을
@@ -43,4 +70,5 @@
 ## 참고
 
 - 이 기능은 JetBrains IDE 안에서 실행할 때만 해당합니다.
-- 이슈: [#333](https://github.com/Swttch/swttch/issues/333)
+- 이슈: [#333](https://github.com/Swttch/swttch/issues/333),
+  [#690](https://github.com/Swttch/swttch/issues/690)

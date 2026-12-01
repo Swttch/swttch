@@ -560,6 +560,12 @@ export enum MessageType {
    */
   OPEN_DEV_TOOLS = 'OPEN_DEV_TOOLS',
   /**
+   * webview→backend and Node→Kotlin: ask whether the IDE can open those DevTools
+   * without harm. Answered with `{ available }`: false where opening them would
+   * suspend every embedded browser in the IDE until it restarts (#690).
+   */
+  GET_DEV_TOOLS_AVAILABLE = 'GET_DEV_TOOLS_AVAILABLE',
+  /**
    * webview→backend and Node→Kotlin: read the IDE keymap's shortcut for "Generate
    * Commit Message". Answered with a CommitMessageShortcut (#763).
    */

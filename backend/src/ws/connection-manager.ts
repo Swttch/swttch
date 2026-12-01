@@ -561,6 +561,11 @@ export class ConnectionManager {
     return this.clientMap.get(connectionId)?.panelId ?? null;
   }
 
+  /** Which view of its panel this connection is; null for a browser client, or a page that did not say. */
+  getViewIdByConnectionId(connectionId: string): string | null {
+    return this.clientMap.get(connectionId)?.viewId ?? null;
+  }
+
   /**
    * Choose the ONE tab that should deliver a due scheduled message, so the
    * message is sent exactly like a person sending it from that window (and only

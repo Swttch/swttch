@@ -18,6 +18,7 @@ import com.github.yhk1038.claudecodegui.hosting.ToolWindowHost
 import com.github.yhk1038.claudecodegui.notifications.JcefRuntimeNotifier
 import com.github.yhk1038.claudecodegui.platform.EditorOpener
 import com.github.yhk1038.claudecodegui.platform.HostAppBundleId
+import com.github.yhk1038.claudecodegui.services.devToolsSuspendsJcef
 import com.github.yhk1038.claudecodegui.services.ClaudeCodeBrowserService
 import com.github.yhk1038.claudecodegui.services.AcceptedRange
 import com.github.yhk1038.claudecodegui.services.DiffService
@@ -1907,6 +1908,9 @@ class ClaudeCodePanel(
         logger.info("OSR repaint nudge installed for tab: $tabId")
     }
 
+    private fun devToolsWouldSuspendJcef(): Boolean =
+        devToolsSuspendsJcef(SystemInfo.isWindows, isRemoteJcef = holder?.isOsr == true)
+
     /**
      * Opens the JCEF DevTools window for this panel's webview.
      *
@@ -1919,6 +1923,11 @@ class ClaudeCodePanel(
      * rather than an assertion.
      */
     private fun openJcefDevTools() {
+        // The settings row does not offer the button there; this holds for any other caller.
+        if (devToolsWouldSuspendJcef()) {
+            logger.warn("DevTools not opened: they would suspend every embedded browser in this IDE (#690)")
+            return
+        }
         val browser = holder?.browser
         if (browser == null) {
             logger.warn("Failed to open DevTools: browser is not realized yet")
@@ -3014,13 +3023,18 @@ class ClaudeCodePanel(
                 return withTimeoutOrNull(CLIPBOARD_READ_TIMEOUT_MS) { result.await() }
             }
 
-            override suspend fun openDevTools() {
+            override val viewId: String? get() = holder?.viewId
+
+            override suspend fun openDevTools(panelId: String?, viewId: String?) {
                 // Opening the DevTools window touches Swing, so hop to the EDT like
                 // the other UI actions here.
                 ApplicationManager.getApplication().invokeLater {
                     openJcefDevTools()
                 }
             }
+
+            override suspend fun getDevToolsAvailable(panelId: String?, viewId: String?): Boolean =
+                !devToolsWouldSuspendJcef()
 
             override suspend fun openTerminal(workingDir: String) {
                 ApplicationManager.getApplication().invokeLater {

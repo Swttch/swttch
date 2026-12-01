@@ -79,6 +79,33 @@ class PanelRegistryTest {
         assertNull(registry["tab"])
     }
 
+    // #690: DevTools are opened for the view that asked, not for whichever panel comes first.
+    @Test
+    fun `picks the wanted view of a split tab`() {
+        registry.register("tab", older)
+        registry.register("tab", newer)
+
+        assertSameValue(older, registry.view("tab") { it === older })
+        assertSameValue(newer, registry.view("tab") { it === newer })
+    }
+
+    @Test
+    fun `picks only from the tab that was named`() {
+        registry.register("first", older)
+        registry.register("second", newer)
+
+        assertSameValue(newer, registry.view("second") { true })
+    }
+
+    @Test
+    fun `falls back to the tab's latest view, and to nothing for an unknown tab`() {
+        registry.register("tab", older)
+        registry.register("tab", newer)
+
+        assertSameValue(newer, registry.view("tab") { false })
+        assertNull(registry.view("gone") { true })
+    }
+
     private fun assertSameValue(expected: Any, actual: Any?) =
         org.junit.jupiter.api.Assertions.assertSame(expected, actual)
 }
