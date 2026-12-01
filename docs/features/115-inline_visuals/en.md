@@ -55,6 +55,7 @@ When Claude needs several answers from you, it can show a form: choices (one or 
 ![A filled form titled "Speed up the build": "Dependencies" and "CI config" are chosen and a note is typed, with the buttons "Skip" and "Continue".](./assets/form.png)
 
 - **Continue** sends your answers as one message. Chosen files are attached to that message.
+- In the IDE, a form's file field opens the same file window as the attach button of the message box. In a browser it opens the browser's own file window. On Windows, the attach button and the IDE's form fields use the Explorer file window in every IDE version, so several files can be picked at once.
 - **Skip** tells Claude to go on with defaults or to ask in plain text.
 - With nothing answered, Continue sends nothing.
 - A form you sent or skipped is locked. When you open the conversation again, a form that has a later message of yours after it is shown locked too.
