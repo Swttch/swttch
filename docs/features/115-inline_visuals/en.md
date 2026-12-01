@@ -31,6 +31,8 @@ The line above the drawing says **Making a visual**, and the drawing appears pie
 
 Click the line or the arrow next to it to **fold** the visual and open it again. What you typed or moved inside it is still there.
 
+In a long conversation, the chat puts far-away pages aside while you read elsewhere. A visual on such a page is drawn again when you come back, and what you typed or pressed in it starts over.
+
 Put the pointer on the visual and press **⋯** (on a touch screen the button is always there).
 
 ![The visual's menu with "Copy as image" and "Download as HTML".](./assets/menu.png)
