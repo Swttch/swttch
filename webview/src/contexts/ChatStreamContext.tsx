@@ -15,7 +15,8 @@ import { useSettings } from './SettingsContext';
 import { useSessionViewOrNull } from './SessionViewContext';
 import { LoadedMessageDto, Context, Attachment, SessionState } from '../types';
 import { InputMode, InputModeValues, CLI_FLAG_TO_INPUT_MODE } from '../types/chatInput';
-import { isAutoModeAvailable, reconcileSessionModel } from '../types/models';
+import { isAutoModeAvailable, modelToSpawn, reconcileSessionModel, resolveCurrentModel, resolveModelInfo } from '../types/models';
+import { useModelCatalog } from '../hooks/useModelCatalog';
 import { firstUuidOf, type WindowConfig, type WindowGap, type WindowState } from '../utils/transcriptWindow';
 import {
   MessageType,
@@ -218,6 +219,8 @@ interface ChatStreamContextType {
   apiRetry: { attempt: number; max: number } | null;
   sessionModel: string | null;
   setSessionModel: (model: string | null) => void;
+  /** The model a send asks the CLI for: the one the model slot shows, and no other (#789). Undefined where no model can be named. */
+  requestModel: string | undefined;
   resetForSessionSwitch: () => void;
 
   // Context window usage
@@ -324,6 +327,14 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
   const [isThinkingExpanded, setIsThinkingExpanded] = useState(false);
   const toggleThinkingExpanded = useCallback(() => setIsThinkingExpanded(prev => !prev), []);
   const [sessionModel, setSessionModel] = useState<string | null>(null);
+  // A send runs the model the model slot shows (#789). The slot shows the row of `resolveCurrentModel(...)` in the
+  // model list (`useCurrentModel`, `ModelTag`), so this is derived the same way and from the same list, and nothing
+  // else reaches the CLI as a model: not a name the CLI reported, not a name written on a saved reply.
+  const modelCatalog = useModelCatalog();
+  const requestModel = useMemo(
+    () => modelToSpawn(resolveModelInfo(modelCatalog, resolveCurrentModel(sessionModel, claudeSettings.model))),
+    [modelCatalog, sessionModel, claudeSettings.model],
+  );
   // The session's backend-owned queue (see messageQueue.ts on the backend).
   // Only ever set from what the backend says — QUEUED_MESSAGES_CHANGED pushes
   // and the GET_QUEUED_MESSAGES fetch below — never derived locally.
@@ -780,7 +791,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
         // "follow settings", so passing it would override the user's configured
         // default with the strictest mode.
         inputMode: session.requestedInputMode ?? undefined,
-        model: sessionModel ?? undefined,
+        model: requestModel,
         ...(accountId ? { accountId } : {}),
       };
 
@@ -799,7 +810,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
         console.error('[ChatStreamContext] Failed to send message to bridge:', error);
       });
     },
-    [addUserMessage, appendSentMessage, appendEchoMessage, adoptAllowAllDraft, adoptPendingView, bridge, session, sessionModel]
+    [addUserMessage, appendSentMessage, appendEchoMessage, adoptAllowAllDraft, adoptPendingView, bridge, session, requestModel]
   );
 
   /**
@@ -917,7 +928,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
           sessionId,
           workingDir: session.workingDirectory ?? '',
           inputMode,
-          model: sessionModel ?? undefined,
+          model: requestModel,
         },
         requestId,
       ).then(
@@ -934,7 +945,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
         () => sideQuestionsRef.current?.settleQuestion(requestId, { status: SideQuestionStatus.Failed }),
       );
     },
-    [adoptAllowAllDraft, adoptPendingView, dispatchControlRequestCommand, session, sessionModel]
+    [adoptAllowAllDraft, adoptPendingView, dispatchControlRequestCommand, session, requestModel]
   );
 
   // Run one of the slash commands the CLI won't take as text over stream-json.
@@ -973,12 +984,12 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
         sessionId,
         workingDir: session.workingDirectory ?? '',
         inputMode,
-        model: sessionModel ?? undefined,
+        model: requestModel,
       }).then((result) => {
         if (result && !result.sent) sendMessage(command, inputMode);
       });
     },
-    [addCommandEcho, adoptAllowAllDraft, adoptPendingView, dispatchControlRequestCommand, runSideQuestion, sendMessage, session, sessionModel]
+    [addCommandEcho, adoptAllowAllDraft, adoptPendingView, dispatchControlRequestCommand, runSideQuestion, sendMessage, session, requestModel]
   );
 
   const [questionRepliedTurn, setQuestionRepliedTurn] = useState(false);
@@ -1238,6 +1249,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
     apiRetry: chatStream.apiRetry,
     sessionModel,
     setSessionModel,
+    requestModel,
     resetForSessionSwitch,
 
     // Context window usage
@@ -1317,6 +1329,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
     isThinkingExpanded,
     toggleThinkingExpanded,
     sessionModel,
+    requestModel,
     resetForSessionSwitch,
   ]);
 

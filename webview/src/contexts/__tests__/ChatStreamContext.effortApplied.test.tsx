@@ -56,6 +56,7 @@ vi.mock('../SettingsContext', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../SettingsContext')>()),
   useSettings: () => ({ settings: {} }),
 }));
+vi.mock('../../hooks/useModelCatalog', () => ({ useModelCatalog: () => [] }));
 vi.mock('../../hooks/useTools', () => ({ useTools: () => ({ clearToolUses: vi.fn() }) }));
 vi.mock('../../hooks/useDiffs', () => ({ useDiffs: () => ({ clearDiffs: vi.fn() }) }));
 vi.mock('../../hooks/useControlRequestCommand', () => ({ useControlRequestCommand: () => vi.fn() }));

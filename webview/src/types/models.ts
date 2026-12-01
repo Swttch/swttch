@@ -249,6 +249,12 @@ export function resolveModelInfo(
   // and either side may be the longer form — so accept containment both ways.
   const targetKey = alphanumericKey(target);
   if (targetKey) {
+    // The same concrete model, written with another case or another context suffix by whoever reported it
+    // (`EB-DeepSeek-Flash[1M]` in the catalog, `EB-DeepSeek-Flash[1m]` on `system/init`). Compared before the loose
+    // containment below, so that a row whose value is a nickname ("fable") is still the row that runs this model.
+    const sameModel = models.find((m) => m.resolvedModel !== undefined && alphanumericKey(m.resolvedModel) === targetKey);
+    if (sameModel) return sameModel;
+
     const contained = models.find((m) => {
       const valueKey = alphanumericKey(m.value);
       return valueKey !== '' && (targetKey.includes(valueKey) || valueKey.includes(targetKey));
@@ -265,6 +271,20 @@ export function resolveModelInfo(
   if (defaultItem) return defaultItem;
 
   return null;
+}
+
+/**
+ * The model a send asks the CLI for, given the row the model slot shows (#789).
+ *
+ * A send runs the model the slot shows and nothing else. The slot shows `resolveModelInfo(models, current)` (the row
+ * the current model is, else the default row), so this takes that row: a row of its own is asked for by its `value`
+ * ("fable", which the CLI maps as the user set it up), and the default row by the model it stands for, because the slot
+ * names that model and not the word "default". Undefined only when a CLI that does not report the model behind the
+ * default row leaves nothing to name, which is the one case where no `--model` can be passed.
+ */
+export function modelToSpawn(info: ModelInfo | null): string | undefined {
+  if (!info) return undefined;
+  return info.isDefaultRow ? info.resolvedModel : info.value;
 }
 
 /**

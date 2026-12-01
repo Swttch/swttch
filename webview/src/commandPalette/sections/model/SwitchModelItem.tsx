@@ -2,20 +2,15 @@ import { StaticItem } from '../../types';
 import { i18n } from '@/i18n';
 import { enKeyword } from '../../enKeyword';
 import { SWITCH_MODEL_EVENT } from '@/pages/ChatPage/ModelSwitchOverlay';
-import { useCliConfig } from '@/contexts/CliConfigContext';
-import { useFableProbe } from '@/contexts/FableProbeContext';
 import { useCurrentModel } from '@/hooks/useCurrentModel';
-import { useVersionInfo } from '@/hooks/useVersionInfo';
-import { resolveModelInfo, resolveModelRowText, withFableFallback } from '@/types/models';
+import { useModelCatalog } from '@/hooks/useModelCatalog';
+import { resolveModelInfo, resolveModelRowText } from '@/types/models';
 
 const SwitchModelValue = () => {
-  const { controlResponse } = useCliConfig();
   const currentModel = useCurrentModel();
-  const { cliVersion } = useVersionInfo();
-  const { probedAvailable, probedCanonicalModel } = useFableProbe();
-  const models = withFableFallback(controlResponse?.response?.response?.models ?? [], cliVersion, probedAvailable, probedCanonicalModel);
-  // Unidentified models show their raw value rather than "Default" (issue #217).
-  const info = resolveModelInfo(models, currentModel, { allowDefaultFallback: false });
+  const models = useModelCatalog();
+  // The row the model slot shows, which is the one a send runs (#789).
+  const info = resolveModelInfo(models, currentModel);
   // This item opens the model picker, so it names the current model the way
   // that picker's rows do — open it and the ticked row reads back the same
   // words. Notably that is NOT what the composer's chip shows: the chip names

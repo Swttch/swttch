@@ -35,7 +35,7 @@ export function HeldElsewhereBar({ sessionId }: { sessionId: string }) {
   const { t } = useTranslation('chat');
   const { send } = useBridge();
   const { requestedInputMode } = useSessionContext();
-  const sessionModel = useChatStreamContextOrNull()?.sessionModel;
+  const requestModel = useChatStreamContextOrNull()?.requestModel;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [taking, setTaking] = useState<TakeOverMode | null>(null);
   const [failed, setFailed] = useState(false);
@@ -48,7 +48,7 @@ export function HeldElsewhereBar({ sessionId }: { sessionId: string }) {
       const res = await send<{ status?: string; error?: string } | undefined>(
         MessageType.TAKE_OVER_SESSION,
         // What a message sent from this tab would carry: the fallback when the holder cannot say what it runs under.
-        { sessionId, mode, inputMode: requestedInputMode ?? undefined, model: sessionModel ?? undefined },
+        { sessionId, mode, inputMode: requestedInputMode ?? undefined, model: requestModel },
         { timeout: null },
       );
       if (res?.status === 'error') setFailed(true);

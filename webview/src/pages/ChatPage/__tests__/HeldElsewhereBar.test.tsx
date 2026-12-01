@@ -6,7 +6,7 @@ const send = vi.fn();
 vi.mock('@/hooks/useBridge', () => ({ useBridge: () => ({ send, subscribe: vi.fn(() => () => undefined) }) }));
 vi.mock('@/hooks/useEscapeLayer', () => ({ useEscapeLayer: () => undefined }));
 vi.mock('@/contexts/SessionContext', () => ({ useSessionContext: () => ({ requestedInputMode: 'default' }) }));
-vi.mock('@/contexts/ChatStreamContext', () => ({ useChatStreamContextOrNull: () => ({ sessionModel: 'sonnet' }) }));
+vi.mock('@/contexts/ChatStreamContext', () => ({ useChatStreamContextOrNull: () => ({ sessionModel: 'claude-sonnet-5-5', requestModel: 'sonnet' }) }));
 vi.mock('@/i18n', () => ({
   useTranslation: () => ({ t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key) }),
 }));

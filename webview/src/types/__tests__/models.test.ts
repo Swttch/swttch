@@ -10,6 +10,7 @@ import {
   isAutoModeAvailable,
   withFableFallback,
   resolveCurrentModel,
+  modelToSpawn,
   FABLE_FALLBACK_MODEL,
   DEFAULT_MODEL_ALIAS,
 } from '../models';
@@ -535,5 +536,38 @@ describe('resolveCurrentModel', () => {
 describe('DEFAULT_MODEL_ALIAS', () => {
   it('is "default"', () => {
     expect(DEFAULT_MODEL_ALIAS).toBe('default');
+  });
+});
+
+// #789: a send runs the model the model slot shows. The slot shows the row of the current model in the list, or the
+// default row where the list has none; this is what that row asks the CLI for.
+describe('modelToSpawn', () => {
+  const list = [
+    ModelInfo.from({ value: 'default', displayName: 'Default (recommended)', resolvedModel: 'claude-opus-5-5' }),
+    ModelInfo.from({ value: 'fable', displayName: 'EB-DeepSeek-Flash', resolvedModel: 'EB-DeepSeek-Flash[1M]' }),
+    ModelInfo.from({ value: 'sonnet', displayName: 'Sonnet', resolvedModel: 'claude-sonnet-5-5' }),
+  ];
+  const spawnFor = (current: string | null) => modelToSpawn(resolveModelInfo(list, current));
+
+  it('asks for a row of its own by its value, whatever name the current model is written in', () => {
+    expect(spawnFor('fable')).toBe('fable');
+    expect(spawnFor('EB-DeepSeek-Flash[1M]')).toBe('fable');
+    expect(spawnFor('EB-DeepSeek-Flash[1m]')).toBe('fable');
+    expect(spawnFor('claude-sonnet-5-5')).toBe('sonnet');
+  });
+
+  it('asks for the model behind the default row, never for the word "default"', () => {
+    expect(spawnFor('default')).toBe('claude-opus-5-5');
+    expect(spawnFor(null)).toBe('claude-opus-5-5');
+  });
+
+  it('treats a name the list does not know as the default row, which is what the slot shows for it', () => {
+    expect(spawnFor('deepseek-v4-1-flash-261017')).toBe('claude-opus-5-5');
+  });
+
+  it('names nothing where the CLI does not say which model the default row stands for', () => {
+    const noModel = [ModelInfo.from({ value: 'default', displayName: 'Default (recommended)' })];
+    expect(modelToSpawn(resolveModelInfo(noModel, null))).toBeUndefined();
+    expect(modelToSpawn(null)).toBeUndefined();
   });
 });

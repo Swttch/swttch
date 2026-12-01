@@ -10,6 +10,7 @@ import { useFableProbe, shouldProbeFable } from '@/contexts/FableProbeContext';
 import { useWorkingDir } from '@/contexts/WorkingDirContext';
 import { useCurrentModel } from '@/hooks/useCurrentModel';
 import { useModelSwitch } from '@/hooks/useModelSwitch';
+import { useModelCatalog } from '@/hooks/useModelCatalog';
 import { useVersionInfo } from '@/hooks/useVersionInfo';
 import { LoadedMessageType } from '@/types';
 import { modelChangeLabel } from '@/pages/ChatPage/modelChangeLabel';
@@ -17,7 +18,6 @@ import {
   findModelForSelection,
   resolveModelInfo,
   resolveModelRowText,
-  withFableFallback,
 } from '@/types/models';
 import { ModelInfo } from '@/types/slashCommand';
 import { useTranslation } from '@/i18n';
@@ -68,17 +68,15 @@ export function ModelSwitchOverlay({ onClose, autoSelectQuery }: ModelSwitchOver
   const { controlResponse } = useCliConfig();
   const currentModel = useCurrentModel();
   const { cliVersion } = useVersionInfo();
-  const { probedAvailable, probedCanonicalModel, probeFableAvailability } = useFableProbe();
+  const { probeFableAvailability } = useFableProbe();
   const { workingDirectory } = useWorkingDir();
   const panelRef = useRef<HTMLDivElement>(null);
 
   const rawModels: ModelInfo[] = controlResponse?.response?.response?.models ?? [];
-  const models: ModelInfo[] = withFableFallback(rawModels, cliVersion, probedAvailable, probedCanonicalModel);
+  const models: ModelInfo[] = useModelCatalog();
 
-  // No default fallback: if we can't identify the running model, no row is
-  // ticked — better than ticking "Default" and claiming a selection the user
-  // never made (issue #217).
-  const currentInfo = resolveModelInfo(models, currentModel, { allowDefaultFallback: false });
+  // The ticked row is the one the model slot shows, which is the one a send runs (#789).
+  const currentInfo = resolveModelInfo(models, currentModel);
   const isMac = navigator.platform.toUpperCase().includes('MAC');
 
   // Past the promo window the catalog omits Fable for many accounts that can
