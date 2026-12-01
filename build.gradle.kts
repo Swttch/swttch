@@ -195,6 +195,18 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.39.2 - Visualizations in chat, native file pickers, and bug fixes</h3>
+            <ul>
+                <li>Add Claude drawing visualizations such as charts, diagrams, and question forms inside its answers (#790)</li>
+                <li>Change file pickers to use the OS native file picker instead of the IDE file picker (#797)</li>
+                <li>Add changing the next-model shortcut in Settings &gt; Model (#799, reported by @VijitCoder)</li>
+                <li>Fix the Developer Tools button freezing every web view in the IDE, including the chat, on some Windows IDEs (#792, reported by @ShiningPluto)</li>
+                <li>Fix the order of the /compact command and the compact divider when reopening a conversation (#791, reported by @ShiningPluto)</li>
+                <li>Fix the copy button, fork button, and time under slash commands disappearing when reopening a conversation in the classic view (#791, reported by @ShiningPluto)</li>
+                <li>Fix the compact divider to show how many tokens the compaction saved, and remove the Compacted result line (#791)</li>
+                <li>Fix HTTP 400 errors when calling a model through a gateway (#795, reported by @Delta-R)</li>
+                <li>Fix pasting files copied from WeChat (#798, reported by @Kbfox)</li>
+            </ul>
             <h3>0.39.1 - Next message suggestions, custom commit message instructions, and various bug fixes</h3>
             <ul>
                 <li>Add allowing a tool in a project from the permission card, and viewing and deleting allowed tools in Settings (#780, reported by @stlv-k)</li>
