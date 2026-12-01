@@ -1375,6 +1375,7 @@
     "compact": {
       "title": "جلسهٔ فشرده‌شده",
       "saved": "جلسهٔ فشرده‌شده · {{tokens}} توکن صرفه‌جویی شد",
+      "from": "جلسهٔ فشرده‌شده · از {{tokens}} توکن",
       "notices": "اعلان‌های Claude Code: {{count}}"
     },
     "userFooter": {

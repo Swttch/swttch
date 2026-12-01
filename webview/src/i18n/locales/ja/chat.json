@@ -1354,8 +1354,9 @@
       "finishedBackgroundCommands_other": "完了しました {{count}} 件のバックグラウンドコマンド"
     },
     "compact": {
-      "title": "圧縮されたセッション",
-      "saved": "圧縮されたセッション · {{tokens}} トークンを節約",
+      "title": "セッションを圧縮しました",
+      "saved": "セッションを圧縮しました・{{tokens}} トークンを節約",
+      "from": "セッションを圧縮しました・{{tokens}} トークンから圧縮",
       "notices": "Claude Code の通知 {{count}} 件"
     },
     "userFooter": {

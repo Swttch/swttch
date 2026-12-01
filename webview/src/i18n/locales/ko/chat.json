@@ -1356,6 +1356,7 @@
     "compact": {
       "title": "압축된 세션",
       "saved": "압축된 세션 · {{tokens}}개 토큰 절약",
+      "from": "압축된 세션 · {{tokens}}개 토큰에서",
       "notices": "Claude Code 알림 {{count}}개"
     },
     "userFooter": {

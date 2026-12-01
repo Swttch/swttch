@@ -1379,7 +1379,8 @@
     },
     "compact": {
       "title": "Compacted session",
-      "saved": "Compacted session · {{tokens}} tokens saved",
+      "saved": "Compacted session · saved {{tokens}} tokens",
+      "from": "Compacted session · from {{tokens}} tokens",
       "notices": "Claude Code notices: {{count}}"
     },
     "userFooter": {
