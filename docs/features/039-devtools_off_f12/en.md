@@ -37,8 +37,13 @@ completely and start it again. This is a bug in the JetBrains IDE
 There the **Open** button opens no window. It explains what would happen and
 gives you two other ways.
 
+![The dialog titled "Developer tools windows can't be opened in this IDE", with a folded line "Inspect the Swttch screen inside the IDE from Chrome" and the buttons "Close" and "Open in browser"](./assets/blocked-dialog.png)
+
 **Inspect the chat inside the IDE from Chrome.** Nothing freezes, and you see
-the console messages that are already there.
+the console messages that are already there. The dialog lists the same steps when
+you unfold that line.
+
+![The same dialog with the line unfolded into five steps, starting with "Press Ctrl+Shift+A, search for Registry"](./assets/blocked-dialog-steps.png)
 
 1. Press `Ctrl+Shift+A`, search for `Registry` and open **Registry…**.
 2. Set `ide.browser.jcef.debug.port` to `9222` and restart the IDE.

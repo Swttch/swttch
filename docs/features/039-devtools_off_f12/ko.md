@@ -36,7 +36,12 @@ IDE가 내장 브라우저(JCEF)를 별도 프로세스로 돌리는 Windows IDE
 이 환경에서는 **열기** 버튼이 창을 열지 않습니다. 무슨 일이 생기는지 알려주고 다른 두 가지
 방법을 안내합니다.
 
-**IDE 안의 채팅 화면을 Chrome에서 점검하기.** 멈추지 않고, 이미 쌓인 콘솔 기록도 보입니다.
+![제목이 "Developer tools windows can't be opened in this IDE"인 안내 창. 접힌 줄 "Inspect the Swttch screen inside the IDE from Chrome"과 "Close", "Open in browser" 단추가 보인다](./assets/blocked-dialog.png)
+
+**IDE 안의 채팅 화면을 Chrome에서 점검하기.** 멈추지 않고, 이미 쌓인 콘솔 기록도 보입니다. 안내 창에서 그 줄을
+펼치면 같은 순서가 나옵니다.
+
+![같은 안내 창에서 줄을 펼친 모습. "Press Ctrl+Shift+A, search for Registry"로 시작하는 다섯 단계가 보인다](./assets/blocked-dialog-steps.png)
 
 1. `Ctrl+Shift+A`를 누르고 `Registry`를 검색해 **Registry…**(한국어 IDE는 **레지스트리…**)를 엽니다.
 2. `ide.browser.jcef.debug.port` 값을 `9222`로 바꾸고 IDE를 다시 켭니다.
