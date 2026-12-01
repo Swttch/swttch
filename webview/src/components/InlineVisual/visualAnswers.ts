@@ -23,15 +23,24 @@ function base64Of(file: File): Promise<string> {
   });
 }
 
+/** A file chosen in the host's own file window: only its path is known to the page. */
+export interface PickedFile {
+  name: string;
+  path: string;
+}
+
 /**
- * The files picked in a form as a message's attachments, as the message box makes them of a dropped file: a picture
- * the model can read goes inline, anything else is saved by the backend and attached by its path.
+ * The files picked in a form as a message's attachments, as the message box makes them: of a file the browser holds,
+ * as of a dropped one (a picture the model can read goes inline, anything else is saved by the backend and attached
+ * by its path); of a file from the host's window, as its own "add files" does, by its path.
  */
-export async function attachmentsOf(files: File[]): Promise<Attachment[] | undefined> {
+export async function attachmentsOf(files: Array<File | PickedFile>): Promise<Attachment[] | undefined> {
   if (files.length === 0) return undefined;
   const attachments: Attachment[] = [];
   for (const file of files) {
-    if (isInlineImageType(file.type)) {
+    if (!(file instanceof Blob)) {
+      attachments.push(new FileAttachment({ fileName: file.name, absolutePath: file.path }));
+    } else if (isInlineImageType(file.type)) {
       attachments.push(new ImageAttachment({ fileName: file.name, mimeType: file.type, base64: await base64Of(file), size: file.size }));
     } else {
       const path = await uploadFile(file, (type, payload) => getBridge().request(type, payload));

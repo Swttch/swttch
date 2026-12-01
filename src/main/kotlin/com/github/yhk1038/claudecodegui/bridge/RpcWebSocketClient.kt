@@ -612,11 +612,13 @@ class RpcWebSocketClient(
             "PICK_FILES" -> {
                 val mode = params["mode"]?.jsonPrimitive?.content ?: "files"
                 val multiple = params["multiple"]?.jsonPrimitive?.booleanOrNull ?: true
-                val paths = rpcHandler.pickFiles(mode, multiple)
+                val systemDialogAvailable = params["systemDialogAvailable"]?.jsonPrimitive?.booleanOrNull == true
+                val paths = rpcHandler.pickFiles(mode, multiple, systemDialogAvailable)
                 buildJsonObject {
                     putJsonArray("paths") {
-                        paths.forEach { path -> add(path) }
+                        paths?.forEach { path -> add(path) }
                     }
+                    if (paths == null) put("useSystemDialog", true)
                 }
             }
             "SAVE_FILE" -> {

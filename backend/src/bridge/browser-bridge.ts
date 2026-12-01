@@ -4,6 +4,7 @@ import { execFile, spawn } from 'child_process';
 import { writeFile } from 'fs/promises';
 import { dirname } from 'path';
 import type { Bridge } from './bridge-interface';
+import { pickWithWindowsDialog } from './windows-file-dialog';
 import { readMergedSettings } from '../core/features/settings';
 import { isBackendDebugOn, setBackendDebugFloor } from '../core/features/debugLogging';
 import { Claude } from '../core/claude';
@@ -332,7 +333,7 @@ export class BrowserBridge implements Bridge {
     if (process.platform === 'darwin') {
       return this.pickFilesMacOS(mode, multiple);
     } else if (process.platform === 'win32') {
-      return this.pickFilesWindows(mode, multiple);
+      return pickWithWindowsDialog(mode, multiple);
     } else {
       return this.pickFilesLinux(mode, multiple);
     }
@@ -383,53 +384,6 @@ export class BrowserBridge implements Bridge {
         }
 
         const paths = stdout.trim().split('\n').filter((p) => p.length > 0);
-        resolve({ paths });
-      });
-    });
-  }
-
-  private pickFilesWindows(mode: string, multiple: boolean): Promise<{ paths: string[] }> {
-    return new Promise((resolve, reject) => {
-      // Say why instead of answering as if the person had cancelled: an empty answer here
-      // reads as "you chose nothing", and the dialog they are waiting for never appears.
-      try {
-        assertPowerShellUsable('Choosing files');
-      } catch (err) {
-        reject(err);
-        return;
-      }
-      let script: string;
-
-      if (mode === 'folders') {
-        // FolderBrowserDialog — 단일 선택만 지원
-        script = `
-Add-Type -AssemblyName System.Windows.Forms
-$dialog = New-Object System.Windows.Forms.FolderBrowserDialog
-$dialog.Description = "Select a folder"
-if ($dialog.ShowDialog() -eq 'OK') {
-  Write-Output $dialog.SelectedPath
-}`;
-      } else {
-        // OpenFileDialog
-        script = `
-Add-Type -AssemblyName System.Windows.Forms
-$dialog = New-Object System.Windows.Forms.OpenFileDialog
-$dialog.Title = "Select files"
-$dialog.Filter = "All files (*.*)|*.*"
-${multiple ? '$dialog.Multiselect = $true' : ''}
-if ($dialog.ShowDialog() -eq 'OK') {
-  $dialog.FileNames | ForEach-Object { Write-Output $_ }
-}`;
-      }
-
-      // Use -Command with script passed as argument (no shell interpolation)
-      execFile('powershell', ['-NoProfile', '-Command', script], (err, stdout) => {
-        if (err) {
-          console.error('[node-backend]', 'pickFiles cancelled or failed:', err.message);
-          resolve({ paths: [] });
-          return;
-        }
-        const paths = stdout.trim().split('\r\n').filter((p) => p.length > 0);
         resolve({ paths });
       });
     });

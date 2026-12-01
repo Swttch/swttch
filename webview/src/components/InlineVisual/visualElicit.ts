@@ -3,6 +3,9 @@
  * frame styles it, wires the choices, and sends the answers to the chat as one message. The classes, the attributes
  * and the wording of that message are the contract `read_me` states (the backend's guide), the same one Claude
  * Desktop's own forms are written to, so a form made in either place can be answered here.
+ *
+ * Where the host opens the file window itself (`hostPicks`), a file field asks it for the files and gets back their
+ * names and paths, which stand in for the files from then on.
  */
 
 /** What the chat is told when the person skips a form. */
@@ -52,7 +55,7 @@ form.elicit.elicit-submitted button,form.elicit.elicit-submitted label{cursor:de
  * The listeners sit on the document, so they work on a form however late it is drawn.
  */
 export const ELICIT_RUNTIME = `
-(function (post) {
+(function (post, hostPicks) {
   var SKIPPED = ${JSON.stringify(ELICIT_SKIPPED)};
   var picked = new WeakMap();
   function all(node, selector) { return Array.prototype.slice.call(node.querySelectorAll(selector)); }
@@ -143,12 +146,7 @@ export const ELICIT_RUNTIME = `
       post(answers);
     }
   });
-  document.addEventListener('change', function (event) {
-    var input = event.target;
-    if (!input || input.type !== 'file' || !openForm(input)) return;
-    var group = input.closest('.elicit-files');
-    if (!group) return;
-    var files = Array.prototype.slice.call(input.files);
+  function show(group, files) {
     picked.set(group, files);
     var list = group.querySelector('.elicit-file-names');
     if (!list) {
@@ -162,7 +160,27 @@ export const ELICIT_RUNTIME = `
       chip.textContent = file.name;
       list.appendChild(chip);
     });
+  }
+  document.addEventListener('change', function (event) {
+    var input = event.target;
+    if (!input || input.type !== 'file' || !openForm(input)) return;
+    var group = input.closest('.elicit-files');
+    if (group) show(group, Array.prototype.slice.call(input.files));
   });
+  // The browser's own file window is not opened: the click on the field, or on the box around it, asks the host.
+  if (hostPicks) document.addEventListener('click', function (event) {
+    var input = event.target;
+    if (!input || input.type !== 'file') return;
+    var group = input.closest('.elicit-files');
+    if (!group) return;
+    event.preventDefault();
+    if (openForm(input)) post({ type: 'pickFiles', field: all(document, '.elicit-files').indexOf(group), multiple: input.multiple });
+  }, true);
+  // The files the host's window gave for the field at this place among the file fields.
+  window.pickedFiles = function (field, files) {
+    var group = all(document, '.elicit-files')[field];
+    if (group && openForm(group) && files.length) show(group, files);
+  };
   // The chat says this form was already answered: a message of the person's own came after it.
   window.lockForms = function () { all(document, 'form.elicit').forEach(lock); };
 })

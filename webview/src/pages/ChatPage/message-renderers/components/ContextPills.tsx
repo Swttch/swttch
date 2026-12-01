@@ -1,6 +1,7 @@
 import React from 'react';
 import { Context, ContextType } from '../../../../types';
 import { openChatFile } from '@/utils/openChatFile';
+import { basename } from '@/pages/ChatPage/ChatInput/basename';
 
 interface ContextPillsProps {
   context: Context[];
@@ -8,14 +9,13 @@ interface ContextPillsProps {
 
 function getDisplayName(ctx: Context): string {
   if (!ctx.path) return ctx.type;
-  // trailing slash 제거 후 마지막 세그먼트 추출
-  const trimmedPath = ctx.path.replace(/\/+$/, '');
-  const name = trimmedPath.split('/').pop() || ctx.path;
+  // The last segment, whether the path is written with slashes or, from Windows, backslashes.
+  const name = basename(ctx.path);
   if (ctx.type === ContextType.Selection && ctx.startLine != null && ctx.endLine != null) {
     return `${name}:${ctx.startLine}-${ctx.endLine}`;
   }
   // 폴더인 경우 trailing slash 복원
-  if (ctx.path.endsWith('/')) {
+  if (isFolder(ctx)) {
     return name + '/';
   }
   return name;
@@ -29,7 +29,7 @@ function handleOpenFile(filePath: string | undefined) {
 }
 
 function isFolder(ctx: Context): boolean {
-  return !!ctx.path && ctx.path.endsWith('/');
+  return !!ctx.path && /[\\/]$/.test(ctx.path);
 }
 
 const FolderIcon = () => (

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { JetBrainsBridge, parseClipboardResult, parseProjectRoots, redactRpcLog } from '../jetbrains-bridge';
 import { MessageType } from '../../shared';
 import * as settings from '../../core/features/settings';
+import * as winJob from '../../core/win-job';
+import * as windowsFileDialog from '../windows-file-dialog';
 
 type MsgHandler = (data: Buffer) => void;
 type CloseHandler = () => void;
@@ -689,5 +691,86 @@ describe('JetBrainsBridge — system app and file manager requests (#567)', () =
     expect(sentMethod(ws)).toBe(MessageType.REVEAL_FILE);
     ws.emitMessage({ jsonrpc: '2.0', id: 'rpc-1', result: { ok: false } });
     await expect(done).rejects.toThrow('C:/x.png');
+  });
+});
+
+// Newer IDEs open the Windows file window in a way that loses the extensions when several files
+// are picked. The IDE answers that the window is not its to open, and this bridge opens it.
+describe('JetBrainsBridge.pickFiles', () => {
+  const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+
+  const onPlatform = (platform: string) => Object.defineProperty(process, 'platform', { value: platform, configurable: true });
+
+  afterEach(() => {
+    if (originalPlatform) Object.defineProperty(process, 'platform', originalPlatform);
+    vi.restoreAllMocks();
+  });
+
+  function ask(result: Record<string, unknown>) {
+    const bridge = new JetBrainsBridge();
+    const ws = createMockWs();
+    bridge.addRpcClient(ws as never);
+    const answer = bridge.pickFiles({ mode: 'files', multiple: true });
+    const sent = JSON.parse(ws.send.mock.calls[0][0] as string) as { id: string; params: Record<string, unknown> };
+    ws.emitMessage({ jsonrpc: '2.0', id: sent.id, result });
+    return { answer, params: sent.params };
+  }
+
+  it('tells the IDE whether a system window can be opened here', async () => {
+    onPlatform('win32');
+    vi.spyOn(winJob, 'isPowerShellUsable').mockReturnValue(true);
+    const windows = ask({ paths: [] });
+    await windows.answer;
+    expect(windows.params).toMatchObject({ mode: 'files', multiple: true, systemDialogAvailable: true });
+
+    vi.spyOn(winJob, 'isPowerShellUsable').mockReturnValue(false);
+    const withoutPowerShell = ask({ paths: [] });
+    await withoutPowerShell.answer;
+    expect(withoutPowerShell.params.systemDialogAvailable).toBe(false);
+
+    onPlatform('darwin');
+    vi.spyOn(winJob, 'isPowerShellUsable').mockReturnValue(true);
+    const mac = ask({ paths: [] });
+    await mac.answer;
+    expect(mac.params.systemDialogAvailable).toBe(false);
+  });
+
+  it('takes the paths the IDE picked', async () => {
+    const open = vi.spyOn(windowsFileDialog, 'pickWithWindowsDialog');
+
+    await expect(ask({ paths: ['/a', '/b'] }).answer).resolves.toEqual({ paths: ['/a', '/b'] });
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('opens the system window when the IDE leaves it to this bridge', async () => {
+    const open = vi.spyOn(windowsFileDialog, 'pickWithWindowsDialog')
+      .mockResolvedValue({ paths: ['C:\\work\\a.txt', '\\\\server\\share\\b.txt'] });
+
+    // Written the way the IDE writes its own paths, whichever of the two opened the window.
+    await expect(ask({ paths: [], useSystemDialog: true }).answer)
+      .resolves.toEqual({ paths: ['C:/work/a.txt', '//server/share/b.txt'] });
+    expect(open).toHaveBeenCalledWith('files', true);
+  });
+
+  it('falls back to the IDE window when the system window cannot be opened', async () => {
+    onPlatform('win32');
+    vi.spyOn(winJob, 'isPowerShellUsable').mockReturnValue(true);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(windowsFileDialog, 'pickWithWindowsDialog').mockRejectedValue(new Error('Add-Type is blocked'));
+    const bridge = new JetBrainsBridge();
+    const ws = createMockWs();
+    bridge.addRpcClient(ws as never);
+    const answer = bridge.pickFiles({ mode: 'files', multiple: true });
+    // Only the picks: a bridge also tells a new IDE client other things.
+    const picks = () => ws.send.mock.calls
+      .map(([raw]) => JSON.parse(raw as string) as { id: string; method: string; params: Record<string, unknown> })
+      .filter((sent) => sent.method === MessageType.PICK_FILES);
+
+    ws.emitMessage({ jsonrpc: '2.0', id: picks()[0].id, result: { paths: [], useSystemDialog: true } });
+    await vi.waitFor(() => expect(picks()).toHaveLength(2));
+    expect(picks()[1].params).toMatchObject({ mode: 'files', multiple: true, systemDialogAvailable: false });
+    ws.emitMessage({ jsonrpc: '2.0', id: picks()[1].id, result: { paths: ['C:/work/a.txt'] } });
+
+    await expect(answer).resolves.toEqual({ paths: ['C:/work/a.txt'] });
   });
 });

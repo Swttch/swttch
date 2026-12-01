@@ -4,8 +4,9 @@
  * keeps it from loading another address and passes the messages on (see `visualShellDocument`).
  *
  * Chat to frame: `code` (the code so far, and whether that is all of it), `theme`, `snapshot` (draw yourself as a
- * picture), `answered` (a form here was already answered). Frame to chat: `ready`, `size`, `prompt` (the visual
- * sends a message to the chat), `answers` (a form's answers, with the files picked in it), `link`, `picture`.
+ * picture), `answered` (a form here was already answered), `picked` (the files the host's window gave a form's file
+ * field). Frame to chat: `ready`, `size`, `prompt` (the visual sends a message to the chat), `answers` (a form's
+ * answers, with the files picked in it), `pickFiles` (a file field asks the host for files), `link`, `picture`.
  */
 import { VISUAL_RAMPS, type VisualTheme } from './visualTheme';
 import { ELICIT_CSS, ELICIT_RUNTIME } from './visualElicit';
@@ -20,6 +21,9 @@ export const VISUAL_FRAME_NAME = 'ccg-visual-frame';
  * Who keeps a visual, and the frames it makes, from loading another address, which would carry whatever it wrote
  * into that address off the computer: the policy of its pages, or the host, which cancels the load. A host that does
  * must be the only one to: JetBrains' browser crashes when a policy is what blocks a frame.
+ *
+ * A form's file fields follow the same line: with a host, they ask it for its own file window, since the window the
+ * JetBrains browser opens comes up behind the IDE.
  */
 export type FrameGuard = 'policy' | 'host';
 
@@ -113,7 +117,7 @@ svg .leader{fill:none;stroke:var(--text-muted);stroke-width:0.5;stroke-dasharray
  * While the code is arriving, the new tree is laid over the one on screen node by node, so what is already drawn
  * stays put and only what is new appears. Scripts run once, after the code is whole.
  */
-const RUNTIME = `
+const runtimeScript = (guard: FrameGuard) => `
 (function () {
   var MARK = '${VISUAL_MESSAGE}';
   var root = document.getElementById('ccg-visual-root');
@@ -276,9 +280,11 @@ const RUNTIME = `
       snapshot();
     } else if (data.type === 'answered') {
       window.lockForms();
+    } else if (data.type === 'picked') {
+      window.pickedFiles(data.field, data.files);
     }
   });
-  ${ELICIT_RUNTIME}(post);
+  ${ELICIT_RUNTIME}(post, ${guard === 'host'});
   post({ type: 'ready' });
 })();
 `;
@@ -322,7 +328,7 @@ export function visualPageDocument(theme: VisualTheme, guard: FrameGuard = 'poli
     `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(guard)}">`,
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     `<style>${BASE_CSS}\n${rampRules()}\n${ELICIT_CSS}</style>`,
-    `</head><body><div id="ccg-visual-root"></div><script>${RUNTIME}</script></body></html>`,
+    `</head><body><div id="ccg-visual-root"></div><script>${runtimeScript(guard)}</script></body></html>`,
   ].join('');
 }
 

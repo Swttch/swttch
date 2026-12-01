@@ -2,11 +2,14 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import toast from 'react-hot-toast';
 import { i18n } from '@/i18n';
 import { getAdapter } from '@/adapters';
+import { getBridge } from '@/api/bridge/Bridge';
+import { MessageType } from '@/shared';
 import { useChatStreamContextOrNull } from '@/contexts/ChatStreamContext';
 import { useSessionContextOrNull } from '@/contexts/SessionContext';
+import { basename } from '@/pages/ChatPage/ChatInput/basename';
 import type { Attachment } from '@/types/attachment';
 import { useVisualTheme } from './useVisualTheme';
-import { answeredSince, attachmentsOf } from './visualAnswers';
+import { answeredSince, attachmentsOf, type PickedFile } from './visualAnswers';
 import { VISUAL_FRAME_NAME, VISUAL_MESSAGE, keepsColours, visualShellDocument } from './visualDocument';
 
 export interface VisualFrameHandle {
@@ -51,6 +54,9 @@ export const VisualFrame = forwardRef<VisualFrameHandle, Props>(function VisualF
   const [ready, setReady] = useState(false);
   const [height, setHeight] = useState(() => heights.get(id) ?? 0);
   const waiting = useRef<{ resolve: (url: string) => void; reject: (error: Error) => void } | null>(null);
+  // The paths the person chose for this visual in the host's file window. The frame runs code Claude wrote, so a
+  // path it names is attached only when it is one of these.
+  const chosenPaths = useRef(new Set<string>());
 
   const stream = useChatStreamContextOrNull();
   const inputMode = useSessionContextOrNull()?.inputMode;
@@ -60,6 +66,22 @@ export const VisualFrame = forwardRef<VisualFrameHandle, Props>(function VisualF
 
   const post = (message: Record<string, unknown>) => {
     frameRef.current?.contentWindow?.postMessage({ ...message, mark: VISUAL_MESSAGE }, '*');
+  };
+
+  // The window the message box's own "add files" opens.
+  const pickForForm = async (field: number, multiple: boolean) => {
+    try {
+      const answer = (await getBridge().request(MessageType.PICK_FILES, { mode: 'files', multiple }, { timeout: null })) as
+        | { paths?: string[]; error?: string }
+        | null;
+      if (answer?.error) toast.error(answer.error);
+      const files: PickedFile[] = (answer?.paths ?? []).map((path) => ({ name: basename(path), path }));
+      files.forEach((file) => chosenPaths.current.add(file.path));
+      if (files.length > 0) post({ type: 'picked', field, files });
+    } catch (error) {
+      console.error('[InlineVisual] the file window could not be opened:', error);
+      toast.error(i18n.t('chatTools:visual.attachFailed'));
+    }
   };
 
   useEffect(() => {
@@ -82,7 +104,11 @@ export const VisualFrame = forwardRef<VisualFrameHandle, Props>(function VisualF
           const { stream: now, inputMode: mode } = chat.current;
           const text = typeof data.text === 'string' ? data.text.trim() : '';
           if (!text || !now || mode === undefined || !personJustActed()) break;
-          const files = Array.isArray(data.files) ? data.files.filter((file): file is File => file instanceof Blob) : [];
+          const files = (Array.isArray(data.files) ? data.files : []).flatMap((file): Array<File | PickedFile> => {
+            if (file instanceof Blob) return [file as File];
+            const path = (file as { path?: unknown } | null)?.path;
+            return typeof path === 'string' && chosenPaths.current.has(path) ? [{ name: basename(path), path }] : [];
+          });
           // While a reply is being written the message waits its turn, as one typed in the message box does.
           const deliver = (attachments?: Attachment[]) => {
             const current = chat.current.stream ?? now;
@@ -98,6 +124,9 @@ export const VisualFrame = forwardRef<VisualFrameHandle, Props>(function VisualF
           }
           break;
         }
+        case 'pickFiles':
+          if (typeof data.field === 'number' && personJustActed()) void pickForForm(data.field, data.multiple === true);
+          break;
         case 'link':
           if (typeof data.url === 'string' && /^https?:\/\//i.test(data.url) && personJustActed()) {
             void getAdapter().openUrl(data.url);

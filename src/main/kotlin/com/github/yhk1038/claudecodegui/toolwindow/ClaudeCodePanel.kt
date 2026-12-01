@@ -3065,13 +3065,18 @@ class ClaudeCodePanel(
                 logger.info("Opened URL in browser: $url")
             }
 
-            override suspend fun pickFiles(mode: String, multiple: Boolean): List<String> {
-                val result = CompletableDeferred<List<String>>()
+            override suspend fun pickFiles(mode: String, multiple: Boolean, systemDialogAvailable: Boolean): List<String>? {
+                val result = CompletableDeferred<List<String>?>()
                 ApplicationManager.getApplication().invokeLater {
                     try {
-                        val descriptor = createFileChooserDescriptor(mode, multiple)
-                        val files = FileChooser.chooseFiles(descriptor, project, null)
-                        result.complete(files.map { it.path })
+                        val remoteDevHost = com.github.yhk1038.claudecodegui.remotedev.RemoteDevHost.isRunningAsHost()
+                        if (leavesFileWindowToBackend(mode, systemDialogAvailable, remoteDevHost)) {
+                            result.complete(null)
+                        } else {
+                            val descriptor = createFileChooserDescriptor(mode, multiple)
+                            val files = FileChooser.chooseFiles(descriptor, project, null)
+                            result.complete(files.map { it.path })
+                        }
                     } catch (e: Exception) {
                         logger.warn("Failed to pick files (mode=$mode, multiple=$multiple)", e)
                         // A dialog that could not open is not the same as one the person
@@ -3783,6 +3788,15 @@ internal fun resolveFileUriPath(raw: String): String? {
         if (path.matches(Regex("^/[A-Za-z]:.*"))) path.substring(1) else path
     }.getOrNull()
 }
+
+/**
+ * Whether the backend should open the file window instead of the IDE. Picking files shows the same system window in
+ * every IDE version: older IDEs draw their own, and newer ones lose the extensions of several picked files while
+ * Explorer hides them. The backend only says a system window is available on Windows. The IDE keeps its own window
+ * for folders, and on a Remote Development host, whose screen the person is not looking at.
+ */
+internal fun leavesFileWindowToBackend(mode: String, systemDialogAvailable: Boolean, remoteDevHost: Boolean): Boolean =
+    systemDialogAvailable && !remoteDevHost && mode == "files"
 
 /** The name the chat gives the frame a visual is drawn in (the webview's VISUAL_FRAME_NAME). */
 internal const val VISUAL_FRAME_NAME = "ccg-visual-frame"
