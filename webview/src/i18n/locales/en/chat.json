@@ -88,7 +88,8 @@
         "unsupportedType": "Unsupported file type: {{type}}",
         "tooLarge": "File too large: {{size}}MB (max {{max}}MB)",
         "uploadFailed": "Could not attach “{{name}}”",
-        "dropNotReadable": "Could not read the dropped files. Attach them with the + menu instead."
+        "dropNotReadable": "Could not read the dropped files. Attach them with the + menu instead.",
+        "imageNotReadable": "Could not read the image. Save it as a file and attach it with the + menu."
       }
     },
     "contextWindow": {

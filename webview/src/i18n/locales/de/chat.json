@@ -88,7 +88,8 @@
         "unsupportedType": "Nicht unterstützter Dateityp: {{type}}",
         "tooLarge": "Datei zu groß: {{size}}MB (max. {{max}}MB)",
         "uploadFailed": "„{{name}}“ konnte nicht angehängt werden",
-        "dropNotReadable": "Die abgelegten Dateien konnten nicht gelesen werden. Hänge sie stattdessen über das +-Menü an."
+        "dropNotReadable": "Die abgelegten Dateien konnten nicht gelesen werden. Hänge sie stattdessen über das +-Menü an.",
+        "imageNotReadable": "Das Bild konnte nicht gelesen werden. Speichern Sie es als Datei und hängen Sie es über das +-Menü an."
       }
     },
     "contextWindow": {

@@ -88,7 +88,8 @@
         "unsupportedType": "Type de fichier non pris en charge : {{type}}",
         "tooLarge": "Fichier trop volumineux : {{size}} Mo (max {{max}} Mo)",
         "uploadFailed": "Impossible de joindre « {{name}} »",
-        "dropNotReadable": "Impossible de lire les fichiers déposés. Joignez-les plutôt via le menu +."
+        "dropNotReadable": "Impossible de lire les fichiers déposés. Joignez-les plutôt via le menu +.",
+        "imageNotReadable": "Impossible de lire l’image. Enregistrez-la dans un fichier et joignez-la avec le menu +."
       }
     },
     "contextWindow": {

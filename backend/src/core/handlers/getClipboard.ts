@@ -7,7 +7,8 @@ import { logDebug } from '../../logging/log-level';
 /**
  * Answer a webview that pasted and needs the host's word on the clipboard (#278,
  * #752) with what the host can read from the system clipboard: text, an image, or
- * files for the chat input, and text alone when the request says `textOnly`.
+ * files for the chat input, text alone when the request says `textOnly`, and, when it
+ * says `unreadableFile`, the picture or else the files of a paste the page could not read.
  *
  * The answer rides on the ACK, like pickFiles: the webview is waiting on that
  * one request and acts on `text` or `image` the moment they arrive.
@@ -30,6 +31,12 @@ export async function getClipboardHandler(
   // on the clipboard must not be handed to the chat on its behalf (#752).
   const textOnly = message.payload?.textOnly === true;
 
+  // The page was pasted a picture file it is not allowed to read (#793), as happens when
+  // an app puts a path inside its own folder on the clipboard. The picture the clipboard
+  // itself carries stands in for it. Failing that, the files go to the chat the way a drop
+  // of them goes, so a paste never ends with nothing.
+  const unreadableFile = message.payload?.unreadableFile === true;
+
   try {
     const { text, image, files } = await bridge.getClipboard({ workingDir });
     if (textOnly) {
@@ -39,6 +46,23 @@ export async function getClipboardHandler(
         image: null,
       });
       return;
+    }
+    if (unreadableFile) {
+      // A file manager copy names its files in the clipboard's text, and the picture it
+      // carries beside them is the file's icon, not what the file shows (the macOS Finder
+      // puts a document icon there). Such a picture must not stand in for the file. An app
+      // that copies a picture of its own along with a path puts no text beside it.
+      // A picture also never stands in for several files.
+      const pictureIsTheContent = files.length === 0 || (files.length === 1 && text === null);
+      if (image && pictureIsTheContent) {
+        connections.sendTo(connectionId, MessageType.ACK, { requestId: message.requestId, text: null, image });
+        return;
+      }
+      if (files.length === 0) {
+        connections.sendTo(connectionId, MessageType.ACK, { requestId: message.requestId, text: null, image: null });
+        return;
+      }
+      // Files are left to the branch below, which hands them to the chat.
     }
     if (files.length > 0) {
       // Files copied in a file manager take the way a drop of them takes: the chat already
