@@ -400,6 +400,10 @@
       "label": "Masquer les appels d'outils",
       "description": "Masque les cartes des commandes et des lectures. Les modifications de fichiers, les questions et les plans restent visibles."
     },
+    "inlineVisuals": {
+      "label": "Visualisations dans la conversation",
+      "description": "Autoriser Claude à générer des visualisations interactives, des graphiques et des diagrammes directement dans la conversation."
+    },
     "transcriptViewMode": {
       "label": "Vue de la transcription",
       "description": "Les modes d'affichage contrôlent le niveau de détail qui apparaît dans la transcription du chat.",

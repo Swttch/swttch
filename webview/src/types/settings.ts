@@ -103,6 +103,10 @@ export enum SettingKey {
   // is in hideToolCalls.ts.
   HIDE_TOOL_CALLS = 'hideToolCalls',
 
+  // Whether the CLIs the chat starts get the `visualize` tools, which draw diagrams and small
+  // interactive pages in the reply. Claude Desktop's "Inline visualizations".
+  INLINE_VISUALS = 'inlineVisuals',
+
   // How the chat is drawn: null keeps the released chat UI ("classic"); 'normal' | 'thinking' |
   // 'verbose' are the desktop app's Transcript view modes and all three move the user
   // bubble to the right and drop its collapse and sticky behaviour.
@@ -544,6 +548,7 @@ export interface SettingsState {
   [SettingKey.CHAT_LATEST_PAGES]: number;
   [SettingKey.CHAT_HISTORY_PAGES]: number;
   [SettingKey.HIDE_TOOL_CALLS]: boolean;
+  [SettingKey.INLINE_VISUALS]: boolean;
   [SettingKey.TRANSCRIPT_VIEW_MODE]: TranscriptViewMode | 'classic' | null;
   [SettingKey.RUN_VIEW_PLACEMENT]: RunViewPlacement | null;
   [SettingKey.INCLUDE_NESTED_SESSIONS]: boolean;
@@ -608,6 +613,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
   [SettingKey.CHAT_LATEST_PAGES]: 5,
   [SettingKey.CHAT_HISTORY_PAGES]: 5,
   [SettingKey.HIDE_TOOL_CALLS]: false,
+  [SettingKey.INLINE_VISUALS]: true,
   [SettingKey.TRANSCRIPT_VIEW_MODE]: 'normal',
   [SettingKey.RUN_VIEW_PLACEMENT]: null,
   [SettingKey.INCLUDE_NESTED_SESSIONS]: false,

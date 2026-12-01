@@ -378,7 +378,7 @@ class NodeProcessManager(
         /** Which view of its panel this handler serves; null for one that serves no single view. */
         val viewId: String? get() = null
         suspend fun openUrl(url: String)
-        suspend fun pickFiles(mode: String, multiple: Boolean): List<String>
+        suspend fun pickFiles(mode: String, multiple: Boolean, systemDialogAvailable: Boolean): List<String>?
         /**
          * Ask where to put [contents] and write it there, answering with the path
          * written or null when the user cancelled.

@@ -2,6 +2,8 @@ import type { Bridge, ViewAddress } from './bridge-interface';
 import type { HostClipboardContents, NativeDropEntry } from '../core/types';
 import type { WebSocket } from 'ws';
 import { extractRoutingPath, selectRpcClientIndex } from './rpc-routing';
+import { pickWithWindowsDialog } from './windows-file-dialog';
+import { isPowerShellUsable } from '../core/win-job';
 import { readSettingsFile, readMergedSettings } from '../core/features/settings';
 import { MessageType, type CommitMessageShortcut } from '../shared';
 
@@ -501,7 +503,26 @@ export class JetBrainsBridge implements Bridge {
     mode: 'files' | 'folders' | 'both';
     multiple?: boolean;
   }): Promise<{ paths: string[] }> {
-    const result = await this.request(MessageType.PICK_FILES, options as unknown as Record<string, unknown>);
+    const { mode, multiple = true } = options;
+    // On Windows files are picked in one window whatever the IDE version, the one standalone
+    // mode opens. The IDE answers that it is this backend's to open, unless the person cannot
+    // see this machine's screen.
+    const systemDialogAvailable = process.platform === 'win32' && isPowerShellUsable();
+    const result = await this.request(MessageType.PICK_FILES, { mode, multiple, systemDialogAvailable });
+    if (result['useSystemDialog'] === true) {
+      try {
+        const picked = await pickWithWindowsDialog(mode, multiple);
+        // Written with forward slashes, as the IDE writes its own paths.
+        return { paths: picked.paths.map((path) => path.replace(/\\/g, '/')) };
+      } catch (err) {
+        console.error('[node-backend]', 'The system file window failed, using the IDE window:', err);
+        return this.pathsOf(await this.request(MessageType.PICK_FILES, { mode, multiple, systemDialogAvailable: false }));
+      }
+    }
+    return this.pathsOf(result);
+  }
+
+  private pathsOf(result: Record<string, unknown>): { paths: string[] } {
     const paths = result['paths'];
     return { paths: Array.isArray(paths) ? (paths as string[]) : [] };
   }

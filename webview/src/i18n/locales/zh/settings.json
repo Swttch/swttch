@@ -400,6 +400,10 @@
       "label": "隐藏工具调用",
       "description": "隐藏命令和读取操作的卡片。文件改动、提问和计划仍会显示。"
     },
+    "inlineVisuals": {
+      "label": "对话内可视化",
+      "description": "允许 Claude 直接在对话中生成交互式可视化内容、图表和示意图。"
+    },
     "transcriptViewMode": {
       "label": "对话记录视图",
       "description": "视图模式控制聊天会话记录中显示的详细程度。",

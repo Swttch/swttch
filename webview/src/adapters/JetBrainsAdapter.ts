@@ -13,6 +13,7 @@ import { readWorkingDirFromUrl } from '@/contexts/workingDirParam';
  */
 export class JetBrainsAdapter implements IdeAdapter {
   readonly type = ClientEnv.JETBRAINS;
+  readonly hostCancelsFrameNavigation = true;
 
   isReady(): boolean {
     return getBridge().isConnected;

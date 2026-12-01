@@ -342,9 +342,12 @@ class NodeBackendService : Disposable {
                 any()?.openUrl(url) ?: warn("openUrl")
             }
 
-            override suspend fun pickFiles(mode: String, multiple: Boolean): List<String> =
-                any()?.pickFiles(mode, multiple)
+            override suspend fun pickFiles(mode: String, multiple: Boolean, systemDialogAvailable: Boolean): List<String>? {
+                // Not `?:` on the answer: a null answer means "the backend opens the window", not "no panel".
+                val panel = any()
                     ?: run { warn("pickFiles"); throw RpcUserFacingException("The file dialog could not be opened: no IDE panel is open for this project") }
+                return panel.pickFiles(mode, multiple, systemDialogAvailable)
+            }
 
             override suspend fun saveFile(suggestedName: String, contents: String): String? =
                 any()?.saveFile(suggestedName, contents) ?: run { warn("saveFile"); null }

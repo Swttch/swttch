@@ -400,6 +400,10 @@
       "label": "Hide tool calls",
       "description": "Hide the cards for commands and lookups. File changes, questions and plans stay visible."
     },
+    "inlineVisuals": {
+      "label": "Inline visualizations",
+      "description": "Allow Claude to generate interactive visualizations, charts, and diagrams directly in the conversation."
+    },
     "transcriptViewMode": {
       "label": "Transcript view",
       "description": "View modes control how much detail appears in the chat transcript.",

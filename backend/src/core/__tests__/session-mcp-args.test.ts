@@ -129,7 +129,7 @@ describe('buildSessionMcpArgs', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(buildSessionMcpArgs(env({ CCG_HOME: blocked }), 'sess-blocked')).toEqual([]);
-    expect(logged).toHaveBeenCalledWith('[node-backend]', expect.stringContaining('session MCP'), expect.anything());
+    expect(logged).toHaveBeenCalledWith('[node-backend]', expect.stringContaining('MCP servers'), expect.anything());
     logged.mockRestore();
   });
 

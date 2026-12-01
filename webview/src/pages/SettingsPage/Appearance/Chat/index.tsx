@@ -1,5 +1,6 @@
 import { SettingSection } from '../../common';
 import { HideToolCallsRow } from './HideToolCallsRow';
+import { InlineVisualsRow } from './InlineVisualsRow';
 import { TranscriptViewModeRow } from './TranscriptViewModeRow';
 import { SpinnerVerbsRow } from './SpinnerVerbsRow';
 import { useTranslation } from '@/i18n';
@@ -12,6 +13,7 @@ export function ChatSection() {
     <SettingSection title={t('appearance.chat.sectionTitle')}>
       <TranscriptViewModeRow />
       <HideToolCallsRow />
+      <InlineVisualsRow />
       <SpinnerVerbsRow />
     </SettingSection>
   );

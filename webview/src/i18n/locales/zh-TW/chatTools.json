@@ -367,5 +367,27 @@
   },
   "sessionLink": {
     "archived": "已封存"
+  },
+  "visual": {
+    "making": "正在製作視覺內容",
+    "made": "已製作視覺內容",
+    "failed": "無法製作視覺內容",
+    "title": "Claude 製作的視覺內容",
+    "readingGuide": "正在讀取視覺指南",
+    "readGuide": "已讀取視覺指南",
+    "readGuideFailed": "無法讀取視覺指南",
+    "showInPane": "在另一個窗格中顯示",
+    "showingInPane": "正在另一個窗格中顯示",
+    "showHere": "在此顯示",
+    "copyImage": "複製為圖片",
+    "downloadHtml": "下載為 HTML",
+    "more": "視覺內容選單",
+    "fold": "收合視覺內容",
+    "unfold": "展開視覺內容",
+    "copied": "圖片已複製",
+    "copyFailed": "無法複製圖片",
+    "saved": "已儲存至 {{path}}",
+    "downloaded": "已下載 {{name}}",
+    "attachFailed": "無法附加檔案"
   }
 }

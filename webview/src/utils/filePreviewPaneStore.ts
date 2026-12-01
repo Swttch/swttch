@@ -1,7 +1,18 @@
-/** The file the preview pane is showing, with the published address when the file is a page the agent published. */
+/** A finished visual from the chat the pane can show: which call drew it, what it is called, and its code. */
+export interface PaneVisual {
+  id: string;
+  title: string;
+  code: string;
+}
+
+/**
+ * What the preview pane is showing: a file, with the published address when the file is a page the agent published,
+ * or a visual from the chat (then there is no file, and the path is empty).
+ */
 export interface FilePreviewTarget {
   path: string;
   publishedUrl?: string;
+  visual?: PaneVisual;
 }
 
 /** One tab of the browser pane: a file, which an address typed into the tab can change to another. */
@@ -71,6 +82,11 @@ export const filePreviewPaneStore = {
     const tab = { id: nextTabId++, path };
     tabs = [...tabs, tab];
     activate(tab);
+  },
+  /** Show a visual from the chat in the pane. Like a published page, it is not a browser tab. */
+  openVisual: (visual: PaneVisual): void => {
+    activeTabId = null;
+    set({ path: '', visual });
   },
   /** A tab with no page yet (the browser's "new tab"); its path is empty until an address is typed into it. */
   openBlankTab: (): void => {

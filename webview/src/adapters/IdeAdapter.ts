@@ -19,6 +19,14 @@ export interface IdeAdapter {
   readonly type: ClientEnv;
 
   /**
+   * Who keeps an inline visual's frames from loading another address: the host, by cancelling the load, or else
+   * the policy of the visual's own pages.
+   * - In JetBrains: the IDE cancels it (its browser crashes when a policy blocks a frame)
+   * - In Browser: false, the browser enforces the policy
+   */
+  readonly hostCancelsFrameNavigation: boolean;
+
+  /**
    * Open a tab/window of its own, whatever is open already.
    * - In JetBrains: Opens a new editor tab via Kotlin bridge
    * - In Browser: Opens a new browser tab
