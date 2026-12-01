@@ -45,7 +45,7 @@ describe('pickWithWindowsDialog', () => {
     await pickWithWindowsDialog('folders', true);
 
     const { script } = launched();
-    expect(script).toContain('FolderBrowserDialog');
+    expect(script).toContain('Ccg.FolderWindow');
     expect(script).toContain('$owner.Show()');
     expect(script).toContain('$dialog.ShowDialog($owner)');
   });

@@ -14,6 +14,9 @@ import { ccgHomeDir } from '../../config/ccg-home';
  *
  * One chunk per request, each ACKed before the next is sent: the ACK is the
  * backpressure, so a multi-gigabyte recording never queues up in the socket.
+ *
+ * A request with `directory: true` carries no bytes: it names an empty folder,
+ * which no file's path would create.
  */
 
 /** Leftover copies older than this are removed when a new upload starts. */
@@ -121,7 +124,8 @@ export async function uploadFileChunkHandler(
     ? sanitizeUploadRelativePath(relativePath)
     : [sanitizeUploadFileName(fileName)];
   const filePath = join(dir, ...segments);
-  const rootPath = segments.length > 1 ? join(dir, segments[0]) : undefined;
+  const isFolder = payload.directory === true;
+  const rootPath = isFolder || segments.length > 1 ? join(dir, segments[0]) : undefined;
   const bytes = Buffer.from(base64, 'base64');
 
   try {
@@ -130,8 +134,12 @@ export async function uploadFileChunkHandler(
       // files must not re-scan the whole directory a thousand times.
       const startedUpload = (await mkdir(dir, { recursive: true })) !== undefined;
       if (startedUpload) void pruneStaleUploads();
-      if (dirname(filePath) !== dir) await mkdir(dirname(filePath), { recursive: true });
-      await writeFile(filePath, bytes);
+      if (isFolder) {
+        await mkdir(filePath, { recursive: true });
+      } else {
+        if (dirname(filePath) !== dir) await mkdir(dirname(filePath), { recursive: true });
+        await writeFile(filePath, bytes);
+      }
     } else {
       // A chunk that does not continue exactly where the file ends means one went
       // missing or arrived twice; appending anyway would silently corrupt the file.

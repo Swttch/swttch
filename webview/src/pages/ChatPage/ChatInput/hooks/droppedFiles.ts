@@ -65,11 +65,21 @@ function readFile(entry: FileSystemFileEntry): Promise<File> {
   return new Promise((resolve, reject) => entry.file(resolve, reject));
 }
 
-/** Every file below a dropped folder, however deep. Empty folders have nothing to carry. */
-export async function collectFolderFiles(directory: FileSystemDirectoryEntry): Promise<FolderFile[]> {
+/** What a dropped folder holds, which is what has to be made again on the other side. */
+export interface FolderContents {
+  files: FolderFile[];
+  /** Folders with nothing in them, as relative paths: no file's path would make them. */
+  emptyFolders: string[];
+}
+
+/** Every file and every empty folder below a dropped folder, however deep. */
+export async function collectFolderContents(directory: FileSystemDirectoryEntry): Promise<FolderContents> {
   const files: FolderFile[] = [];
+  const emptyFolders: string[] = [];
   const walk = async (current: FileSystemDirectoryEntry, prefix: string): Promise<void> => {
-    for (const entry of await readAllEntries(current)) {
+    const children = await readAllEntries(current);
+    if (children.length === 0) emptyFolders.push(prefix);
+    for (const entry of children) {
       const relativePath = `${prefix}/${entry.name}`;
       if (entry.isDirectory) {
         await walk(entry as FileSystemDirectoryEntry, relativePath);
@@ -79,7 +89,7 @@ export async function collectFolderFiles(directory: FileSystemDirectoryEntry): P
     }
   };
   await walk(directory, directory.name);
-  return files;
+  return { files, emptyFolders };
 }
 
 function readBase64(blob: Blob): Promise<string> {
@@ -176,8 +186,12 @@ export function totalBytesOf(files: FolderFile[]): number {
  * copy of that folder. Its files keep their places below it, so the model can
  * walk the copy the way it would walk the original.
  */
-export async function uploadFolder(files: FolderFile[], request: Request, control: UploadControl = {}): Promise<string> {
-  if (files.length === 0) throw new Error('The folder has no files to upload');
+export async function uploadFolder(
+  { files, emptyFolders }: FolderContents,
+  request: Request,
+  control: UploadControl = {},
+): Promise<string> {
+  if (files.length === 0 && emptyFolders.length === 0) throw new Error('There is nothing to upload');
   const uploadId = crypto.randomUUID();
   const total = totalBytesOf(files);
   let sentBefore = 0;
@@ -186,6 +200,20 @@ export async function uploadFolder(files: FolderFile[], request: Request, contro
     const ack = await sendFile(file, request, { uploadId, relativePath }, control, sentBefore, total);
     rootPath = ack.rootPath ?? rootPath;
     sentBefore += file.size;
+  }
+  for (const relativePath of emptyFolders) {
+    if (control.isCancelled?.()) throw new UploadCancelledError();
+    const ack = await request(MessageType.UPLOAD_FILE_CHUNK, {
+      uploadId,
+      fileName: relativePath.slice(relativePath.lastIndexOf('/') + 1),
+      relativePath,
+      directory: true,
+      offset: 0,
+      base64: '',
+      last: true,
+    });
+    if (ack?.status === 'error') throw new Error(ack.error ?? 'Upload failed');
+    rootPath = ack?.rootPath ?? rootPath;
   }
   if (!rootPath) throw new Error('Upload finished without a saved folder path');
   return rootPath;

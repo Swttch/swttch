@@ -127,7 +127,6 @@ Claude gets the **paths of files and folders listed in the order you set**, and 
 ## Limits
 
 - A browser copy is a **snapshot**. Edit the original and you have to attach it again.
-- Dropping an **empty folder** into a browser fails: there is nothing to copy, and the line under the chips names it. Empty subfolders inside a folder are not kept.
 - A **huge folder** (think `node_modules`) is sent file by file and takes as long as that takes. Cancel it with the **×** on its chip.
 - Pasting a **folder** works only where the browser hands the folder over; if it does not, the line under the chips names it.
 - A video the browser cannot play, a picture over 10 MB and a video over 32 MB keep their icon. The file is still attached, only the preview is missing.
