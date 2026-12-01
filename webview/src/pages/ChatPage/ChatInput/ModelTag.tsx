@@ -10,6 +10,11 @@ import { useModelCatalog } from '@/hooks/useModelCatalog';
 import { LoadedMessageType } from '@/types';
 import { ModelInfo } from '@/types/slashCommand';
 import { useTranslation } from '@/i18n';
+import { useSettingsOrNull } from '@/contexts/SettingsContext';
+import type { RotateModelShortcutSettings } from '@/shared';
+import { rotateModelCombos } from '@/utils/rotateModelShortcut';
+import { displayShortcut } from '@/utils/shortcut';
+import { isMac } from '@/config/environment';
 
 /** Fired by the ⌘/Ctrl+Shift+. shortcut to rotate to the next model. */
 export const ROTATE_MODEL_EVENT = 'rotate-model';
@@ -63,6 +68,7 @@ export function ModelTag({ suffix }: { suffix?: ReactNode } = {}) {
   const currentModel = useCurrentModel();
   // Memoized, so the array keeps a stable reference across renders (the rotate effect below depends on `models`).
   const models: ModelInfo[] = useModelCatalog();
+  const appSettings = useSettingsOrNull()?.settings;
 
   useEffect(() => {
     const handleRotate = () => {
@@ -109,14 +115,24 @@ export function ModelTag({ suffix }: { suffix?: ReactNode } = {}) {
     window.dispatchEvent(new CustomEvent(SWITCH_MODEL_EVENT));
   };
 
-  const isMac = navigator.platform.toUpperCase().includes('MAC');
-  const rotateHint = isMac ? '⌘⇧.' : 'Ctrl+Shift+.';
+  // The tooltip names the key that works. The built-in keys keep their short spelling; a recorded combination is drawn
+  // as the settings screen draws it; with the key turned off the tooltip promises none.
+  const rotateSettings = (appSettings ?? {}) as RotateModelShortcutSettings;
+  const rotateCombo = rotateModelCombos(rotateSettings)[0];
+  const rotateHint = !rotateCombo
+    ? null
+    : rotateSettings.rotateModelShortcut === 'custom'
+      ? displayShortcut(rotateCombo)
+      : isMac() ? '⌘⇧.' : 'Ctrl+Shift+.';
+  const switchTitle = rotateHint
+    ? t('chatInput.modelTag.switchModel', { hint: rotateHint })
+    : t('chatInput.modelTag.switchModelNoHint');
 
   return (
     <Tag
       // The label may be ellipsized, so carry the full model name in the
       // tooltip — that is where a truncated custom name stays readable.
-      title={`${label} — ${t('chatInput.modelTag.switchModel', { hint: rotateHint })}`}
+      title={`${label} — ${switchTitle}`}
       // Pressing the tag must not take focus from where it was: the panel it opens hands
       // focus back to that element when it closes, and it should not be this button.
       onMouseDown={(e) => e.preventDefault()}

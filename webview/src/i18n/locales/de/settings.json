@@ -705,6 +705,11 @@
       "label": "Standardmodell",
       "description": "Standardmodell für neue Sitzungen",
       "defaultRecommended": "Standard (empfohlen)",
+      "rotateModel": {
+        "label": "Tastenkürzel für das nächste Modell",
+        "description": "Die Taste, die den Chat auf das nächste Modell umschaltet.",
+        "off": "Aus"
+      },
       "syncToDefault": {
         "label": "Modelländerungen mit der Standardeinstellung synchronisieren",
         "description": "Beim Wechseln des Modells wird auch das CLI-Standardmodell aktualisiert, damit neue Sitzungen es weiter verwenden — genau wie /model in der CLI. Ausgeschaltet gilt die Änderung nur für die aktuelle Sitzung"

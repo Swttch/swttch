@@ -18,6 +18,11 @@ interface Props {
   isOverridden?: boolean;
   isInherited?: boolean;
   onResetToGlobal?: () => void;
+  /**
+   * Whether the recorder accepts Shift on its own as the modifier. Composer keys do (Shift+Enter breaks the line); a key
+   * that works anywhere in the chat must not, or it would swallow the capital letters typed into the prompt.
+   */
+  allowShiftAlone?: boolean;
 }
 
 /**
@@ -46,6 +51,7 @@ export function ShortcutChoiceRow(props: Props) {
     isOverridden,
     isInherited,
     onResetToGlobal,
+    allowShiftAlone = true,
   } = props;
 
   return (
@@ -63,7 +69,7 @@ export function ShortcutChoiceRow(props: Props) {
               value={custom}
               onChange={onCustomChange}
               ariaLabel={label}
-              allowShiftAlone
+              allowShiftAlone={allowShiftAlone}
             />
           )}
           <Select

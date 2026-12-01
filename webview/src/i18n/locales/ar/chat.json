@@ -140,6 +140,7 @@
     },
     "modelTag": {
       "switchModel": "تبديل النموذج ({{hint}})",
+      "switchModelNoHint": "تبديل النموذج",
       "setModelNotification": "تعيين النموذج إلى {{model}}"
     },
     "placeholder": {
