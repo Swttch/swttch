@@ -388,6 +388,8 @@ export enum MessageType {
   CREATE_PROJECT_ACCOUNT = 'CREATE_PROJECT_ACCOUNT',
   /** Take a project's own Claude account away so it follows the global login again (`{ workingDir }`). inbound webview→backend */
   DELETE_PROJECT_ACCOUNT = 'DELETE_PROJECT_ACCOUNT',
+  /** Stop the CREATE_PROJECT_ACCOUNT sign-in this connection has waiting, because the user closed its window. inbound webview→backend */
+  CANCEL_PROJECT_ACCOUNT = 'CANCEL_PROJECT_ACCOUNT',
 
   // -- Diff review (request side) --
   /** Open a proposed diff in the IDE diff viewer. */
