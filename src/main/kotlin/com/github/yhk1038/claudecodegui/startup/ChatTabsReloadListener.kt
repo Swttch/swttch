@@ -47,7 +47,7 @@ class ChatTabsReloadListener : DynamicPluginListener {
                 .filterIsInstance<ClaudeCodeVirtualFile>()
                 .map { it.tabId }
                 .toSet()
-            val editorTabMode = SettingsManager.getInstance().getHostMode() == HostMode.EDITOR_TAB
+            val editorTabMode = SettingsManager.getInstance().getHostMode(project) == HostMode.EDITOR_TAB
             val order = ReloadedTabsSnapshot.selectOpenTabs(recorded, openEditorTabIds, editorTabMode)
             val panes = if (editorTabMode) EditorPanes.paneIndexByTabId(project) else emptyMap()
             val tabs = order.map { tabId ->
@@ -102,7 +102,7 @@ class ChatTabsReloadListener : DynamicPluginListener {
                 for (tab in tabs) host.openOrFocus(project, tab.tabId, tab.path, tab.title)
                 // Tabs that sat in another pane are opened in the active one; put
                 // them back. Only tabs of an editor-tab host can be in a pane.
-                if (SettingsManager.getInstance().getHostMode() == HostMode.EDITOR_TAB) {
+                if (SettingsManager.getInstance().getHostMode(project) == HostMode.EDITOR_TAB) {
                     EditorPanes.moveToSecondPane(project, ReloadedTabsSnapshot.tabsForSecondPane(tabs))
                 }
             }

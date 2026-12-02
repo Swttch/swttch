@@ -5,6 +5,7 @@ import com.github.yhk1038.claudecodegui.hosting.HostModeCache
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.project.Project
 import kotlinx.serialization.json.*
 import java.io.File
 import java.nio.file.Path
@@ -156,7 +157,7 @@ class SettingsManager {
      * 캐싱하고, 라우팅([com.github.yhk1038.claudecodegui.hosting.ChatHostRouter.currentHost])은
      * 그 캐시를 동기로 읽는다. 캐시가 비어 있으면(아직 푸시 전) [HostMode.EDITOR_TAB] 폴백.
      */
-    fun getHostMode(): HostMode = HostModeCache.read()
+    fun getHostMode(project: Project): HostMode = HostModeCache.read(project.basePath)
 
     // ---- Private helpers (lock 내부에서만 호출) ----
 

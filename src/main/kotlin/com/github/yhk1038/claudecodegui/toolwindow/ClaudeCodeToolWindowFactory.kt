@@ -83,7 +83,7 @@ class ClaudeCodeToolWindowFactory : ToolWindowFactory, DumbAware {
         label: JLabel,
         openGate: ReentrancyGate,
     ) {
-        if (SettingsManager.getInstance().getHostMode() == HostMode.TOOL_WINDOW) {
+        if (SettingsManager.getInstance().getHostMode(project) == HostMode.TOOL_WINDOW) {
             ToolWindowHost.getInstance(project).hydrate(toolWindow)
             return
         }

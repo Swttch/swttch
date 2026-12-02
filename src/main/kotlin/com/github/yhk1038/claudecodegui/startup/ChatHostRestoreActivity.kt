@@ -95,7 +95,7 @@ class ChatHostRestoreActivity : ProjectActivity {
         if (!hasSessions) return
 
         // Persistent cache already holds the value → no wait needed.
-        if (HostModeCache.hasCachedValue()) return
+        if (HostModeCache.hasCachedValue(project.basePath)) return
 
         val backend = NodeBackendService.getInstance()
         val backendKey = project.basePath ?: return
@@ -106,7 +106,7 @@ class ChatHostRestoreActivity : ProjectActivity {
         // on idle if the user never opens a chat.
         backend.ensureStarted(backendKey, transientPanelId, NoopRpcHandler)
         try {
-            val mode = HostModeCache.firstPushSignal.await(HOST_MODE_AWAIT_TIMEOUT_MS)
+            val mode = HostModeCache.firstPushSignal.await(project.basePath, HOST_MODE_AWAIT_TIMEOUT_MS)
             logger.info("Resolved hostMode before restore: $mode")
         } finally {
             backend.releasePanel(backendKey, transientPanelId, NoopRpcHandler)

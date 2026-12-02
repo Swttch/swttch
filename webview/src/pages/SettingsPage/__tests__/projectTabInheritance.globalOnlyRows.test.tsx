@@ -59,7 +59,6 @@ vi.mock('@/config/environment', async (importOriginal) => ({
 import { SettingKey } from '@/types/settings';
 import { ChatLoadingNumberRow } from '../General/ChatLoading/ChatLoadingNumberRow';
 import { ChatWindowingRow } from '../General/ChatLoading/ChatWindowingRow';
-import { HostModeRow } from '../General/Basics/HostModeRow';
 import { OpenSettingsRow } from '../General/Basics/OpenSettingsRow';
 import { UiDirectionRow } from '../General/Basics/UiDirectionRow';
 import { AllowAllCommandsRow } from '../Permissions/AllowAllCommands/AllowAllCommandsRow';
@@ -134,14 +133,6 @@ const GLOBAL_ONLY_ROWS: GlobalOnlyRow[] = [
     key: 'openSettingsAs',
     value: 'new-tab',
     expectShows: (c) => expect(c).toHaveTextContent(label('general.openSettings.newTab')),
-  },
-  {
-    name: 'HostModeRow',
-    Row: HostModeRow,
-    control: () => screen.getByRole('button', { name: /./ }),
-    key: 'hostMode',
-    value: 'tool-window',
-    expectShows: (c) => expect(c).toHaveTextContent(label('general.hostMode.sidebar')),
   },
   {
     name: 'AllowAllCommandsRow',

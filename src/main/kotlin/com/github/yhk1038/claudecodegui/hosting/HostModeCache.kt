@@ -37,11 +37,29 @@ object HostModeCache {
         fun write(raw: String)
     }
 
-    /** Production [Store] backed by the application-level [PropertiesComponent]. */
-    private object PropertiesComponentStore : Store {
-        override fun read(): String? = PropertiesComponent.getInstance().getValue(KEY)
-        override fun write(raw: String) = PropertiesComponent.getInstance().setValue(KEY, raw)
+    /** Production [Store] backed by the application-level [PropertiesComponent], under [key]. */
+    private class PropertiesComponentStore(private val key: String) : Store {
+        override fun read(): String? = PropertiesComponent.getInstance().getValue(key)
+        override fun write(raw: String) = PropertiesComponent.getInstance().setValue(key, raw)
     }
+
+    /**
+     * What one project sees (issue #713). Each project window has its own backend socket and the backend pushes the
+     * value that applies to that project (its own override, or else the global one), so the cache keeps one entry
+     * per project. Writing touches only that project's entry, so another project, or another JetBrains product that
+     * shares the same settings file, is never flipped. Reading falls back to [global], the single value cached
+     * before the entries became per project, until the first push for the project arrives.
+     */
+    internal class ProjectStore(private val project: Store, private val global: Store) : Store {
+        override fun read(): String? = project.read() ?: global.read()
+        override fun write(raw: String) = project.write(raw)
+    }
+
+    private val globalStore: Store = PropertiesComponentStore(KEY)
+
+    private fun storeFor(projectPath: String?): Store =
+        if (projectPath.isNullOrBlank()) globalStore
+        else ProjectStore(PropertiesComponentStore("$KEY.project.$projectPath"), globalStore)
 
     /**
      * Resolve the cached [HostMode] from [store]. An empty cache (no push received
@@ -53,19 +71,19 @@ object HostModeCache {
     /** Persist the raw `hostMode` string pushed by the backend into [store]. */
     fun update(store: Store, raw: String) = store.write(raw)
 
-    /** Read the cached host mode from the production PropertiesComponent store. */
-    fun read(): HostMode = read(PropertiesComponentStore)
+    /** Read the host mode that applies to the project at [projectPath] from the production store. */
+    fun read(projectPath: String?): HostMode = read(storeFor(projectPath))
 
     /**
-     * True when the production store already holds a pushed `hostMode` (any value).
+     * True when the production store already holds a pushed `hostMode` for [projectPath] (any value).
      * The startup restore path uses this to skip the first-push wait once a value
      * has ever been cached — persistence makes that the common case.
      */
-    fun hasCachedValue(): Boolean = PropertiesComponentStore.read() != null
+    fun hasCachedValue(projectPath: String?): Boolean = storeFor(projectPath).read() != null
 
-    /** Cache the raw host-mode string pushed by the backend into the production store. */
-    fun update(raw: String) {
-        update(PropertiesComponentStore, raw)
+    /** Cache the raw host-mode string the backend pushed for the project at [projectPath]. */
+    fun update(raw: String, projectPath: String?) {
+        update(storeFor(projectPath), raw)
         // Wake anyone parked in [Signal.await] on the very first push (issue #7 / PR #146).
         firstPushSignal.complete()
     }
@@ -109,8 +127,8 @@ object HostModeCache {
             return read(store)
         }
 
-        /** Await against the production [PropertiesComponentStore] (see [await]). */
-        suspend fun await(timeoutMs: Long): HostMode = await(PropertiesComponentStore, timeoutMs)
+        /** Await against the production store of the project at [projectPath] (see [await]). */
+        suspend fun await(projectPath: String?, timeoutMs: Long): HostMode = await(storeFor(projectPath), timeoutMs)
     }
 
     /**

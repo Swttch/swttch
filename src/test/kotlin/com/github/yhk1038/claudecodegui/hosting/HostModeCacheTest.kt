@@ -59,3 +59,35 @@ class HostModeCacheTest {
         assertEquals(HostMode.EDITOR_TAB, HostModeCache.read(store))
     }
 }
+
+/** Per-project entries (issue #713): one project's push must not change what another project reads. */
+class HostModeProjectStoreTest {
+
+    private class FakeStore(var value: String? = null) : HostModeCache.Store {
+        override fun read(): String? = value
+        override fun write(raw: String) { value = raw }
+    }
+
+    @Test
+    fun `a project without its own entry reads the older shared value`() {
+        val store = HostModeCache.ProjectStore(FakeStore(), FakeStore("tool-window"))
+        assertEquals(HostMode.TOOL_WINDOW, HostModeCache.read(store))
+    }
+
+    @Test
+    fun `a project's own entry wins over the shared value`() {
+        val store = HostModeCache.ProjectStore(FakeStore("editor-tab"), FakeStore("tool-window"))
+        assertEquals(HostMode.EDITOR_TAB, HostModeCache.read(store))
+    }
+
+    @Test
+    fun `writing for one project leaves the shared value and other projects untouched`() {
+        val shared = FakeStore("editor-tab")
+        val a = FakeStore()
+        val b = FakeStore()
+        HostModeCache.update(HostModeCache.ProjectStore(a, shared), "tool-window")
+        assertEquals(HostMode.TOOL_WINDOW, HostModeCache.read(HostModeCache.ProjectStore(a, shared)))
+        assertEquals(HostMode.EDITOR_TAB, HostModeCache.read(HostModeCache.ProjectStore(b, shared)))
+        assertEquals("editor-tab", shared.value)
+    }
+}
