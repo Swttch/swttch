@@ -76,7 +76,7 @@ export function newAccountPoolId(): string {
 // handler, the idle timer, a restart request), and with no `await` between creating
 // the temp file and renaming it, none of those can run in between and leave the temp
 // file behind. Only a forced kill or a power cut still can.
-function writeAtomic0600(target: string, content: string): void {
+export function writeAtomic0600(target: string, content: string): void {
   // NOTE: On Windows, POSIX mode 0o600 is not enforced by the filesystem (NTFS
   // ignores the mode bits). Security on Windows relies entirely on the user's ACL.
   // The CLI shares this same limitation and does not apply any Windows-specific ACL
