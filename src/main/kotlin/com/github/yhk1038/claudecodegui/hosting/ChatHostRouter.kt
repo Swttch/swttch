@@ -87,7 +87,7 @@ object ChatHostRouter {
      */
     fun currentHost(project: Project): ChatHost =
         selectHost(
-            SettingsManager.getInstance().getHostMode(),
+            SettingsManager.getInstance().getHostMode(project),
             EditorTabHost,
             ToolWindowHost.getInstance(project),
         )

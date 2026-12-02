@@ -547,7 +547,7 @@ class NodeBackendService : Disposable {
             when (method) {
                 "HOST_MODE_CHANGED" -> {
                     val hostMode = parseHostModeParam(params) ?: return
-                    HostModeCache.update(hostMode)
+                    HostModeCache.update(hostMode, basePath)
                     logger.info("Cached hostMode from backend push: $hostMode (basePath=$basePath)")
                 }
                 else -> logger.warn("Unhandled RPC notification from backend: $method")
