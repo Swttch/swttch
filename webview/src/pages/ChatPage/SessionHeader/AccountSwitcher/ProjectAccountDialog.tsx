@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { XMarkIcon } from '@heroicons/react/24/outline';
+import { ArrowTopRightOnSquareIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { Portal } from '@/components/Portal';
 import { getBridge, LOGIN_REQUEST_TIMEOUT_MS } from '@/api/bridge/Bridge';
@@ -7,10 +7,10 @@ import { getAdapter } from '@/adapters';
 import { useWorkingDir } from '@/contexts/WorkingDirContext';
 import { useBridgeContext } from '@/contexts/BridgeContext';
 import { useAccountQuery } from '@/hooks/queries/useAccountQuery';
-import { LoginUrlModal } from '@/pages/SwitchAccountPage/LoginUrlModal';
+import { LoginCodeInput } from '@/pages/SwitchAccountPage/LoginCodeInput';
 import { MessageType, type AccountListItem } from '@/shared';
-import { AccountAvatar } from './AccountAvatar';
 import { useTranslation } from '@/i18n';
+import { AccountAvatar } from './AccountAvatar';
 
 interface Props {
   /** The saved account the project is being pinned to. */
@@ -18,43 +18,46 @@ interface Props {
   onClose: () => void;
 }
 
-type Phase = 'form' | 'waiting' | 'manual';
+/**
+ * `start`   the first modal: the account, and the button that begins the sign-in.
+ * `verify`  the sign-in as that account is running (the backend reads back who the browser signed in as).
+ * `approve` the second modal: the account was checked; the project's permission is asked for.
+ * `manual`  the second modal where the backend cannot start the terminal that makes the permission:
+ *           the person pastes a token made with `claude setup-token`.
+ */
+type Phase = 'start' | 'verify' | 'approve' | 'manual';
 
 interface CreateResult {
   status: string;
   error?: string;
   /** For ACCOUNT_MISMATCH: the account the browser signed in as instead. */
   signedInAs?: string;
-  /** For PTY_UNAVAILABLE: the browser sign-in had already been checked. */
-  verified?: boolean;
 }
 
 /**
- * Pins a saved account to the open project (#766).
+ * Pins a saved account to the open project (#766), in two modals that take the same place.
  *
- * The account is already chosen (the row whose pin was pressed), so the one thing left is the
- * proof that the project may use it: the user approves once more in the browser, and the backend
- * receives the long-lived token itself, so no terminal is needed. The dialog names the account in
- * its title, because the token does not tell the app whose it is, so the browser has to be signed
- * in as the right one by the person approving.
- *
- * Where the backend cannot start the terminal that sign-in screen needs (Windows can refuse the
- * add-on), the dialog turns into a field for a token made with `claude setup-token`.
+ * The first asks the person to sign in as the pressed account. The backend runs the sign-in and reads
+ * back who the browser signed in as: another account than the one pressed is refused here, in red, and
+ * nothing is pinned. When it is the right account the modal becomes the second, which asks for the
+ * project's permission (`claude setup-token`) and keeps the sign-in page one button away. Both have a
+ * way around the button for a computer that cannot complete it: a code from the browser for the first
+ * (a backend on another computer), a token the person made themselves for the second.
  */
 export function ProjectAccountDialog(props: Props) {
   const { account, onClose } = props;
   const { t } = useTranslation('chat');
+  const { t: tLogin } = useTranslation('switchAccount');
   const { workingDirectory } = useWorkingDir();
   const { refetch } = useAccountQuery();
   const { isConnected } = useBridgeContext();
-  const [phase, setPhase] = useState<Phase>('form');
+  const [phase, setPhase] = useState<Phase>('start');
   const [token, setToken] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
+  const [showCode, setShowCode] = useState(false);
+  const [showToken, setShowToken] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Which of the two browser steps the backend is on: the sign-in as the chosen account, then the approval.
-  const [step, setStep] = useState<'verify' | 'approve'>('verify');
-  const [verified, setVerified] = useState(false);
   const closed = useRef(false);
   const waiting = useRef(false);
   // Set when the connection dropped under a sign-in that was waiting: its answer will never come.
@@ -62,6 +65,7 @@ export function ProjectAccountDialog(props: Props) {
 
   const key = (suffix: string) => `sessionHeader.accountSwitcher.projectAccount.${suffix}`;
   const label = account.emailAddress || account.displayName || '';
+  const inProgress = phase === 'verify' || phase === 'approve';
 
   const finish = () => {
     closed.current = true;
@@ -69,7 +73,7 @@ export function ProjectAccountDialog(props: Props) {
   };
 
   const cancel = () => {
-    // The sign-in the backend is waiting on would otherwise stay open, and approving it later
+    // The sign-in the backend is waiting on would otherwise stay open, and finishing it later
     // would pin the project to an account the user had already walked away from.
     if (waiting.current) {
       getBridge().sendRaw({ type: MessageType.CANCEL_PROJECT_ACCOUNT, payload: {}, timestamp: Date.now() });
@@ -78,16 +82,17 @@ export function ProjectAccountDialog(props: Props) {
   };
 
   // A request in flight when the connection drops is not answered after it comes back (the backend
-  // that was waiting for the approval is gone), so the dialog would wait out the whole timeout.
-  // Ending the wait here lets the user press the button again.
+  // that was waiting is gone), so the dialog would wait out the whole timeout. Ending the wait here
+  // lets the user press the button again.
   useEffect(() => {
-    if (phase !== 'waiting' || isConnected) return;
+    if (!inProgress || isConnected) return;
     abandoned.current = true;
     waiting.current = false;
     setLoginUrl(null);
+    setShowCode(false);
     setError(t(key('dialog.connectionLost')));
-    setPhase('form');
-  }, [phase, isConnected]);
+    setPhase('start');
+  }, [inProgress, isConnected]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -110,30 +115,31 @@ export function ProjectAccountDialog(props: Props) {
     const code = result?.error;
     if (code === 'UNKNOWN_ACCOUNT') return t(key('dialog.unknownAccount'));
     if (code === 'INVALID_TOKEN') return t(key('dialog.invalidToken'));
-    if (code === 'ACCOUNT_MISMATCH') return t(key('dialog.mismatch'), { signedIn: result?.signedInAs ?? '', account: label });
+    if (code === 'ACCOUNT_MISMATCH') {
+      return t(key('dialog.mismatch'), { signedIn: result?.signedInAs ?? '', account: label });
+    }
     if (code === 'VERIFY_FAILED') return t(key('dialog.verifyFailed'));
     return code ?? t(key('dialog.failed'));
   };
 
   const start = async () => {
-    if (!workingDirectory || phase === 'waiting') return;
+    if (!workingDirectory || phase !== 'start') return;
     setError(null);
     setLoginUrl(null);
-    setPhase('waiting');
-    setStep('verify');
-    setVerified(false);
+    setShowCode(false);
+    setPhase('verify');
     waiting.current = true;
     abandoned.current = false;
     const unsubscribe = getBridge().subscribe(MessageType.LOGIN_URL_AVAILABLE, (message) => {
       const url = message.payload?.url as string | undefined;
       if (url) setLoginUrl(url);
     });
-    // The second step has its own sign-in address, so the first one is dropped when it starts.
+    // The second sign-in page has its own address, so the first one is dropped when the second step begins.
     const unsubscribeStep = getBridge().subscribe(MessageType.PROJECT_ACCOUNT_STEP, (message) => {
-      const next = message.payload?.step;
-      if (next === 'verify' || next === 'approve') {
-        setStep(next);
+      if (message.payload?.step === 'approve') {
+        setPhase('approve');
         setLoginUrl(null);
+        setShowCode(false);
       }
     });
     try {
@@ -146,16 +152,16 @@ export function ProjectAccountDialog(props: Props) {
       if (result?.status === 'ok') {
         await succeeded();
       } else if (result?.error === 'PTY_UNAVAILABLE') {
-        setVerified(result.verified === true);
+        setShowToken(true);
         setPhase('manual');
       } else {
         setError(messageFor(result));
-        setPhase('form');
+        setPhase('start');
       }
     } catch (err) {
       if (closed.current || abandoned.current) return;
       setError(err instanceof Error ? err.message : t(key('dialog.failed')));
-      setPhase('form');
+      setPhase('start');
     } finally {
       waiting.current = false;
       unsubscribe();
@@ -202,7 +208,42 @@ export function ProjectAccountDialog(props: Props) {
   const inputClass =
     'w-full px-3 py-2 rounded-lg bg-surface-base border border-border-default text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-border-strong';
   const primaryClass =
-    'w-full py-2.5 rounded-lg bg-accent-claude hover:bg-accent-claude-hover disabled:opacity-50 disabled:cursor-default text-white font-semibold text-sm transition-colors';
+    'w-full py-2.5 rounded-lg bg-accent-claude hover:bg-accent-claude-hover disabled:opacity-50 disabled:cursor-default text-white font-semibold text-sm transition-colors flex items-center justify-center gap-1.5';
+  const linkClass =
+    'w-full text-xs text-text-link hover:underline text-center py-1 bg-transparent border-none cursor-pointer';
+
+  const secondModal = phase === 'approve' || phase === 'manual';
+
+  const codeEntry = showCode ? (
+    <LoginCodeInput onSubmit={submitCode} />
+  ) : (
+    <button onClick={() => setShowCode(true)} className={linkClass}>
+      {tLogin('urlModal.revealCode')}
+    </button>
+  );
+
+  const tokenEntry = showToken ? (
+    <div className="space-y-3">
+      <label className="block text-xs text-text-tertiary">
+        {t(key('dialog.tokenLabel'))}
+        <input
+          type="password"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          placeholder="sk-ant-oat01-…"
+          autoComplete="off"
+          className={`${inputClass} mt-1`}
+        />
+      </label>
+      <button onClick={() => void saveToken()} disabled={token.trim() === '' || saving} className={primaryClass}>
+        {t(key('dialog.saveToken'))}
+      </button>
+    </div>
+  ) : (
+    <button onClick={() => setShowToken(true)} className={linkClass}>
+      {t(key('dialog.tokenLink'))}
+    </button>
+  );
 
   return (
     <Portal>
@@ -214,7 +255,9 @@ export function ProjectAccountDialog(props: Props) {
       >
         <div className="w-full max-w-sm bg-surface-raised border border-border-default rounded-xl shadow-2xl overflow-hidden">
           <div className="flex items-start justify-between gap-2 px-4 pt-4">
-            <h2 className="text-md font-semibold text-text-primary">{t(key('pin'))}</h2>
+            <h2 className="text-md font-semibold text-text-primary">
+              {secondModal ? t(key('dialog.approveTitle')) : t(key('pin'))}
+            </h2>
             <button
               onClick={cancel}
               className="w-6 h-6 shrink-0 flex items-center justify-center rounded text-text-tertiary hover:text-text-secondary hover:bg-surface-hover transition-colors"
@@ -224,7 +267,6 @@ export function ProjectAccountDialog(props: Props) {
           </div>
 
           <div className="px-4 py-4 space-y-3">
-            {/* The account being pinned, under the title and not in it: an address is long and breaks a title in two. */}
             <div className="flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-base px-3 py-2">
               <AccountAvatar account={account} className="w-7 h-7 text-[0.6923rem] shrink-0" />
               <span className="min-w-0 flex-1">
@@ -237,59 +279,59 @@ export function ProjectAccountDialog(props: Props) {
               </span>
             </div>
 
-            <p className="text-sm text-text-secondary leading-relaxed">
-              {phase === 'manual' ? t(key('dialog.manualIntro')) : t(key('dialog.intro'))}
-            </p>
-
-            {phase === 'manual' && verified && (
-              <p className="text-xs text-state-success-fg">{t(key('dialog.verified'), { account: label })}</p>
+            {!secondModal && (
+              <div className="space-y-1">
+                <p className="text-sm font-normal text-text-primary leading-relaxed">{t(key('dialog.verifyIntro1'))}</p>
+                <p className="text-xs font-light text-text-tertiary leading-relaxed">{t(key('dialog.verifyIntro2'))}</p>
+              </div>
             )}
 
+            {phase === 'approve' && (
+              <p className="text-sm font-normal text-text-primary leading-relaxed">{t(key('dialog.approveBody'))}</p>
+            )}
             {phase === 'manual' && (
-              <label className="block text-xs text-text-tertiary">
-                {t(key('dialog.tokenLabel'))}
-                <input
-                  type="password"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder="sk-ant-oat01-…"
-                  autoComplete="off"
-                  className={`${inputClass} mt-1`}
-                />
-              </label>
+              <p className="text-sm font-normal text-text-primary leading-relaxed">{t(key('dialog.manualIntro'))}</p>
             )}
 
             {error && <p className="text-xs text-state-error-fg">{error}</p>}
 
-            {phase === 'form' && (
+            {phase === 'start' && (
               <button onClick={() => void start()} disabled={!workingDirectory} className={primaryClass}>
                 {t(key('dialog.start'))}
               </button>
             )}
 
-            {phase === 'waiting' && (
-              <div className="flex items-center gap-2 text-sm text-text-secondary">
-                <span className="w-4 h-4 border-2 border-border-strong border-t-text-primary rounded-full animate-spin block shrink-0" />
-                {t(key(step === 'verify' ? 'dialog.waitingVerify' : 'dialog.waitingApprove'), { account: label })}
+            {phase === 'verify' && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-sm text-text-secondary">
+                  <span className="w-4 h-4 border-2 border-border-strong border-t-text-primary rounded-full animate-spin block shrink-0" />
+                  {t(key('dialog.waitingVerify'))}
+                </div>
+                {loginUrl !== null && (
+                  <button onClick={() => void openLoginUrl()} className={primaryClass}>
+                    {tLogin('urlModal.openButton')}
+                    <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {codeEntry}
               </div>
             )}
 
-            {phase === 'manual' && (
-              <button
-                onClick={() => void saveToken()}
-                disabled={token.trim() === '' || saving}
-                className={primaryClass}
-              >
-                {t(key('dialog.saveToken'))}
-              </button>
+            {phase === 'approve' && (
+              <div className="space-y-3">
+                <button onClick={() => void openLoginUrl()} disabled={loginUrl === null} className={primaryClass}>
+                  {t(key('dialog.approveButton'))}
+                  <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" />
+                </button>
+                {codeEntry}
+                {tokenEntry}
+              </div>
             )}
+
+            {phase === 'manual' && tokenEntry}
           </div>
         </div>
       </div>
-
-      {phase === 'waiting' && loginUrl !== null && (
-        <LoginUrlModal onOpenUrl={() => void openLoginUrl()} onSubmitCode={submitCode} onClose={cancel} />
-      )}
     </Portal>
   );
 }
