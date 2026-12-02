@@ -4,6 +4,7 @@ import { useAccounts } from '@/hooks/queries/useAccounts';
 import { useAuthContext } from '@/contexts';
 import { AccountSwitcherMenu } from './AccountSwitcherMenu';
 import { AccountAvatar } from './AccountAvatar';
+import { ProjectAccountDialog } from './ProjectAccountDialog';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -17,6 +18,8 @@ export function AccountSwitcher() {
   const { loggedIn } = useAuthContext();
   const { accounts } = useAccounts();
   const [open, setOpen] = useState(false);
+  // Held here rather than in the menu: the menu closes on a click outside it, and the dialog is outside it.
+  const [connectOpen, setConnectOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,7 +49,8 @@ export function AccountSwitcher() {
         )}
       </button>
 
-      {open && <AccountSwitcherMenu onClose={() => setOpen(false)} />}
+      {open && <AccountSwitcherMenu onClose={() => setOpen(false)} onConnectProject={() => setConnectOpen(true)} />}
+      {connectOpen && <ProjectAccountDialog onClose={() => setConnectOpen(false)} />}
     </div>
   );
 }

@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { CheckIcon, PlusIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
+import { CheckIcon, PlusIcon, Cog6ToothIcon, LinkIcon, LinkSlashIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { useRouter } from '@/router/useRouter';
 import { Route } from '@/router/routes';
 import { useAccounts } from '@/hooks/queries/useAccounts';
+import { useAccountQuery } from '@/hooks/queries/useAccountQuery';
+import { useWorkingDir } from '@/contexts/WorkingDirContext';
+import { getBridge } from '@/api/bridge/Bridge';
+import { MessageType } from '@/shared';
 import { openSettingsAt } from '@/utils/openSettingsAt';
 import { AccountAvatar } from './AccountAvatar';
 import { useTranslation } from '@/i18n';
@@ -22,6 +26,8 @@ function relativeTime(ms: number, t: TFunction): string {
 
 interface Props {
   onClose: () => void;
+  /** Opens the dialog that gives this project an account of its own. Rendered by the owner of the menu, which outlives it. */
+  onConnectProject: () => void;
 }
 
 /**
@@ -33,12 +39,29 @@ interface Props {
  * query key), so this opens with the already-loaded list.
  */
 export function AccountSwitcherMenu(props: Props) {
-  const { onClose } = props;
+  const { onClose, onConnectProject } = props;
   const { t } = useTranslation('chat');
   const { navigate } = useRouter();
   const { accounts, switchTo } = useAccounts();
+  const { data: accountState, refetch: refetchAccount } = useAccountQuery();
+  const { workingDirectory } = useWorkingDir();
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A project with an account of its own does not follow the global login, so the saved-account
+  // list below (which changes that login for every other project) is shown but cannot be used here.
+  const projectAccount = accountState?.projectAccount ?? null;
+
+  const handleDisconnect = async () => {
+    if (!workingDirectory) return;
+    try {
+      await getBridge().request(MessageType.DELETE_PROJECT_ACCOUNT, { workingDir: workingDirectory });
+      await refetchAccount();
+      onClose();
+      toast.success(t('sessionHeader.accountSwitcher.projectAccount.disconnected'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('sessionHeader.accountSwitcher.switchFailed'));
+    }
+  };
 
   const handleSwitch = async (id: string) => {
     if (switchingId) return;
@@ -77,7 +100,22 @@ export function AccountSwitcherMenu(props: Props) {
         <p className="text-[0.7692rem] text-state-error-fg px-3 py-2 border-b border-border-default">{error}</p>
       )}
 
-      <div className="max-h-[18rem] overflow-y-auto py-1">
+      {projectAccount && (
+        <div className="px-3 py-2 border-b border-border-default">
+          <div className="flex items-center gap-2">
+            <LinkIcon className="w-4 h-4 shrink-0 text-state-success-fg" />
+            <span className="min-w-0 flex-1 text-[0.8461rem] text-text-primary truncate">{projectAccount.name}</span>
+            <span className="shrink-0 text-[0.6923rem] px-1.5 py-0.5 rounded bg-surface-hover text-text-secondary whitespace-nowrap">
+              {t('sessionHeader.accountSwitcher.projectAccount.badge')}
+            </span>
+          </div>
+          <p className="mt-1 text-[0.7077rem] text-text-tertiary leading-snug">
+            {t('sessionHeader.accountSwitcher.projectAccount.listDisabled')}
+          </p>
+        </div>
+      )}
+
+      <div className={`max-h-[18rem] overflow-y-auto py-1 ${projectAccount ? 'opacity-50' : ''}`}>
         {accounts.length === 0 ? (
           <p className="text-[0.8461rem] text-text-tertiary px-3 py-2">
             {t('sessionHeader.accountSwitcher.noSavedAccounts')}
@@ -88,7 +126,7 @@ export function AccountSwitcherMenu(props: Props) {
             return (
               <button
                 key={account.id}
-                disabled={account.active || switchingId !== null}
+                disabled={account.active || switchingId !== null || projectAccount !== null}
                 onClick={() => void handleSwitch(account.id)}
                 className="w-full flex items-center gap-2 px-3 py-1.5 text-start hover:bg-surface-hover disabled:cursor-default disabled:hover:bg-transparent transition-colors"
               >
@@ -121,6 +159,27 @@ export function AccountSwitcherMenu(props: Props) {
       </div>
 
       <div className="border-t border-border-default py-1">
+        <button
+          onClick={() => {
+            onClose();
+            onConnectProject();
+          }}
+          className="w-full flex items-center gap-2 px-3 py-2 text-[0.8461rem] text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors"
+        >
+          <LinkIcon className="w-4 h-4" />
+          {projectAccount
+            ? t('sessionHeader.accountSwitcher.projectAccount.reconnect')
+            : t('sessionHeader.accountSwitcher.projectAccount.connect')}
+        </button>
+        {projectAccount && (
+          <button
+            onClick={() => void handleDisconnect()}
+            className="w-full flex items-center gap-2 px-3 py-2 text-[0.8461rem] text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors"
+          >
+            <LinkSlashIcon className="w-4 h-4" />
+            {t('sessionHeader.accountSwitcher.projectAccount.disconnect')}
+          </button>
+        )}
         <button
           onClick={() => go(Route.SWITCH_ACCOUNT)}
           className="w-full flex items-center gap-2 px-3 py-2 text-[0.8461rem] text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors"

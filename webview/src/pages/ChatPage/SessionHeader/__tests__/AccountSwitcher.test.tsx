@@ -8,11 +8,21 @@ const { mockSwitchTo, mockNavigate, mockOpenSettingsAt } = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
   mockOpenSettingsAt: vi.fn(),
 }));
+const { mockRequest, mockRefetchAccount } = vi.hoisted(() => ({ mockRequest: vi.fn(), mockRefetchAccount: vi.fn() }));
+let projectAccount: { name: string; createdAt: number } | null = null;
 let loggedIn: boolean | null = true;
 let accounts: AccountListItem[] = [];
 let activeEmail: string | null = null;
 
 vi.mock('@/contexts', () => ({ useAuthContext: () => ({ loggedIn, refetch: vi.fn() }) }));
+vi.mock('@/hooks/queries/useAccountQuery', () => ({
+  useAccountQuery: () => ({ data: { loggedIn: true, account: { loggedIn: true }, projectAccount }, refetch: mockRefetchAccount }),
+}));
+vi.mock('@/contexts/WorkingDirContext', () => ({ useWorkingDir: () => ({ workingDirectory: '/work/a' }) }));
+vi.mock('@/api/bridge/Bridge', () => ({ getBridge: () => ({ request: mockRequest }) }));
+vi.mock('../AccountSwitcher/ProjectAccountDialog', () => ({
+  ProjectAccountDialog: () => <div>project-account-dialog</div>,
+}));
 vi.mock('@/router/useRouter', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
 vi.mock('@/utils/openSettingsAt', () => ({ openSettingsAt: mockOpenSettingsAt }));
 vi.mock('@/hooks/queries/useAccounts', () => ({
@@ -37,6 +47,9 @@ describe('AccountSwitcher', () => {
     mockSwitchTo.mockReset();
     mockNavigate.mockReset();
     mockOpenSettingsAt.mockReset();
+    mockRequest.mockReset();
+    mockRefetchAccount.mockReset();
+    projectAccount = null;
     loggedIn = true;
     activeEmail = 'bek@x.com';
     accounts = [acc('acc-1', 'bek@x.com', true, 'Bek'), acc('acc-2', 'io@x.com', false, 'IO')];
@@ -94,5 +107,36 @@ describe('AccountSwitcher', () => {
     fireEvent.click(screen.getByText('Manage accounts'));
     expect(mockOpenSettingsAt).toHaveBeenCalledWith(Route.SETTINGS_ACCOUNT);
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+  describe('a project with an account of its own (#766)', () => {
+    it('offers to connect one, and opens the dialog from outside the menu', () => {
+      render(<AccountSwitcher />);
+      fireEvent.click(screen.getByTitle('Accounts'));
+      fireEvent.click(screen.getByText('Connect an account for this project…'));
+      // The menu closed itself, yet the dialog it asked for is still there.
+      expect(screen.queryByText('Add account')).toBeNull();
+      expect(screen.getByText('project-account-dialog')).toBeInTheDocument();
+    });
+
+    it('names the account, marks it as this project only, and does not let the saved list switch anything', () => {
+      projectAccount = { name: 'Work', createdAt: 1 };
+      render(<AccountSwitcher />);
+      fireEvent.click(screen.getByTitle('Accounts'));
+      expect(screen.getByText('Work')).toBeInTheDocument();
+      expect(screen.getByText('This project only')).toBeInTheDocument();
+      fireEvent.click(screen.getAllByText('IO')[0].closest('button')!);
+      expect(mockSwitchTo).not.toHaveBeenCalled();
+      expect(screen.getByText("Reconnect this project's account…")).toBeInTheDocument();
+    });
+
+    it('disconnects the account for this project and refreshes the account state', async () => {
+      projectAccount = { name: 'Work', createdAt: 1 };
+      mockRequest.mockResolvedValue({ status: 'ok' });
+      render(<AccountSwitcher />);
+      fireEvent.click(screen.getByTitle('Accounts'));
+      fireEvent.click(screen.getByText("Disconnect this project's account"));
+      await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('DELETE_PROJECT_ACCOUNT', { workingDir: '/work/a' }));
+      await waitFor(() => expect(mockRefetchAccount).toHaveBeenCalled());
+    });
   });
 });

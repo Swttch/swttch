@@ -277,6 +277,28 @@
         "hoursAgo": "{{count}}時間前",
         "minutesAgo": "{{count}}分前",
         "justNow": "たった今"
+      },
+      "projectAccount": {
+        "badge": "このプロジェクト専用",
+        "connect": "このプロジェクト用のアカウントを接続…",
+        "reconnect": "このプロジェクトのアカウントを再接続…",
+        "disconnect": "このプロジェクトのアカウントを切断",
+        "disconnected": "このプロジェクトは全体のログインを使います",
+        "connected": "{{name}} をこのプロジェクトのアカウントにしました",
+        "listDisabled": "このプロジェクトは専用アカウントを使うため、下の保存済みアカウントはここでは使われません。",
+        "dialog": {
+          "title": "このプロジェクトのアカウント",
+          "intro": "このプロジェクトで使う Claude アカウントでサインインしてください。ブラウザが開きます。ターミナルは不要です。",
+          "manualIntro": "このコンピューターでは、ここからサインイン画面を開始できません。ターミナルで `claude setup-token` を一度実行し、表示されたトークンを下に貼り付けてください。",
+          "nameLabel": "アカウント名",
+          "namePlaceholder": "例: 仕事",
+          "start": "ブラウザでサインイン",
+          "waiting": "ブラウザでの承認を待っています…",
+          "tokenLabel": "トークン",
+          "saveToken": "保存",
+          "invalidToken": "Claude のトークンの形式ではありません。",
+          "failed": "アカウントを接続できませんでした。"
+        }
       }
     },
     "sessionDropdown": {

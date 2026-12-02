@@ -277,6 +277,28 @@
         "hoursAgo": "vor {{count}}Std",
         "minutesAgo": "vor {{count}}Min",
         "justNow": "gerade eben"
+      },
+      "projectAccount": {
+        "badge": "Nur dieses Projekt",
+        "connect": "Konto für dieses Projekt verbinden…",
+        "reconnect": "Konto dieses Projekts neu verbinden…",
+        "disconnect": "Konto dieses Projekts trennen",
+        "disconnected": "Dieses Projekt verwendet jetzt die globale Anmeldung",
+        "connected": "{{name}} ist jetzt das Konto dieses Projekts",
+        "listDisabled": "Dieses Projekt verwendet ein eigenes Konto, daher werden die gespeicherten Konten unten hier nicht verwendet.",
+        "dialog": {
+          "title": "Konto für dieses Projekt",
+          "intro": "Melden Sie sich mit dem Claude-Konto an, das dieses Projekt verwenden soll. Ein Browserfenster öffnet sich; ein Terminal ist nicht nötig.",
+          "manualIntro": "Dieser Computer kann den Anmeldebildschirm von hier aus nicht starten. Führen Sie einmal `claude setup-token` in einem Terminal aus und fügen Sie das Token unten ein.",
+          "nameLabel": "Kontoname",
+          "namePlaceholder": "z. B. Arbeit",
+          "start": "Browser zur Anmeldung öffnen",
+          "waiting": "Warten auf Ihre Bestätigung im Browser…",
+          "tokenLabel": "Token",
+          "saveToken": "Speichern",
+          "invalidToken": "Das sieht nicht wie ein Claude-Token aus.",
+          "failed": "Das Konto konnte nicht verbunden werden."
+        }
       }
     },
     "sessionDropdown": {

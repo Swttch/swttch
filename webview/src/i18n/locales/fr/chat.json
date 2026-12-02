@@ -277,6 +277,28 @@
         "hoursAgo": "il y a {{count}} h",
         "minutesAgo": "il y a {{count}} min",
         "justNow": "à l'instant"
+      },
+      "projectAccount": {
+        "badge": "Ce projet uniquement",
+        "connect": "Connecter un compte pour ce projet…",
+        "reconnect": "Reconnecter le compte de ce projet…",
+        "disconnect": "Déconnecter le compte de ce projet",
+        "disconnected": "Ce projet utilise désormais la connexion globale",
+        "connected": "{{name}} est désormais le compte de ce projet",
+        "listDisabled": "Ce projet utilise son propre compte, les comptes enregistrés ci-dessous ne sont donc pas utilisés ici.",
+        "dialog": {
+          "title": "Compte pour ce projet",
+          "intro": "Connectez-vous avec le compte Claude que ce projet doit utiliser. Une fenêtre de navigateur s'ouvre ; aucun terminal n'est nécessaire.",
+          "manualIntro": "Cet ordinateur ne peut pas lancer l'écran de connexion d'ici. Exécutez une fois `claude setup-token` dans un terminal et collez le jeton ci-dessous.",
+          "nameLabel": "Nom du compte",
+          "namePlaceholder": "p. ex. Travail",
+          "start": "Ouvrir le navigateur pour se connecter",
+          "waiting": "En attente de votre approbation dans le navigateur…",
+          "tokenLabel": "Jeton",
+          "saveToken": "Enregistrer",
+          "invalidToken": "Cela ne ressemble pas à un jeton Claude.",
+          "failed": "Impossible de connecter le compte."
+        }
       }
     },
     "sessionDropdown": {

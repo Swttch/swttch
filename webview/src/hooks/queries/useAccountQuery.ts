@@ -1,7 +1,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useBridgeContext } from '@/contexts/BridgeContext';
 import { useWorkingDir } from '@/contexts/WorkingDirContext';
-import { MessageType } from '@/shared';
+import { MessageType, type ProjectAccountInfo } from '@/shared';
 
 /**
  * Raw account payload returned by GET_ACCOUNT (ClaudeAuthStatus + profile API
@@ -30,11 +30,18 @@ export interface AccountData {
 export interface AccountQueryResult {
   loggedIn: boolean;
   account: AccountData | null;
+  /**
+   * The account this project runs with when the user gave it one of its own (#766), else
+   * null: the project follows the global login. Sent beside the CLI's own answer, which
+   * describes whichever credential the CLI ended up using and so says nothing of why.
+   */
+  projectAccount: ProjectAccountInfo | null;
 }
 
 interface RawAccountResponse {
   status?: string;
   account?: AccountData;
+  projectAccount?: ProjectAccountInfo | null;
   error?: string | null;
 }
 
@@ -76,7 +83,11 @@ export function useAccountQuery(): UseQueryResult<AccountQueryResult, Error> {
         workingDir: workingDirectory ?? undefined,
       })) as RawAccountResponse;
       if (result?.status === 'ok' && result.account) {
-        return { loggedIn: result.account.loggedIn === true, account: result.account };
+        return {
+          loggedIn: result.account.loggedIn === true,
+          account: result.account,
+          projectAccount: result.projectAccount ?? null,
+        };
       }
       // status !== 'ok' → undetermined (transient). Throw so react-query keeps the
       // last known state instead of asserting a logout. (#178)
