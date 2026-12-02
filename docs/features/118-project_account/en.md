@@ -22,12 +22,13 @@ The list is in two places, and both work the same way:
 Hold the pointer over a pin to read what it does: "Use only for this project", and for a solid pin "Stop using only for this project".
 
 1. Press the pin of the account you want. A dialog titled **Use only for this project** shows that account in a box under the title.
-2. Press **Approve in the browser**. A browser window opens. Sign in as that account and approve. No terminal is needed.
-3. The dialog closes by itself, and the pin turns solid.
+2. Press **Continue in the browser**. A browser window opens on that account's sign-in page, with its address filled in. If the browser is not signed in as that account, sign in as it. No terminal is needed.
+3. The dialog now asks you to approve this project's use of the account in the browser. Approve it.
+4. The dialog closes by itself, and the pin turns solid.
 
-![The dialog "Use only for this project": a box with the account "Alex Morgan, alex@home.example", the sentence "Approve in the browser so this project can use this account. If the browser is signed in as another account, switch to this one first. No terminal is needed." and the button "Approve in the browser".](./assets/pin-dialog.png)
+![The dialog "Use only for this project": a box with the account "Alex Morgan, alex@work.example", the sentence "Sign in as this account in the browser, then approve. If the browser signs in as another account, it is refused and nothing changes. No terminal is needed." and the button "Continue in the browser".](./assets/pin-dialog.png)
 
-The approval is not tied to the account you pressed. The approval page signs in as whichever account the browser is signed in to at claude.ai, which can be a different one from the account selected in the plugin. The app cannot see which one it was, so look at the box in the dialog, check the browser, and switch the browser to that account first if it is another. If the browser is on a different computer than the one running the plugin (a remote setup), the dialog also shows the sign-in address and a field for the code the browser displays.
+**Only the account you pressed can be pinned.** Before the approval, the app signs in once more as that account and reads back who the browser signed in as. If it is another account, say the one the browser was already signed in to at claude.ai, the dialog refuses with "The browser signed in as … not …. Sign out of … on claude.ai or switch to …, then try again." and nothing is pinned. You do not have to look at the browser to be safe: a wrong account cannot get through. If the browser is on a different computer than the one running the plugin (a remote setup), the dialog also shows the sign-in address and a field for the code the browser displays.
 
 ## What it looks like afterwards
 
@@ -60,7 +61,8 @@ The token is stored in `~/.claude-code-gui/project-accounts.json` (in the folder
 - **Usage numbers.** This kind of token can chat but cannot read plan usage: `/usage` in Claude Code prints no figures for it. Expect the usage figures to be missing for a pinned project.
 - **A token that stops working.** If you revoke the token at [claude.ai/settings/claude-code](https://claude.ai/settings/claude-code), or it expires, Claude Code can quietly fall back to your login when one exists. The project then answers as your login without saying so. Unpin and pin again if the pinned account no longer seems to be the one answering.
 - **A connection that drops while waiting.** If the connection to the plugin's backend is lost while the dialog waits for the approval, the dialog says "The connection was lost. Try again." and the button is available again.
-- **The app cannot check who approved.** The sign-in does not hand the app the account's email, so the pin shows the account you pressed, not the one the browser was signed in as.
+- **Two approvals.** The first signs in as the account you pressed, which is what lets the app check it, and the second gives the project its token. The browser is already signed in as that account by then, so the second is usually a single click.
+- **The token screen cannot check the account.** When the dialog asks you to paste a token you made yourself (the case above), the app has already checked the browser sign-in, but it cannot see whose token you paste.
 - **Sessions, settings and history are shared.** This is the point, but it also means two accounts' conversations sit in the same Claude folder.
 
 ## How it was checked
