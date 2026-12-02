@@ -13,6 +13,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@homebridge/node-pty-prebuilt-multiarch": "^0.15.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "bowser": "^2.14.1",
     "https-proxy-agent": "^9.1.0",
