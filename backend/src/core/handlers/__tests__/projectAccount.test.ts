@@ -162,3 +162,32 @@ describe('deleteProjectAccountHandler (#766)', () => {
     expect(acks()[0].payload).toMatchObject({ status: 'ok', projectAccount: null });
   });
 });
+
+describe('createProjectAccountHandler with a pasted token (#766)', () => {
+  it('stores a token the user made themselves, without starting a terminal', async () => {
+    await createProjectAccountHandler(
+      'c1',
+      request({ workingDir: '/work/a', name: 'Work', token: `  ${TOKEN}\n` }),
+      connections,
+      bridge,
+    );
+    expect(fake.spawnArgs).toBeNull();
+    expect(readProjectAccountToken('/work/a')).toBe(TOKEN);
+    expect(acks()[0].payload).toMatchObject({ status: 'ok' });
+    expect(JSON.stringify(sent)).not.toContain(TOKEN);
+  });
+
+  it('works on a computer where no terminal can be loaded', async () => {
+    fake.available = false;
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work', token: TOKEN }), connections, bridge);
+    expect(readProjectAccountToken('/work/a')).toBe(TOKEN);
+  });
+
+  it('refuses text that is not a token, and keeps what the project had', async () => {
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work', token: TOKEN }), connections, bridge);
+    sent.length = 0;
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work', token: 'sk-ant-oat01-short' }), connections, bridge);
+    expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'INVALID_TOKEN' });
+    expect(readProjectAccountToken('/work/a')).toBe(TOKEN);
+  });
+});

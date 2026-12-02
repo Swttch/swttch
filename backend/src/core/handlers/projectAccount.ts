@@ -22,6 +22,9 @@ import { extractOAuthUrl } from './login';
  * command runs against a throwaway one, so the global login stays what it was.
  */
 
+/** What a token made by `claude setup-token` looks like; anything else is a mistyped paste. */
+const MANUAL_TOKEN_PATTERN = /^sk-ant-oat01-[A-Za-z0-9_-]{20,}$/;
+
 /** How long the user has to approve before the attempt is given up. */
 const APPROVAL_TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -54,7 +57,7 @@ export async function createProjectAccountHandler(
   connections: ConnectionManager,
   _bridge: Bridge,
 ): Promise<void> {
-  const payload = message.payload as { workingDir?: string; name?: string } | undefined;
+  const payload = message.payload as { workingDir?: string; name?: string; token?: string } | undefined;
   const workingDir = payload?.workingDir;
   const name = payload?.name?.trim() ?? '';
   if (!workingDir) {
@@ -63,6 +66,24 @@ export async function createProjectAccountHandler(
   }
   if (!name) {
     errorAck(connections, connectionId, message, 'Missing account name.');
+    return;
+  }
+  // The user already has a token (made with `claude setup-token` in a terminal). This is the way
+  // for a computer that cannot start the terminal the sign-in screen needs: Windows can refuse to
+  // load the add-on (Smart App Control), and there is no way around that from here.
+  if (payload?.token !== undefined) {
+    const token = payload.token.trim();
+    if (!MANUAL_TOKEN_PATTERN.test(token)) {
+      errorAck(connections, connectionId, message, 'INVALID_TOKEN');
+      return;
+    }
+    try {
+      const projectAccount = saveProjectAccount(workingDir, name, token);
+      connections.sendTo(connectionId, MessageType.ACK, { requestId: message.requestId, status: 'ok', projectAccount });
+      connections.broadcastToAll(MessageType.ACCOUNTS_CHANGED, {});
+    } catch (err) {
+      errorAck(connections, connectionId, message, err instanceof Error ? err.message : String(err));
+    }
     return;
   }
   const pty = loadNodePty();
