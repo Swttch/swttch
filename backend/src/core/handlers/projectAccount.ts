@@ -114,8 +114,13 @@ export async function createProjectAccountHandler(
       // by line breaks, which the URL match could not read across.
       term = pty.spawn(file, args, { name: 'xterm-256color', cols: 1000, rows: 30, cwd: workingDir, env });
     } catch (err) {
+      // The add-on is loaded by its first spawn, not by loadNodePty(), so this is where a
+      // computer that refuses its native file shows up (Windows with Smart App Control
+      // blocks it). A program that cannot be found fails later, through the terminal's exit,
+      // so a throw here always means no terminal could be started: the same answer as above.
+      console.error('[project-account] could not start a terminal:', err instanceof Error ? err.message : err);
       rmSync(configDir, { recursive: true, force: true });
-      errorAck(connections, connectionId, message, err instanceof Error ? err.message : String(err));
+      errorAck(connections, connectionId, message, 'PTY_UNAVAILABLE');
       resolve();
       return;
     }

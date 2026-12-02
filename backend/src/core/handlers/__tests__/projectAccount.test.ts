@@ -22,6 +22,7 @@ const fake = vi.hoisted(() => ({
     killed: boolean;
   },
   available: true,
+  spawnThrows: false,
   spawnArgs: null as null | { file: string; args: string[]; env: Record<string, string> },
 }));
 vi.mock('../../features/node-pty', () => ({
@@ -29,6 +30,8 @@ vi.mock('../../features/node-pty', () => ({
     fake.available
       ? {
           spawn: (file: string, args: string[], options: { env: Record<string, string> }) => {
+            // The add-on loads its native file on the first spawn, which is where a refusal surfaces.
+            if (fake.spawnThrows) throw new Error('Failed to load native module conpty.node');
             let onData: Listener<string> = () => undefined;
             let onExit: Listener<{ exitCode: number }> = () => undefined;
             const term = {
@@ -81,6 +84,7 @@ beforeEach(() => {
   sent.length = 0;
   fake.term = null;
   fake.available = true;
+  fake.spawnThrows = false;
   fake.spawnArgs = null;
 });
 afterEach(() => {
@@ -139,6 +143,12 @@ describe('createProjectAccountHandler (#766)', () => {
 
   it('answers PTY_UNAVAILABLE when no terminal can be loaded, so the screen can offer the manual way', async () => {
     fake.available = false;
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'PTY_UNAVAILABLE' });
+  });
+
+  it('answers PTY_UNAVAILABLE when the terminal loads but its native file is refused at the first spawn', async () => {
+    fake.spawnThrows = true;
     await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
     expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'PTY_UNAVAILABLE' });
   });
