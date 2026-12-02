@@ -390,6 +390,8 @@ export enum MessageType {
   DELETE_PROJECT_ACCOUNT = 'DELETE_PROJECT_ACCOUNT',
   /** Stop the CREATE_PROJECT_ACCOUNT sign-in this connection has waiting, because the user closed its window. inbound webview→backend */
   CANCEL_PROJECT_ACCOUNT = 'CANCEL_PROJECT_ACCOUNT',
+  /** Which part of a CREATE_PROJECT_ACCOUNT the backend is waiting on now: `verify` (the browser signing in as the chosen account) or `approve` (the project's token) (`{ requestId, step }`). outbound backend→webview */
+  PROJECT_ACCOUNT_STEP = 'PROJECT_ACCOUNT_STEP',
 
   // -- Diff review (request side) --
   /** Open a proposed diff in the IDE diff viewer. */

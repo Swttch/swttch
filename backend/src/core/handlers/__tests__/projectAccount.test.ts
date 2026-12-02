@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync } from 'fs';
+import { existsSync, mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -7,17 +7,50 @@ import { join } from 'path';
 // (The rest of the module stays real: the project store writes its file through it.)
 vi.mock('../../features/account-store', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../features/account-store')>()),
-  readRegistry: async () => ({ current: null, accounts: { 'acc-1': {} }, accountPools: [], accountOrder: [] }),
+  readRegistry: async () => ({ current: null, accounts: { 'acc-1': { emailAddress: 'a@x.com' } }, accountPools: [], accountOrder: [] }),
 }));
 
-vi.mock('../../claude', () => ({
-  Claude: {
-    command: 'claude',
-    env: { PATH: '/bin' },
-    applyConfigDir: vi.fn().mockResolvedValue(undefined),
-    authStripEnv: vi.fn().mockResolvedValue({ CLAUDE_CODE_OAUTH_TOKEN: undefined }),
-  },
+// How the stand-in `claude auth login` ends: as the account that was pressed, as another one,
+// failing, or never (until the test stops it).
+const login = vi.hoisted(() => ({
+  mode: 'ok' as 'ok' | 'other' | 'fail' | 'hang',
+  spawnCalls: [] as Array<{ args: string[]; env: Record<string, string | undefined> }>,
+  killed: 0,
 }));
+vi.mock('../../claude', async () => {
+  const { EventEmitter } = await import('events');
+  const { writeFileSync } = await import('fs');
+  const { join: joinPath } = await import('path');
+  return {
+    Claude: {
+      command: 'claude',
+      env: { PATH: '/bin' },
+      applyConfigDir: vi.fn().mockResolvedValue(undefined),
+      authStripEnv: vi.fn().mockResolvedValue({ CLAUDE_CODE_OAUTH_TOKEN: undefined }),
+      killTree: () => { login.killed += 1; },
+      spawn: (args: string[], options: { env: Record<string, string | undefined> }) => {
+        login.spawnCalls.push({ args, env: options.env });
+        const child = Object.assign(new EventEmitter(), {
+          stdout: new EventEmitter(),
+          stderr: new EventEmitter(),
+          stdin: { write: vi.fn() },
+        });
+        setTimeout(() => {
+          if (login.mode === 'hang') return;
+          child.stdout.emit('data', Buffer.from('Opening browser to sign in\nhttps://claude.com/cai/oauth/authorize?code=true&state=v\n'));
+          if (login.mode === 'fail') {
+            child.emit('close', 1);
+            return;
+          }
+          const email = login.mode === 'other' ? 'b@x.com' : 'a@x.com';
+          writeFileSync(joinPath(String(options.env.CLAUDE_CONFIG_DIR), '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: email } }));
+          child.emit('close', 0);
+        }, 0);
+        return child;
+      },
+    },
+  };
+});
 
 // A stand-in terminal the test drives by hand.
 type Listener<T> = (value: T) => void;
@@ -83,6 +116,10 @@ const bridge = {} as never;
 const request = (payload: Record<string, unknown>) => ({ type: MessageType.CREATE_PROJECT_ACCOUNT, requestId: 'r1', payload }) as never;
 const acks = () => sent.filter((m) => m.type === MessageType.ACK);
 const tick = () => new Promise((r) => setTimeout(r, 5));
+// The terminal is started once the browser sign-in has been checked, so it is not there at once.
+async function waitForTerm(): Promise<void> {
+  for (let i = 0; i < 200 && !fake.term; i += 1) await tick();
+}
 
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'project-account-handler-'));
@@ -93,6 +130,9 @@ beforeEach(() => {
   fake.available = true;
   fake.spawnThrows = false;
   fake.spawnArgs = null;
+  login.mode = 'ok';
+  login.spawnCalls.length = 0;
+  login.killed = 0;
 });
 afterEach(() => {
   cancelProjectAccountIssue('c1');
@@ -104,12 +144,13 @@ afterEach(() => {
 describe('createProjectAccountHandler (#766)', () => {
   it('forwards the sign-in URL, then stores the token and answers without it', async () => {
     const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
-    await tick();
+    await waitForTerm();
     fake.term!.emit('Browser didn\'t open? Use the url below to sign in\r\n' + URL + '\r\n');
     fake.term!.emit(`✓ created\r\n${TOKEN}\x1b[2;1HStore this token securely.`);
     await done;
 
-    expect(sent.find((m) => m.type === MessageType.LOGIN_URL_AVAILABLE)?.payload.url).toBe(URL);
+    // The browser sign-in's address came first; the approval's is the last one forwarded.
+    expect(sent.filter((m) => m.type === MessageType.LOGIN_URL_AVAILABLE).at(-1)?.payload.url).toBe(URL);
     expect(readProjectAccountToken('/work/a')).toBe(TOKEN);
     const ack = acks()[0].payload as { status: string; projectAccount: { accountId: string } };
     expect(ack.status).toBe('ok');
@@ -121,7 +162,7 @@ describe('createProjectAccountHandler (#766)', () => {
 
   it('runs setup-token against a throwaway config directory and without an inherited token', async () => {
     const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
-    await tick();
+    await waitForTerm();
     expect(fake.spawnArgs!.args).toContain('setup-token');
     expect(fake.spawnArgs!.env.CLAUDE_CONFIG_DIR).toContain('swttch-setup-token-');
     expect(fake.spawnArgs!.env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
@@ -131,7 +172,7 @@ describe('createProjectAccountHandler (#766)', () => {
 
   it('answers with an error when the terminal ends without a token', async () => {
     const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
-    await tick();
+    await waitForTerm();
     fake.term!.exit(1);
     await done;
     expect(acks()[0].payload.status).toBe('error');
@@ -140,7 +181,7 @@ describe('createProjectAccountHandler (#766)', () => {
 
   it('hands a pasted code to the waiting terminal', async () => {
     const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
-    await tick();
+    await waitForTerm();
     expect(submitProjectAccountCode('c1', '  abc123  ')).toBe(true);
     expect(fake.term!.written[0]).toBe('abc123');
     cancelProjectAccountIssue('c1');
@@ -176,13 +217,70 @@ describe('createProjectAccountHandler (#766)', () => {
 describe('deleteProjectAccountHandler (#766)', () => {
   it('takes the account away and answers that the project has none', async () => {
     const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
-    await tick();
+    await waitForTerm();
     fake.term!.emit(`${TOKEN}\r\n`);
     await done;
     sent.length = 0;
     await deleteProjectAccountHandler('c1', request({ workingDir: '/work/a' }), connections, bridge);
     expect(readProjectAccountToken('/work/a')).toBeNull();
     expect(acks()[0].payload).toMatchObject({ status: 'ok', projectAccount: null });
+  });
+});
+
+describe('the browser has to be signed in as the account that was pressed (#766)', () => {
+  it('signs in once more as that account, in a throwaway directory, before it asks for the approval', async () => {
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
+    await waitForTerm();
+    const call = login.spawnCalls[0];
+    expect(call.args).toEqual(['auth', 'login', '--claudeai', '--email', 'a@x.com']);
+    expect(String(call.env.CLAUDE_CONFIG_DIR)).toContain('swttch-verify-login-');
+    expect(call.env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+    // Its sign-in address reaches the screen like the approval's does, and the steps come in order.
+    expect(sent.find((m) => m.type === MessageType.LOGIN_URL_AVAILABLE)).toBeTruthy();
+    expect(sent.filter((m) => m.type === MessageType.PROJECT_ACCOUNT_STEP).map((m) => m.payload.step)).toEqual(['verify', 'approve']);
+    fake.term!.exit(1);
+    await done;
+  });
+
+  it('leaves no sign-in behind: the throwaway directory is gone once the check is over', async () => {
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
+    await waitForTerm();
+    expect(existsSync(String(login.spawnCalls[0].env.CLAUDE_CONFIG_DIR))).toBe(false);
+    fake.term!.exit(1);
+    await done;
+  });
+
+  it('refuses another account, says who the browser was signed in as, and starts nothing', async () => {
+    login.mode = 'other';
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
+    expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'ACCOUNT_MISMATCH', signedInAs: 'b@x.com' });
+    expect(fake.spawnArgs).toBeNull();
+    expect(readProjectAccountToken('/work/a')).toBeNull();
+    expect(sent.filter((m) => m.type === MessageType.PROJECT_ACCOUNT_STEP).map((m) => m.payload.step)).toEqual(['verify']);
+  });
+
+  it('ends when the browser sign-in fails or is cancelled', async () => {
+    login.mode = 'fail';
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
+    expect(acks()[0].payload.status).toBe('error');
+    expect(fake.spawnArgs).toBeNull();
+  });
+
+  it('stops the sign-in that is still waiting when the dialog is closed', async () => {
+    login.mode = 'hang';
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
+    for (let i = 0; i < 200 && login.spawnCalls.length === 0; i += 1) await tick();
+    expect(cancelProjectAccountIssue('c1')).toBe(true);
+    await done;
+    expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'Cancelled.' });
+    expect(login.killed).toBeGreaterThan(0);
+    expect(fake.spawnArgs).toBeNull();
+  });
+
+  it('tells the screen the account was verified when only the terminal is missing', async () => {
+    fake.available = false;
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
+    expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'PTY_UNAVAILABLE', verified: true });
   });
 });
 

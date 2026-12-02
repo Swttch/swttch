@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import type { ChildProcess } from 'child_process';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import type { ConnectionManager } from '../../ws/connection-manager';
@@ -30,8 +31,9 @@ const MANUAL_TOKEN_PATTERN = /^sk-ant-oat01-[A-Za-z0-9_-]{20,}$/;
 const APPROVAL_TIMEOUT_MS = 10 * 60 * 1000;
 
 interface ActiveIssue {
-  term: PtyProcess;
-  /** Ends the attempt without a result; the request is answered by whoever called it. */
+  /** Hands a code the user pasted from the browser to whatever is waiting for it. */
+  submit: (code: string) => void;
+  /** Ends the attempt; the request is answered by whoever is waiting on it. */
   stop: () => void;
 }
 
@@ -39,8 +41,108 @@ interface ActiveIssue {
 // closed tab reaches the right terminal.
 const activeIssues = new Map<string, ActiveIssue>();
 
-function errorAck(connections: ConnectionManager, connectionId: string, message: IPCMessage, error: string): void {
-  connections.sendTo(connectionId, MessageType.ACK, { requestId: message.requestId, status: 'error', error });
+function errorAck(
+  connections: ConnectionManager,
+  connectionId: string,
+  message: IPCMessage,
+  error: string,
+  extra?: Record<string, unknown>,
+): void {
+  connections.sendTo(connectionId, MessageType.ACK, { requestId: message.requestId, status: 'error', error, ...extra });
+}
+
+type VerifyResult = { ok: true } | { ok: false; error: string; signedInAs?: string };
+
+/** The email a sign-in left behind in the Claude config directory it ran against, or null. */
+function readSignedInEmail(configDir: string): string | null {
+  try {
+    const config = JSON.parse(readFileSync(join(configDir, '.claude.json'), 'utf-8')) as {
+      oauthAccount?: { emailAddress?: unknown };
+    };
+    const email = config.oauthAccount?.emailAddress;
+    return typeof email === 'string' && email !== '' ? email : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Makes sure the account the browser signs in as is the one the user pressed the pin of (#766).
+ *
+ * The approval that makes a project's token is a page of claude.ai and is given for whichever
+ * account the browser is signed in to there, which the app cannot see. So before asking for that
+ * approval the browser signs in once more, here, with `claude auth login --email <that account>`
+ * (an official option: the login page opens with the address filled in) against a throwaway
+ * Claude config directory, and the account that sign-in ends up as is read back from the
+ * directory. Another account than the one pressed is refused, and nothing is pinned.
+ */
+async function verifyBrowserAccount(
+  connectionId: string,
+  message: IPCMessage,
+  connections: ConnectionManager,
+  workingDir: string,
+  expectedEmail: string,
+): Promise<VerifyResult> {
+  const configDir = mkdtempSync(join(tmpdir(), 'swttch-verify-login-'));
+  const env = { ...(await Claude.authStripEnv(workingDir)), CLAUDE_CONFIG_DIR: configDir };
+  return new Promise<VerifyResult>((resolve) => {
+    let finished = false;
+    let urlForwarded = false;
+    let output = '';
+    let child: ChildProcess | undefined;
+    const entry: ActiveIssue = {
+      submit: (code) => child?.stdin?.write(code.trim() + '\n'),
+      stop: () => end({ ok: false, error: 'Cancelled.' }),
+    };
+    const end = (result: VerifyResult): void => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      if (activeIssues.get(connectionId) === entry) activeIssues.delete(connectionId);
+      try {
+        if (child) Claude.killTree(child);
+      } catch {
+        // Already gone.
+      }
+      // The directory holds the sign-in's token until here.
+      rmSync(configDir, { recursive: true, force: true });
+      resolve(result);
+    };
+    const timer = setTimeout(
+      () => end({ ok: false, error: 'Timed out waiting for the browser sign-in.' }),
+      APPROVAL_TIMEOUT_MS,
+    );
+    activeIssues.set(connectionId, entry);
+
+    const proc = Claude.spawn(['auth', 'login', '--claudeai', '--email', expectedEmail], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env,
+    });
+    child = proc;
+    const scan = (chunk: Buffer): void => {
+      output += chunk.toString();
+      if (urlForwarded) return;
+      const url = extractOAuthUrl(output);
+      if (url) {
+        urlForwarded = true;
+        connections.sendTo(connectionId, MessageType.LOGIN_URL_AVAILABLE, { requestId: message.requestId, url });
+      }
+    };
+    proc.stdout?.on('data', scan);
+    proc.stderr?.on('data', scan);
+    proc.on('error', (err) => end({ ok: false, error: err.message }));
+    proc.on('close', (code) => {
+      if (code !== 0) {
+        end({ ok: false, error: 'Sign-in failed or was cancelled.' });
+        return;
+      }
+      const signedInAs = readSignedInEmail(configDir);
+      if (signedInAs === null) end({ ok: false, error: 'VERIFY_FAILED' });
+      else if (signedInAs.toLowerCase() !== expectedEmail.toLowerCase()) {
+        end({ ok: false, error: 'ACCOUNT_MISMATCH', signedInAs });
+      } else end({ ok: true });
+    });
+  });
 }
 
 /** The program and arguments that start `claude setup-token` inside a terminal on this platform. */
@@ -66,7 +168,8 @@ export async function createProjectAccountHandler(
     return;
   }
   // The account being pinned has to be one of the saved ones: the list is what names it.
-  if (!accountId || !(await readRegistry()).accounts[accountId]) {
+  const account = accountId ? (await readRegistry()).accounts[accountId] : undefined;
+  if (!account) {
     errorAck(connections, connectionId, message, 'UNKNOWN_ACCOUNT');
     return;
   }
@@ -88,15 +191,30 @@ export async function createProjectAccountHandler(
     }
     return;
   }
-  const pty = loadNodePty();
-  if (!pty) {
-    errorAck(connections, connectionId, message, 'PTY_UNAVAILABLE');
-    return;
-  }
   // A second attempt from the same screen replaces the first.
   cancelProjectAccountIssue(connectionId);
-
   await Claude.applyConfigDir(workingDir);
+
+  // First the browser has to be signed in as the account that was pressed, and only that account.
+  connections.sendTo(connectionId, MessageType.PROJECT_ACCOUNT_STEP, { requestId: message.requestId, step: 'verify' });
+  const verified = await verifyBrowserAccount(connectionId, message, connections, workingDir, account.emailAddress);
+  if (!verified.ok) {
+    errorAck(
+      connections,
+      connectionId,
+      message,
+      verified.error,
+      verified.signedInAs ? { signedInAs: verified.signedInAs } : undefined,
+    );
+    return;
+  }
+
+  const pty = loadNodePty();
+  if (!pty) {
+    errorAck(connections, connectionId, message, 'PTY_UNAVAILABLE', { verified: true });
+    return;
+  }
+  connections.sendTo(connectionId, MessageType.PROJECT_ACCOUNT_STEP, { requestId: message.requestId, step: 'approve' });
   // The throwaway config directory keeps `setup-token` from touching the one every project
   // shares; the strip keeps a token inherited from whatever launched the IDE from being used.
   const configDir = mkdtempSync(join(tmpdir(), 'swttch-setup-token-'));
@@ -122,7 +240,7 @@ export async function createProjectAccountHandler(
       // so a throw here always means no terminal could be started: the same answer as above.
       console.error('[project-account] could not start a terminal:', err instanceof Error ? err.message : err);
       rmSync(configDir, { recursive: true, force: true });
-      errorAck(connections, connectionId, message, 'PTY_UNAVAILABLE');
+      errorAck(connections, connectionId, message, 'PTY_UNAVAILABLE', { verified: true });
       resolve();
       return;
     }
@@ -134,7 +252,7 @@ export async function createProjectAccountHandler(
       if (finished) return;
       finished = true;
       clearTimeout(timer);
-      if (activeIssues.get(connectionId)?.term === term) activeIssues.delete(connectionId);
+      if (activeIssues.get(connectionId) === entry) activeIssues.delete(connectionId);
       try {
         term.kill();
       } catch {
@@ -148,10 +266,14 @@ export async function createProjectAccountHandler(
       () => finish(() => errorAck(connections, connectionId, message, 'Timed out waiting for the browser approval.')),
       APPROVAL_TIMEOUT_MS,
     );
-    activeIssues.set(connectionId, {
-      term,
+    const entry: ActiveIssue = {
+      submit: (code) => {
+        term.write(code.trim());
+        setTimeout(() => term.write('\r'), 200);
+      },
       stop: () => finish(() => errorAck(connections, connectionId, message, 'Cancelled.')),
-    });
+    };
+    activeIssues.set(connectionId, entry);
 
     term.onData((data) => {
       raw += data;
@@ -191,8 +313,7 @@ export async function createProjectAccountHandler(
 export function submitProjectAccountCode(connectionId: string, code: string): boolean {
   const issue = activeIssues.get(connectionId);
   if (!issue) return false;
-  issue.term.write(code.trim());
-  setTimeout(() => issue.term.write('\r'), 200);
+  issue.submit(code);
   return true;
 }
 
