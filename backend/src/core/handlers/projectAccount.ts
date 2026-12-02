@@ -9,7 +9,6 @@ import { Claude } from '../claude';
 import { MessageType } from '../../shared';
 import { loadNodePty, type PtyProcess } from '../features/node-pty';
 import { extractSetupToken } from '../features/setup-token';
-import { writeSilentBrowser } from '../features/silent-browser';
 import { saveProjectAccount, removeProjectAccount, readProjectAccountInfo } from '../features/project-account-store';
 import { readRegistry } from '../features/account-store';
 import { extractOAuthUrl } from './login';
@@ -85,8 +84,7 @@ async function verifyBrowserAccount(
   expectedEmail: string,
 ): Promise<VerifyResult> {
   const configDir = mkdtempSync(join(tmpdir(), 'swttch-verify-login-'));
-  // The app opens the sign-in page itself, so the CLI is told to open nothing (features/silent-browser.ts).
-  const env = { ...(await Claude.authStripEnv(workingDir)), CLAUDE_CONFIG_DIR: configDir, BROWSER: writeSilentBrowser(configDir) };
+  const env = { ...(await Claude.authStripEnv(workingDir)), CLAUDE_CONFIG_DIR: configDir };
   return new Promise<VerifyResult>((resolve) => {
     let finished = false;
     let urlForwarded = false;
@@ -225,7 +223,6 @@ export async function createProjectAccountHandler(
     if (typeof value === 'string') env[key] = value;
   }
   env.CLAUDE_CONFIG_DIR = configDir;
-  env.BROWSER = writeSilentBrowser(configDir);
   env.TERM = 'xterm-256color';
   delete env.CLAUDECODE;
 
