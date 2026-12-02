@@ -142,7 +142,7 @@ export function AccountSwitcherMenu(props: Props) {
                   )}
                 </span>
                 <span className="shrink-0 flex items-center">
-                  {account.active ? (
+                  {account.active && !projectAccount ? (
                     <CheckIcon className="w-4 h-4 text-state-success-fg" />
                   ) : busy ? (
                     <span className="w-4 h-4 border-2 border-border-strong border-t-text-primary rounded-full animate-spin block" />

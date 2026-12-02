@@ -118,6 +118,13 @@ describe('AccountSwitcher', () => {
       expect(screen.getByText('project-account-dialog')).toBeInTheDocument();
     });
 
+    it('shows the project account on the button instead of the global login', () => {
+      projectAccount = { name: 'Work', createdAt: 1 };
+      render(<AccountSwitcher />);
+      expect(screen.getByText('WO')).toBeInTheDocument();
+      expect(screen.queryByText('BE')).toBeNull();
+    });
+
     it('names the account, marks it as this project only, and does not let the saved list switch anything', () => {
       projectAccount = { name: 'Work', createdAt: 1 };
       render(<AccountSwitcher />);
