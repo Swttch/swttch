@@ -1,4 +1,4 @@
-# Give a project its own Claude account
+# Pin an account to a project
 
 > Language: **English** · [한국어](./ko.md)
 
@@ -6,47 +6,48 @@
 
 Until now every project on the computer talked to Claude as the same account: the one you were logged in as. Someone who works for two companies, or keeps a personal and a work account, had to switch accounts each time they changed project, and two IDE windows open on two projects could not use two accounts at once ([#766](https://github.com/Swttch/swttch/issues/766)).
 
-Now a project can have an account of its own. Chats in that project use it, chats in every other project keep using your login, and nothing else is split: your settings and your past conversations stay together in the one Claude folder.
+Now you can **pin** one of your saved accounts to a project. Chats in that project use the pinned account, chats in every other project keep using your login, and nothing else is split: your settings and your past conversations stay together in the one Claude folder.
 
-## Give a project its own account
+## Pin an account
 
-There are two places, and they do the same thing.
+Every account in the account list ends in a pin, and it is always drawn: an outline pin where the project is not pinned to that account, a solid one where it is. Press an outline pin to pin that account to the open project.
 
-**The account button in the chat header** (the round picture at the right of the top bar) opens a menu. The last rows now include **Connect an account for this project…**.
+The list is in two places, and both work the same way:
 
-**Settings → Account & Pool** has a box named **Account for this project** above the list of saved accounts.
+- The **account button** in the chat header (the round picture at the right of the top bar) opens the list.
+- **Settings → Account & Pool** has the same pins at the end of each account row.
 
-![The box "Account for this project" at the top of Settings, Account and Pool, with one button, "Connect an account for this project…".](./assets/settings-without-account.png)
+![The account menu: two accounts, each ending in an outline pin, the first with "2d ago" before it and the second with a check mark, then "Add account" and "Manage accounts".](./assets/menu-with-pins.png)
 
-1. Press **Connect an account for this project…**. Give the account a name (the folder name is offered; this is only a label for you, since the sign-in does not tell the app the email).
-2. Press **Open the browser to sign in**. A browser window opens. Sign in with the Claude account this project should use and approve. No terminal is needed.
-3. The window closes by itself, and the project now has its own account.
+Hold the pointer over a pin to read what it does: "Use only for this project", and for a solid pin "Stop using only for this project".
 
-![The dialog "Account for this project": "Sign in with the Claude account this project should use. A browser window opens; no terminal is needed.", a field "Account name" holding "Work", and the button "Open the browser to sign in".](./assets/connect-dialog.png)
+1. Press the pin of the account you want. A dialog names it: **Use alex@home.example for this project**.
+2. Press **Approve in the browser**. A browser window opens. Sign in as that account and approve. No terminal is needed.
+3. The dialog closes by itself, and the pin turns solid.
 
-If the browser is on a different computer than the one running the plugin (a remote setup), the dialog also shows the sign-in address and a field for the code the browser displays.
+![The dialog "Use alex@home.example for this project": "Approve once more in the browser, signed in as this account. A browser window opens; no terminal is needed." and the button "Approve in the browser".](./assets/pin-dialog.png)
+
+The approval is a second sign-in, because the account list keeps your login, which is not something a project can borrow. The app cannot see which account you approve as, so make sure the browser is signed in as the one named in the title. If the browser is on a different computer than the one running the plugin (a remote setup), the dialog also shows the sign-in address and a field for the code the browser displays.
 
 ## What it looks like afterwards
 
-The account button shows the first letters of the project's account name instead of your login, and the menu names it and says it applies to this project only.
+The account button shows the pinned account, the pinned row has the solid pin, and a line at the top says why the others cannot be chosen.
 
-![The top of the account menu: a link icon, "Work", the badge "This project only", and the sentence "This project uses its own account, so the saved accounts below are not used here."](./assets/menu-project-account.png)
+![The account menu of a pinned project: a note "This project uses its pinned account. Switching the login here would change it for every other project, so it is off.", two accounts of which the second has a solid orange pin, then "Add account" and "Manage accounts".](./assets/menu-pinned.png)
 
-The saved accounts under it stay visible but cannot be chosen here: choosing one changes the login the other projects use, which is not what a project with its own account is for. **Add account** and **Manage accounts** still work and still act on your login.
+Choosing another account from the list is off in a pinned project, because that would change the login every other project uses. You can still pin another account, which replaces the pin. **Add account** and **Manage accounts** work as before and act on your login.
 
-![The last rows of the account menu: "Reconnect this project's account…", "Disconnect this project's account", "Add account", "Manage accounts".](./assets/menu-actions.png)
+In Settings the pin sits beside each row's own buttons.
 
-In Settings the box shows the account and the two buttons.
+![Two rows of Settings, Account and Pool. The second has a solid orange pin before "In use"; the first has an outline pin before its "Switch" button.](./assets/settings-pinned.png)
 
-![The box "Account for this project" with a link icon, "Work", the badge "This project only", and the buttons "Reconnect this project's account…" and "Disconnect this project's account".](./assets/settings-with-account.png)
-
-**Disconnect this project's account** hands the project back to your login. A conversation that is already running keeps the account it started with; the change applies to the next one.
+Press the solid pin to hand the project back to your login. A conversation that is already running keeps the account it started with; the change applies to the next one. Removing a saved account unpins every project that was pinned to it.
 
 ## When this computer will not run the sign-in
 
-The sign-in needs the plugin to start Claude Code's sign-in screen in a small hidden terminal. Some computers refuse that. Windows with Smart App Control turned on blocks the unsigned helper file, and this is the case we saw. Then the dialog changes to ask for a token instead:
+The sign-in needs the plugin to start Claude Code's sign-in screen in a small hidden terminal. Some computers refuse that. Windows with Smart App Control turned on blocks the unsigned helper file, and this is the case we saw. Then the dialog asks for a token instead:
 
-![The dialog "Account for this project" asking for a token: "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below.", with fields "Account name" and "Token" and the button "Save".](./assets/connect-dialog-token.png)
+![The dialog "Use alex@home.example for this project" asking for a token: "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below.", a field "Token" and the button "Save".](./assets/pin-dialog-token.png)
 
 Run `claude setup-token` once in any terminal, approve in the browser, and paste the token it prints. The app checks that the text looks like a Claude token and stores it the same way. This is the only path that needs a terminal.
 
@@ -56,11 +57,11 @@ The token is stored in `~/.claude-code-gui/project-accounts.json` (in the folder
 
 ## Limits
 
-- **Usage numbers.** This kind of token can chat but cannot read plan usage: `/usage` in Claude Code prints no figures for it. Expect the usage figures to be missing for a project's own account.
-- **A token that stops working.** If you revoke the token at [claude.ai/settings/claude-code](https://claude.ai/settings/claude-code), or it expires, Claude Code can quietly fall back to your login when one exists. The project then answers as your login without saying so. Use **Reconnect this project's account…** if the account label no longer matches who is answering.
-- **The label is yours.** The sign-in does not hand the app the account's email, so the name in the menu is whatever you typed.
+- **Usage numbers.** This kind of token can chat but cannot read plan usage: `/usage` in Claude Code prints no figures for it. Expect the usage figures to be missing for a pinned project.
+- **A token that stops working.** If you revoke the token at [claude.ai/settings/claude-code](https://claude.ai/settings/claude-code), or it expires, Claude Code can quietly fall back to your login when one exists. The project then answers as your login without saying so. Unpin and pin again if the pinned account no longer seems to be the one answering.
+- **The app cannot check who approved.** The sign-in does not hand the app the account's email, so the pin shows the account you pressed, not the one the browser was signed in as.
 - **Sessions, settings and history are shared.** This is the point, but it also means two accounts' conversations sit in the same Claude folder.
 
 ## How it was checked
 
-In the development browser, with one project given an account and a second project left alone, the second project answered as the saved login while the first answered through its own token. Disconnecting returned the first project to the login ("This project now uses the global login"). A token that was not a Claude token was refused with "That does not look like a Claude token.". The same checks passed for the token dialog on a computer where the helper file was blocked.
+In the development browser, with one project pinned and a second project left alone, the pinned one answered through its own token and the other as the saved login. The pin is drawn on every row without hovering, turns solid and orange when pinned, and the tooltip changes with it. Pressing the solid pin returned the project to the login, and deleting a saved account removed the pin that pointed at it (unit test). A token that was not a Claude token was refused. The same checks passed for the token dialog on a computer where the helper file was blocked.
