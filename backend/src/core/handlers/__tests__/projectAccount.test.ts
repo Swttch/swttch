@@ -165,6 +165,7 @@ describe('createProjectAccountHandler (#766)', () => {
     await waitForTerm();
     expect(fake.spawnArgs!.args).toContain('setup-token');
     expect(fake.spawnArgs!.env.CLAUDE_CONFIG_DIR).toContain('swttch-setup-token-');
+    expect(fake.spawnArgs!.env.BROWSER).toContain('silent-browser');
     expect(fake.spawnArgs!.env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
     fake.term!.exit(1);
     await done;
@@ -234,6 +235,8 @@ describe('the browser has to be signed in as the account that was pressed (#766)
     const call = login.spawnCalls[0];
     expect(call.args).toEqual(['auth', 'login', '--claudeai', '--email', 'a@x.com']);
     expect(String(call.env.CLAUDE_CONFIG_DIR)).toContain('swttch-verify-login-');
+    // The CLI is told to open no browser: the app opens the sign-in page itself, where the person looks.
+    expect(String(call.env.BROWSER)).toContain('silent-browser');
     expect(call.env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
     // Its sign-in address reaches the screen like the approval's does, and the steps come in order.
     expect(sent.find((m) => m.type === MessageType.LOGIN_URL_AVAILABLE)).toBeTruthy();
