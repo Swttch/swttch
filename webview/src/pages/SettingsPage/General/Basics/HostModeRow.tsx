@@ -1,4 +1,4 @@
-import { SettingRow, ScopeGuard } from '../../common';
+import { SettingRow } from '../../common';
 import { Select, type SelectOption } from '@/components/Select';
 import { useSettings } from '@/contexts/SettingsContext';
 import { SettingKey, HostMode } from '@/types/settings';
@@ -11,14 +11,13 @@ import { useIsOverriddenByProject } from '@/utils/settingsScope';
  * Claude Code tool window. Only meaningful inside the JetBrains IDE, so it is
  * hidden in the browser (standalone) runtime.
  *
- * Rendered as a row inside the General app section. Host mode is an IDE-global
- * behaviour (the Kotlin SettingsManager reads it from the global settings file
- * only), so it is always written to the global scope regardless of the active
- * settings scope tab.
+ * Rendered as a row inside the General app section. It is saved to whichever scope
+ * tab is active: the Global tab sets the default for every project, the project tab
+ * sets this project alone (some projects fit a sidebar, others a full editor, #713).
  */
 export function HostModeRow() {
   const isOverridden = useIsOverriddenByProject();
-  const { settings, updateSettingWithScope, scope } = useSettings();
+  const { settings, updateSetting } = useSettings();
   const { t } = useTranslation('settings');
 
   if (!isJetBrains()) return null;
@@ -36,15 +35,13 @@ export function HostModeRow() {
       description={t('general.hostMode.description')}
       isOverridden={isOverridden(SettingKey.HOST_MODE)}
     >
-      <ScopeGuard supportedScope="global" currentScope={scope}>
-        <Select
-          value={hostMode}
-          options={hostModeOptions}
-          ariaLabel={t('general.hostMode.label')}
-          className="bg-surface-overlay border border-border-default rounded-lg px-3 py-1.5 text-sm text-text-primary"
-          onChange={(value) => updateSettingWithScope(SettingKey.HOST_MODE, value as HostMode, 'global')}
-        />
-      </ScopeGuard>
+      <Select
+        value={hostMode}
+        options={hostModeOptions}
+        ariaLabel={t('general.hostMode.label')}
+        className="bg-surface-overlay border border-border-default rounded-lg px-3 py-1.5 text-sm text-text-primary"
+        onChange={(value) => updateSetting(SettingKey.HOST_MODE, value as HostMode)}
+      />
     </SettingRow>
   );
 }
