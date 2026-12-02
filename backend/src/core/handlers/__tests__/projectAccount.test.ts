@@ -3,6 +3,13 @@ import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
+// Only the accounts the user saved can be pinned.
+// (The rest of the module stays real: the project store writes its file through it.)
+vi.mock('../../features/account-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../features/account-store')>()),
+  readRegistry: async () => ({ current: null, accounts: { 'acc-1': {} }, accountPools: [], accountOrder: [] }),
+}));
+
 vi.mock('../../claude', () => ({
   Claude: {
     command: 'claude',
@@ -96,7 +103,7 @@ afterEach(() => {
 
 describe('createProjectAccountHandler (#766)', () => {
   it('forwards the sign-in URL, then stores the token and answers without it', async () => {
-    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
     await tick();
     fake.term!.emit('Browser didn\'t open? Use the url below to sign in\r\n' + URL + '\r\n');
     fake.term!.emit(`✓ created\r\n${TOKEN}\x1b[2;1HStore this token securely.`);
@@ -104,16 +111,16 @@ describe('createProjectAccountHandler (#766)', () => {
 
     expect(sent.find((m) => m.type === MessageType.LOGIN_URL_AVAILABLE)?.payload.url).toBe(URL);
     expect(readProjectAccountToken('/work/a')).toBe(TOKEN);
-    const ack = acks()[0].payload as { status: string; projectAccount: { name: string } };
+    const ack = acks()[0].payload as { status: string; projectAccount: { accountId: string } };
     expect(ack.status).toBe('ok');
-    expect(ack.projectAccount.name).toBe('Work');
+    expect(ack.projectAccount.accountId).toBe('acc-1');
     expect(JSON.stringify(sent)).not.toContain(TOKEN);
     expect(sent.some((m) => m.type === MessageType.ACCOUNTS_CHANGED)).toBe(true);
     expect(fake.term!.killed).toBe(true);
   });
 
   it('runs setup-token against a throwaway config directory and without an inherited token', async () => {
-    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
     await tick();
     expect(fake.spawnArgs!.args).toContain('setup-token');
     expect(fake.spawnArgs!.env.CLAUDE_CONFIG_DIR).toContain('swttch-setup-token-');
@@ -123,7 +130,7 @@ describe('createProjectAccountHandler (#766)', () => {
   });
 
   it('answers with an error when the terminal ends without a token', async () => {
-    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
     await tick();
     fake.term!.exit(1);
     await done;
@@ -132,7 +139,7 @@ describe('createProjectAccountHandler (#766)', () => {
   });
 
   it('hands a pasted code to the waiting terminal', async () => {
-    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
     await tick();
     expect(submitProjectAccountCode('c1', '  abc123  ')).toBe(true);
     expect(fake.term!.written[0]).toBe('abc123');
@@ -143,26 +150,32 @@ describe('createProjectAccountHandler (#766)', () => {
 
   it('answers PTY_UNAVAILABLE when no terminal can be loaded, so the screen can offer the manual way', async () => {
     fake.available = false;
-    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
     expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'PTY_UNAVAILABLE' });
   });
 
   it('answers PTY_UNAVAILABLE when the terminal loads but its native file is refused at the first spawn', async () => {
     fake.spawnThrows = true;
-    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
     expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'PTY_UNAVAILABLE' });
   });
 
-  it('refuses a request without a project or a name', async () => {
-    await createProjectAccountHandler('c1', request({ name: 'Work' }), connections, bridge);
-    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: '  ' }), connections, bridge);
+  it('refuses an account that is not one of the saved ones', async () => {
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-gone', token: TOKEN }), connections, bridge);
+    expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'UNKNOWN_ACCOUNT' });
+    expect(readProjectAccountToken('/work/a')).toBeNull();
+  });
+
+  it('refuses a request without a project or without a saved account', async () => {
+    await createProjectAccountHandler('c1', request({ accountId: 'acc-1' }), connections, bridge);
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: '' }), connections, bridge);
     expect(acks().map((a) => a.payload.status)).toEqual(['error', 'error']);
   });
 });
 
 describe('deleteProjectAccountHandler (#766)', () => {
   it('takes the account away and answers that the project has none', async () => {
-    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
     await tick();
     fake.term!.emit(`${TOKEN}\r\n`);
     await done;
@@ -177,7 +190,7 @@ describe('createProjectAccountHandler with a pasted token (#766)', () => {
   it('stores a token the user made themselves, without starting a terminal', async () => {
     await createProjectAccountHandler(
       'c1',
-      request({ workingDir: '/work/a', name: 'Work', token: `  ${TOKEN}\n` }),
+      request({ workingDir: '/work/a', accountId: 'acc-1', token: `  ${TOKEN}\n` }),
       connections,
       bridge,
     );
@@ -189,14 +202,14 @@ describe('createProjectAccountHandler with a pasted token (#766)', () => {
 
   it('works on a computer where no terminal can be loaded', async () => {
     fake.available = false;
-    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work', token: TOKEN }), connections, bridge);
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1', token: TOKEN }), connections, bridge);
     expect(readProjectAccountToken('/work/a')).toBe(TOKEN);
   });
 
   it('refuses text that is not a token, and keeps what the project had', async () => {
-    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work', token: TOKEN }), connections, bridge);
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1', token: TOKEN }), connections, bridge);
     sent.length = 0;
-    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work', token: 'sk-ant-oat01-short' }), connections, bridge);
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1', token: 'sk-ant-oat01-short' }), connections, bridge);
     expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'INVALID_TOKEN' });
     expect(readProjectAccountToken('/work/a')).toBe(TOKEN);
   });

@@ -1,4 +1,5 @@
 import { Claude } from '../claude';
+import { removeProjectAccountsOfAccount } from './project-account-store';
 import type { AccountListItem, AccountPool, AccountsResult, StoredAccount } from '../../shared';
 import {
   readLiveCredentials,
@@ -240,6 +241,8 @@ async function switchToAccountUnlocked(id: string, shouldSwitch: () => boolean =
 /** Remove a saved account's registry entry and credential snapshot. */
 export async function deleteAccount(id: string): Promise<void> {
   await deleteAccountFiles(id);
+  // Projects pinned to this account go back to the global login (#766).
+  removeProjectAccountsOfAccount(id);
 }
 
 // Serialize credential swaps and account-bound process startup in this backend.

@@ -9,6 +9,7 @@ import { MessageType } from '../../shared';
 import { loadNodePty, type PtyProcess } from '../features/node-pty';
 import { extractSetupToken } from '../features/setup-token';
 import { saveProjectAccount, removeProjectAccount, readProjectAccountInfo } from '../features/project-account-store';
+import { readRegistry } from '../features/account-store';
 import { extractOAuthUrl } from './login';
 
 /**
@@ -57,15 +58,16 @@ export async function createProjectAccountHandler(
   connections: ConnectionManager,
   _bridge: Bridge,
 ): Promise<void> {
-  const payload = message.payload as { workingDir?: string; name?: string; token?: string } | undefined;
+  const payload = message.payload as { workingDir?: string; accountId?: string; token?: string } | undefined;
   const workingDir = payload?.workingDir;
-  const name = payload?.name?.trim() ?? '';
+  const accountId = payload?.accountId ?? '';
   if (!workingDir) {
     errorAck(connections, connectionId, message, 'Missing project path.');
     return;
   }
-  if (!name) {
-    errorAck(connections, connectionId, message, 'Missing account name.');
+  // The account being pinned has to be one of the saved ones: the list is what names it.
+  if (!accountId || !(await readRegistry()).accounts[accountId]) {
+    errorAck(connections, connectionId, message, 'UNKNOWN_ACCOUNT');
     return;
   }
   // The user already has a token (made with `claude setup-token` in a terminal). This is the way
@@ -78,7 +80,7 @@ export async function createProjectAccountHandler(
       return;
     }
     try {
-      const projectAccount = saveProjectAccount(workingDir, name, token);
+      const projectAccount = saveProjectAccount(workingDir, accountId, token);
       connections.sendTo(connectionId, MessageType.ACK, { requestId: message.requestId, status: 'ok', projectAccount });
       connections.broadcastToAll(MessageType.ACCOUNTS_CHANGED, {});
     } catch (err) {
@@ -164,7 +166,7 @@ export async function createProjectAccountHandler(
       if (token) {
         finish(() => {
           try {
-            const projectAccount = saveProjectAccount(workingDir, name, token);
+            const projectAccount = saveProjectAccount(workingDir, accountId, token);
             connections.sendTo(connectionId, MessageType.ACK, {
               requestId: message.requestId,
               status: 'ok',

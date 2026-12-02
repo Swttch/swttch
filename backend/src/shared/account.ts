@@ -48,13 +48,13 @@ export interface AccountPool {
 }
 
 /**
- * The account a project runs with when the user gave it one of its own (#766), as the webview
- * sees it: a name and when it was made. The token that makes it work never leaves the backend.
+ * The account a project is pinned to (#766), as the webview sees it: which saved account, and
+ * when it was pinned. The token that makes it work never leaves the backend.
  */
 export interface ProjectAccountInfo {
-  /** The name the user gave the account. */
-  name: string;
-  /** Epoch ms when the account was created. */
+  /** The saved account (`StoredAccount.id`) the project is pinned to. */
+  accountId: string;
+  /** Epoch ms when the project was pinned. */
   createdAt: number;
 }
 

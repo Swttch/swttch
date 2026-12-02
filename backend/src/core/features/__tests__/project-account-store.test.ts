@@ -8,6 +8,7 @@ import {
   readProjectAccountInfo,
   saveProjectAccount,
   removeProjectAccount,
+  removeProjectAccountsOfAccount,
 } from '../project-account-store';
 
 let home: string;
@@ -36,28 +37,40 @@ describe('project account store (#766)', () => {
   });
 
   it('keeps each project on its own token', () => {
-    saveProjectAccount(projectA, 'Work', 'sk-ant-oat01-aaa');
-    saveProjectAccount(projectB, 'Personal', 'sk-ant-oat01-bbb');
+    saveProjectAccount(projectA, 'acc-work', 'sk-ant-oat01-aaa');
+    saveProjectAccount(projectB, 'acc-personal', 'sk-ant-oat01-bbb');
     expect(readProjectAccountToken(projectA)).toBe('sk-ant-oat01-aaa');
     expect(readProjectAccountToken(projectB)).toBe('sk-ant-oat01-bbb');
   });
 
-  it('never hands the token to the webview-facing info', () => {
-    saveProjectAccount(projectA, '  Work  ', 'sk-ant-oat01-aaa');
+  it('never hands the token to the webview-facing info, only which saved account it is', () => {
+    saveProjectAccount(projectA, 'acc-work', 'sk-ant-oat01-aaa');
     const info = readProjectAccountInfo(projectA);
-    expect(info?.name).toBe('Work');
+    expect(info?.accountId).toBe('acc-work');
     expect(JSON.stringify(info)).not.toContain('sk-ant-oat01-aaa');
   });
 
+  it('unpins every project of a saved account that is deleted, and leaves the others', () => {
+    const projectC = join(tmpdir(), 'project-c');
+    saveProjectAccount(projectA, 'acc-work', 'sk-ant-oat01-aaa');
+    saveProjectAccount(projectB, 'acc-work', 'sk-ant-oat01-aaa2');
+    saveProjectAccount(projectC, 'acc-personal', 'sk-ant-oat01-ccc');
+    expect(removeProjectAccountsOfAccount('acc-work')).toBe(2);
+    expect(readProjectAccountToken(projectA)).toBeNull();
+    expect(readProjectAccountToken(projectB)).toBeNull();
+    expect(readProjectAccountToken(projectC)).toBe('sk-ant-oat01-ccc');
+    expect(removeProjectAccountsOfAccount('acc-work')).toBe(0);
+  });
+
   it('meets the same entry through two spellings of one folder', () => {
-    saveProjectAccount(projectA, 'Work', 'sk-ant-oat01-aaa');
+    saveProjectAccount(projectA, 'acc-work', 'sk-ant-oat01-aaa');
     expect(readProjectAccountToken(projectA + '/')).toBe('sk-ant-oat01-aaa');
     expect(projectAccountKey(projectA)).toBe(projectAccountKey(projectA.replace(/\\/g, '/')));
   });
 
   it('removing one project leaves the others and drops the file when none remain', () => {
-    saveProjectAccount(projectA, 'Work', 'sk-ant-oat01-aaa');
-    saveProjectAccount(projectB, 'Personal', 'sk-ant-oat01-bbb');
+    saveProjectAccount(projectA, 'acc-work', 'sk-ant-oat01-aaa');
+    saveProjectAccount(projectB, 'acc-personal', 'sk-ant-oat01-bbb');
     expect(removeProjectAccount(projectA)).toBe(true);
     expect(readProjectAccountToken(projectA)).toBeNull();
     expect(readProjectAccountToken(projectB)).toBe('sk-ant-oat01-bbb');
@@ -67,12 +80,12 @@ describe('project account store (#766)', () => {
   });
 
   it('refuses to overwrite a file it cannot read, so no other project loses its token', () => {
-    saveProjectAccount(projectA, 'Work', 'sk-ant-oat01-aaa');
+    saveProjectAccount(projectA, 'acc-work', 'sk-ant-oat01-aaa');
     const file = join(home, 'project-accounts.json');
     const original = readFileSync(file, 'utf-8');
     // Corrupt it in place.
     require('fs').writeFileSync(file, '{ not json');
-    expect(() => saveProjectAccount(projectB, 'Personal', 'sk-ant-oat01-bbb')).toThrow();
+    expect(() => saveProjectAccount(projectB, 'acc-personal', 'sk-ant-oat01-bbb')).toThrow();
     expect(readFileSync(file, 'utf-8')).toBe('{ not json');
     expect(original).toContain('sk-ant-oat01-aaa');
   });

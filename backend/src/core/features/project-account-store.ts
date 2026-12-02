@@ -20,8 +20,11 @@ import { writeAtomic0600 } from './account-store';
  */
 
 export interface ProjectAccountEntry {
-  /** The name the user gave the account, shown in the account menu. */
-  name: string;
+  /**
+   * The saved account (a row of the account list) this project is pinned to. The list knows the
+   * account's name and email, so they are not copied here and cannot go out of date.
+   */
+  accountId: string;
   /** The long-lived OAuth token (`sk-ant-oat01-…`). */
   token: string;
   createdAt: number;
@@ -29,7 +32,7 @@ export interface ProjectAccountEntry {
 
 /** What the webview may see about a project's dedicated account: everything but the token. */
 export interface ProjectAccountInfo {
-  name: string;
+  accountId: string;
   createdAt: number;
 }
 
@@ -86,16 +89,34 @@ export function readProjectAccountInfo(workingDir: string | undefined): ProjectA
   if (!workingDir) return null;
   const entry = readRegistry()[projectAccountKey(workingDir)];
   if (!entry || typeof entry.token !== 'string' || entry.token === '') return null;
-  return { name: String(entry.name ?? ''), createdAt: Number(entry.createdAt ?? 0) };
+  return { accountId: String(entry.accountId ?? ''), createdAt: Number(entry.createdAt ?? 0) };
 }
 
 /** Give [workingDir] a dedicated account, replacing the one it had. */
-export function saveProjectAccount(workingDir: string, name: string, token: string): ProjectAccountInfo {
+export function saveProjectAccount(workingDir: string, accountId: string, token: string): ProjectAccountInfo {
   const registry = readRegistryForUpdate();
-  const entry: ProjectAccountEntry = { name: name.trim(), token, createdAt: Date.now() };
+  const entry: ProjectAccountEntry = { accountId, token, createdAt: Date.now() };
   registry[projectAccountKey(workingDir)] = entry;
   writeAtomic0600(registryPath(), JSON.stringify(registry, null, 2) + '\n');
-  return { name: entry.name, createdAt: entry.createdAt };
+  return { accountId: entry.accountId, createdAt: entry.createdAt };
+}
+
+/**
+ * Unpin every project that was pinned to [accountId], for when that saved account is deleted:
+ * a pin that points at nothing would keep answering as an account the list no longer shows.
+ * Returns how many projects went back to the global login.
+ */
+export function removeProjectAccountsOfAccount(accountId: string): number {
+  const registry = readRegistryForUpdate();
+  const keys = Object.keys(registry).filter((key) => registry[key]?.accountId === accountId);
+  if (keys.length === 0) return 0;
+  for (const key of keys) delete registry[key];
+  if (Object.keys(registry).length === 0) {
+    rmSync(registryPath(), { force: true });
+  } else {
+    writeAtomic0600(registryPath(), JSON.stringify(registry, null, 2) + '\n');
+  }
+  return keys.length;
 }
 
 /** Take [workingDir]'s dedicated account away so the project follows the global login again. */
