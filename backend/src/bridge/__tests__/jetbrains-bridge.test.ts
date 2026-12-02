@@ -280,7 +280,7 @@ describe('JetBrainsBridge.pushHostMode project targeting', () => {
 
   // A global save reaches every window, but a window whose project chose its own host must keep it (#713).
   it('tells each window the value that applies to its own project on a global save', async () => {
-    vi.spyOn(settings, 'readMergedSettings').mockImplementation(async (path: string) => ({
+    vi.spyOn(settings, 'readMergedSettings').mockImplementation(async (path?: string) => ({
       settings: { hostMode: path === '/home/u/alpha' ? 'editor-tab' : 'tool-window' },
       overrides: path === '/home/u/alpha' ? ['hostMode'] : [],
     }));
