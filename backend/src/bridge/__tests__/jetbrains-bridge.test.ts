@@ -278,7 +278,12 @@ describe('JetBrainsBridge.pushHostMode project targeting', () => {
     expect(b.send).not.toHaveBeenCalled();
   });
 
-  it('falls back to every client when no project path is given', async () => {
+  // A global save reaches every window, but a window whose project chose its own host must keep it (#713).
+  it('tells each window the value that applies to its own project on a global save', async () => {
+    vi.spyOn(settings, 'readMergedSettings').mockImplementation(async (path: string) => ({
+      settings: { hostMode: path === '/home/u/alpha' ? 'editor-tab' : 'tool-window' },
+      overrides: path === '/home/u/alpha' ? ['hostMode'] : [],
+    }));
     const bridge = new JetBrainsBridge();
     const a = createMockWs();
     const b = createMockWs();
@@ -290,13 +295,33 @@ describe('JetBrainsBridge.pushHostMode project targeting', () => {
     });
     registerRoots(a, ['/home/u/alpha']);
     registerRoots(b, ['/home/u/beta']);
+    await vi.waitFor(() => {
+      expect(a.send.mock.calls.length).toBeGreaterThan(1);
+      expect(b.send.mock.calls.length).toBeGreaterThan(1);
+    });
     a.send.mockClear();
     b.send.mockClear();
 
     bridge.pushHostModeForProject('tool-window', undefined);
 
-    expect(sentMessage(a)?.params).toEqual({ hostMode: 'tool-window' });
+    await vi.waitFor(() => {
+      expect(a.send).toHaveBeenCalled();
+      expect(b.send).toHaveBeenCalled();
+    });
+    expect(sentMessage(a)?.params).toEqual({ hostMode: 'editor-tab' });
     expect(sentMessage(b)?.params).toEqual({ hostMode: 'tool-window' });
+  });
+
+  it('gives a window that has not announced a project the global value', async () => {
+    const bridge = new JetBrainsBridge();
+    const a = createMockWs();
+    bridge.addRpcClient(a as never);
+    await vi.waitFor(() => expect(a.send).toHaveBeenCalled());
+    a.send.mockClear();
+
+    bridge.pushHostModeForProject('tool-window', undefined);
+
+    expect(sentMessage(a)?.params).toEqual({ hostMode: 'tool-window' });
   });
 });
 

@@ -41,6 +41,12 @@ export async function saveSettingsHandler(
     pushable.pushHostModeForProject?.(value, scope === 'project' ? workingDir : undefined);
   }
 
+  // A project that drops its own hostMode (reset to global) sends null: no value to carry, so ask for a re-push.
+  if (result.status === 'ok' && key === 'hostMode' && value === null && scope === 'project' && workingDir) {
+    (bridge as Bridge & { refreshHostModeForProject?: (projectPath: string) => void })
+      .refreshHostModeForProject?.(workingDir);
+  }
+
   // "Debug Mode" is one switch kept equal in the backend, the host and the page
   // (issue #723). Process-wide, so only the global value moves it.
   if (result.status === 'ok' && key === 'debugMode' && typeof value === 'boolean' && scope === 'global') {

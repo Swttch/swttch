@@ -181,6 +181,9 @@ export class JetBrainsBridge implements Bridge {
     // failure must not break RPC client registration.
     readSettingsFile()
       .then((settings) => {
+        // A window that has already said which project it serves is told that project's own value by
+        // pushMergedHostMode. This global value must not land after it and overwrite it (#713).
+        if ((this.clientRoots.get(ws) ?? []).length > 0) return;
         const hostMode = typeof settings.hostMode === 'string' ? settings.hostMode : 'editor-tab';
         this.pushHostMode(hostMode, ws);
       })
@@ -353,17 +356,32 @@ export class JetBrainsBridge implements Bridge {
    * A project-scoped save must not reach unrelated projects: flipping the chat
    * host in a window the user never touched is exactly the "my setting changed
    * by itself" symptom of issue #7. With no [projectPath] (a global save) every
-   * client is addressed, as before.
+   * client is addressed, but each window serving a project is told the value that applies
+   * to that project, so a project that chose its own host keeps it (#713).
    */
   pushHostModeForProject(hostMode: string, projectPath?: string): void {
     if (!projectPath) {
-      this.pushHostMode(hostMode);
+      for (const ws of this.rpcClients) {
+        const root = (this.clientRoots.get(ws) ?? [])[0];
+        if (root) this.pushMergedHostMode(ws, root);
+        else this.pushHostMode(hostMode, ws);
+      }
       return;
     }
     for (const ws of this.rpcClients) {
       if ((this.clientRoots.get(ws) ?? []).includes(projectPath)) {
         this.pushHostMode(hostMode, ws);
       }
+    }
+  }
+
+  /**
+   * Re-push the effective hostMode to the windows serving [projectPath]. Used after a project drops its own
+   * `hostMode` (reset to the global one), when there is no new value to carry but the cached one is stale (#713).
+   */
+  refreshHostModeForProject(projectPath: string): void {
+    for (const ws of this.rpcClients) {
+      if ((this.clientRoots.get(ws) ?? []).includes(projectPath)) this.pushMergedHostMode(ws, projectPath);
     }
   }
 
