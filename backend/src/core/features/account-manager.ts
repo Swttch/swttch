@@ -37,7 +37,7 @@ interface ClaudeAuthStatus {
 }
 
 /** Run `claude auth status` for the live account. Null when it fails / not JSON. */
-async function runAuthStatus(): Promise<ClaudeAuthStatus | null> {
+async function runAuthStatus(workingDir?: string): Promise<ClaudeAuthStatus | null> {
   try {
     // execAuthed (global context — account management is not project-scoped) so the live
     // account matches what the chat spawn authenticates as; env-provided API keys are kept.
@@ -47,7 +47,7 @@ async function runAuthStatus(): Promise<ClaudeAuthStatus | null> {
     // directory resolves to the global value. Before that it resolved to nothing at all,
     // which left whichever project had most recently loaded — so this global-by-design
     // lookup could answer for a project.
-    const { stdout } = await Claude.execAuthed(['auth', 'status', '--json'], undefined, { timeout: 8000 });
+    const { stdout } = await Claude.execAuthed(['auth', 'status', '--json'], workingDir, { timeout: 8000 });
     // Extract the JSON object from stdout to guard against shell banner noise
     // (e.g. Windows Console banners, .bashrc printf sequences) that can prefix
     // or suffix the actual JSON output.
@@ -120,7 +120,11 @@ export async function updateAccountPools(accountPools: AccountPool[]): Promise<A
  * account with the same email already exists, its snapshot is refreshed in place
  * (same id, preserved createdAt). Throws when no live account is present.
  */
-export async function saveCurrentAccount(): Promise<StoredAccount> {
+export async function saveCurrentAccount(workingDir?: string): Promise<StoredAccount> {
+  // The login being captured may have been made in a project that keeps its Claude data in a
+  // directory of its own (a `CLAUDE_CONFIG_DIR` set for that project). Capturing the global one
+  // instead would save whichever account the other projects use and call it this one (#766).
+  await Claude.applyConfigDir(workingDir);
   const blob = await readLiveCredentials();
   if (!blob) {
     throw new Error('No logged-in Claude account to save. Log in first.');
@@ -128,7 +132,7 @@ export async function saveCurrentAccount(): Promise<StoredAccount> {
   validateCredentialBlob(blob);
 
   const oauthAccount = await readLiveOauthAccount();
-  const authStatus = await runAuthStatus();
+  const authStatus = await runAuthStatus(workingDir);
   const email = await resolveLiveEmail(authStatus, oauthAccount);
   if (!email) {
     throw new Error('Could not determine the account email from Claude.');

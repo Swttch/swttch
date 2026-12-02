@@ -72,6 +72,22 @@ describe('SwitchAccountPage', () => {
     );
   });
 
+  // #766: a project may keep its Claude data in a directory of its own. The login writes into the
+  // directory the request's project resolves to, and the capture that follows reads the same one;
+  // sent without it, both land in the global directory every other project uses.
+  it('names the project in the login and in the capture that follows it (#766)', async () => {
+    mockRequest.mockResolvedValue({ status: 'ok' });
+    mockRefetch.mockResolvedValue(undefined);
+
+    render(<SwitchAccountPage />);
+    fireEvent.click(screen.getByText('Claude.ai Subscription'));
+
+    await waitFor(() => expect(mockReturnHome).toHaveBeenCalled());
+    const sent = Object.fromEntries(mockRequest.mock.calls.map((call) => [call[0], call[1]]));
+    expect(sent.LOGIN).toMatchObject({ method: 'claude-ai', workingDir: '/tmp' });
+    expect(sent.SAVE_ACCOUNT).toEqual({ workingDir: '/tmp' });
+  });
+
   it('goes back (history.back) when the back button is clicked — not a fallback nav', () => {
     render(<SwitchAccountPage />);
     fireEvent.click(screen.getByTitle('Back'));

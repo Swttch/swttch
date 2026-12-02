@@ -19,7 +19,7 @@ vi.mock('../account-store', () => ({
   writeAccountPools: vi.fn(),
   newAccountId: vi.fn(() => 'acc-new'),
 }));
-vi.mock('../../claude', () => ({ Claude: { execAuthed: vi.fn() } }));
+vi.mock('../../claude', () => ({ Claude: { execAuthed: vi.fn(), applyConfigDir: vi.fn().mockResolvedValue(undefined) } }));
 
 import {
   readLiveCredentials,
@@ -99,6 +99,22 @@ describe('saveCurrentAccount', () => {
     });
     expect(mockUpsert).toHaveBeenCalled();
     expect(mockSetCurrent).toHaveBeenCalledWith('acc-new');
+  });
+
+  it("reads the account of the project it was asked about, not the global one (#766)", async () => {
+    mockReadLive.mockResolvedValue('{"claudeAiOauth":{}}');
+    authStatus({ email: 'a@x.com' });
+
+    await saveCurrentAccount('/work/with-its-own-config-dir');
+
+    // The data directory is settled for that project before the live credentials are read, and
+    // `auth status` is asked about the same project; either one left global would capture the
+    // account every other project uses.
+    expect(Claude.applyConfigDir).toHaveBeenCalledWith('/work/with-its-own-config-dir');
+    expect(vi.mocked(Claude.execAuthed).mock.calls.at(-1)?.[1]).toBe('/work/with-its-own-config-dir');
+    expect(vi.mocked(Claude.applyConfigDir).mock.invocationCallOrder[0]).toBeLessThan(
+      mockReadLive.mock.invocationCallOrder[0],
+    );
   });
 
   it('reuses the id and createdAt of an existing account with the same email', async () => {
