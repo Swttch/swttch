@@ -5,9 +5,11 @@ import { Portal } from '@/components/Portal';
 import { getBridge, LOGIN_REQUEST_TIMEOUT_MS } from '@/api/bridge/Bridge';
 import { getAdapter } from '@/adapters';
 import { useWorkingDir } from '@/contexts/WorkingDirContext';
+import { useBridgeContext } from '@/contexts/BridgeContext';
 import { useAccountQuery } from '@/hooks/queries/useAccountQuery';
 import { LoginUrlModal } from '@/pages/SwitchAccountPage/LoginUrlModal';
 import { MessageType, type AccountListItem } from '@/shared';
+import { AccountAvatar } from './AccountAvatar';
 import { useTranslation } from '@/i18n';
 
 interface Props {
@@ -40,6 +42,7 @@ export function ProjectAccountDialog(props: Props) {
   const { t } = useTranslation('chat');
   const { workingDirectory } = useWorkingDir();
   const { refetch } = useAccountQuery();
+  const { isConnected } = useBridgeContext();
   const [phase, setPhase] = useState<Phase>('form');
   const [token, setToken] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +50,8 @@ export function ProjectAccountDialog(props: Props) {
   const [saving, setSaving] = useState(false);
   const closed = useRef(false);
   const waiting = useRef(false);
+  // Set when the connection dropped under a sign-in that was waiting: its answer will never come.
+  const abandoned = useRef(false);
 
   const key = (suffix: string) => `sessionHeader.accountSwitcher.projectAccount.${suffix}`;
   const label = account.emailAddress || account.displayName || '';
@@ -64,6 +69,18 @@ export function ProjectAccountDialog(props: Props) {
     }
     finish();
   };
+
+  // A request in flight when the connection drops is not answered after it comes back (the backend
+  // that was waiting for the approval is gone), so the dialog would wait out the whole timeout.
+  // Ending the wait here lets the user press the button again.
+  useEffect(() => {
+    if (phase !== 'waiting' || isConnected) return;
+    abandoned.current = true;
+    waiting.current = false;
+    setLoginUrl(null);
+    setError(t(key('dialog.connectionLost')));
+    setPhase('form');
+  }, [phase, isConnected]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -94,6 +111,7 @@ export function ProjectAccountDialog(props: Props) {
     setLoginUrl(null);
     setPhase('waiting');
     waiting.current = true;
+    abandoned.current = false;
     const unsubscribe = getBridge().subscribe(MessageType.LOGIN_URL_AVAILABLE, (message) => {
       const url = message.payload?.url as string | undefined;
       if (url) setLoginUrl(url);
@@ -104,7 +122,7 @@ export function ProjectAccountDialog(props: Props) {
         { workingDir: workingDirectory, accountId: account.id },
         { timeout: LOGIN_REQUEST_TIMEOUT_MS },
       );
-      if (closed.current) return;
+      if (closed.current || abandoned.current) return;
       if (result?.status === 'ok') {
         await succeeded();
       } else if (result?.error === 'PTY_UNAVAILABLE') {
@@ -114,7 +132,7 @@ export function ProjectAccountDialog(props: Props) {
         setPhase('form');
       }
     } catch (err) {
-      if (closed.current) return;
+      if (closed.current || abandoned.current) return;
       setError(err instanceof Error ? err.message : t(key('dialog.failed')));
       setPhase('form');
     } finally {
@@ -174,7 +192,7 @@ export function ProjectAccountDialog(props: Props) {
       >
         <div className="w-full max-w-sm bg-surface-raised border border-border-default rounded-xl shadow-2xl overflow-hidden">
           <div className="flex items-start justify-between gap-2 px-4 pt-4">
-            <h2 className="text-md font-semibold text-text-primary break-all">{t(key('dialog.title'), { account: label })}</h2>
+            <h2 className="text-md font-semibold text-text-primary">{t(key('pin'))}</h2>
             <button
               onClick={cancel}
               className="w-6 h-6 shrink-0 flex items-center justify-center rounded text-text-tertiary hover:text-text-secondary hover:bg-surface-hover transition-colors"
@@ -184,6 +202,19 @@ export function ProjectAccountDialog(props: Props) {
           </div>
 
           <div className="px-4 py-4 space-y-3">
+            {/* The account being pinned, under the title and not in it: an address is long and breaks a title in two. */}
+            <div className="flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-base px-3 py-2">
+              <AccountAvatar account={account} className="w-7 h-7 text-[0.6923rem] shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm text-text-primary truncate leading-tight">
+                  {account.displayName ?? account.emailAddress}
+                </span>
+                {account.displayName && (
+                  <span className="block text-xs text-text-tertiary truncate leading-tight">{account.emailAddress}</span>
+                )}
+              </span>
+            </div>
+
             <p className="text-sm text-text-secondary leading-relaxed">
               {phase === 'manual' ? t(key('dialog.manualIntro')) : t(key('dialog.intro'))}
             </p>

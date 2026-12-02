@@ -21,13 +21,13 @@ The list is in two places, and both work the same way:
 
 Hold the pointer over a pin to read what it does: "Use only for this project", and for a solid pin "Stop using only for this project".
 
-1. Press the pin of the account you want. A dialog names it: **Use alex@home.example for this project**.
+1. Press the pin of the account you want. A dialog titled **Use only for this project** shows that account in a box under the title.
 2. Press **Approve in the browser**. A browser window opens. Sign in as that account and approve. No terminal is needed.
 3. The dialog closes by itself, and the pin turns solid.
 
-![The dialog "Use alex@home.example for this project": "Approve once more in the browser, signed in as this account. A browser window opens; no terminal is needed." and the button "Approve in the browser".](./assets/pin-dialog.png)
+![The dialog "Use only for this project": a box with the account "Alex Morgan, alex@home.example", the sentence "Approve in the browser so this project can use this account. If the browser is signed in as another account, switch to this one first. No terminal is needed." and the button "Approve in the browser".](./assets/pin-dialog.png)
 
-The approval is a second sign-in, because the account list keeps your login, which is not something a project can borrow. The app cannot see which account you approve as, so make sure the browser is signed in as the one named in the title. If the browser is on a different computer than the one running the plugin (a remote setup), the dialog also shows the sign-in address and a field for the code the browser displays.
+The approval is not tied to the account you pressed. The approval page signs in as whichever account the browser is signed in to at claude.ai, which can be a different one from the account selected in the plugin. The app cannot see which one it was, so look at the box in the dialog, check the browser, and switch the browser to that account first if it is another. If the browser is on a different computer than the one running the plugin (a remote setup), the dialog also shows the sign-in address and a field for the code the browser displays.
 
 ## What it looks like afterwards
 
@@ -47,7 +47,7 @@ Press the solid pin to hand the project back to your login. A conversation that 
 
 The sign-in needs the plugin to start Claude Code's sign-in screen in a small hidden terminal. Some computers refuse that. Windows with Smart App Control turned on blocks the unsigned helper file, and this is the case we saw. Then the dialog asks for a token instead:
 
-![The dialog "Use alex@home.example for this project" asking for a token: "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below.", a field "Token" and the button "Save".](./assets/pin-dialog-token.png)
+![The dialog "Use only for this project", with the account box, asking for a token: "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below.", a field "Token" and the button "Save".](./assets/pin-dialog-token.png)
 
 Run `claude setup-token` once in any terminal, approve in the browser, and paste the token it prints. The app checks that the text looks like a Claude token and stores it the same way. This is the only path that needs a terminal.
 
@@ -59,6 +59,7 @@ The token is stored in `~/.claude-code-gui/project-accounts.json` (in the folder
 
 - **Usage numbers.** This kind of token can chat but cannot read plan usage: `/usage` in Claude Code prints no figures for it. Expect the usage figures to be missing for a pinned project.
 - **A token that stops working.** If you revoke the token at [claude.ai/settings/claude-code](https://claude.ai/settings/claude-code), or it expires, Claude Code can quietly fall back to your login when one exists. The project then answers as your login without saying so. Unpin and pin again if the pinned account no longer seems to be the one answering.
+- **A connection that drops while waiting.** If the connection to the plugin's backend is lost while the dialog waits for the approval, the dialog says "The connection was lost. Try again." and the button is available again.
 - **The app cannot check who approved.** The sign-in does not hand the app the account's email, so the pin shows the account you pressed, not the one the browser was signed in as.
 - **Sessions, settings and history are shared.** This is the point, but it also means two accounts' conversations sit in the same Claude folder.
 

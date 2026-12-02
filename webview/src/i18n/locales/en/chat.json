@@ -282,8 +282,7 @@
         "disconnected": "This project now uses the global login",
         "connected": "{{name}} is now this project's account",
         "dialog": {
-          "title": "Use {{account}} for this project",
-          "intro": "Approve once more in the browser, signed in as this account. A browser window opens; no terminal is needed.",
+          "intro": "Approve in the browser so this project can use this account. If the browser is signed in as another account, switch to this one first. No terminal is needed.",
           "manualIntro": "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below.",
           "start": "Approve in the browser",
           "waiting": "Waiting for you to approve in the browser…",
@@ -291,7 +290,8 @@
           "saveToken": "Save",
           "invalidToken": "That does not look like a Claude token.",
           "failed": "Could not connect the account.",
-          "unknownAccount": "That account is no longer saved."
+          "unknownAccount": "That account is no longer saved.",
+          "connectionLost": "The connection was lost. Try again."
         },
         "pin": "Use only for this project",
         "unpin": "Stop using only for this project",

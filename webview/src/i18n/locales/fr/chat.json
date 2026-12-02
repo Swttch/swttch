@@ -282,8 +282,7 @@
         "disconnected": "Ce projet utilise désormais la connexion globale",
         "connected": "{{name}} est désormais le compte de ce projet",
         "dialog": {
-          "title": "Utiliser {{account}} pour ce projet",
-          "intro": "Approuvez une fois de plus dans le navigateur, connecté avec ce compte. Une fenêtre de navigateur s'ouvre ; aucun terminal n'est nécessaire.",
+          "intro": "Approuvez dans le navigateur pour que ce projet puisse utiliser ce compte. Si le navigateur est connecté avec un autre compte, passez d'abord à celui-ci. Aucun terminal n'est nécessaire.",
           "manualIntro": "Cet ordinateur ne peut pas lancer l'écran de connexion d'ici. Exécutez une fois `claude setup-token` dans un terminal et collez le jeton ci-dessous.",
           "start": "Approuver dans le navigateur",
           "waiting": "En attente de votre approbation dans le navigateur…",
@@ -291,7 +290,8 @@
           "saveToken": "Enregistrer",
           "invalidToken": "Cela ne ressemble pas à un jeton Claude.",
           "failed": "Impossible de connecter le compte.",
-          "unknownAccount": "Ce compte n'est plus enregistré."
+          "unknownAccount": "Ce compte n'est plus enregistré.",
+          "connectionLost": "La connexion a été perdue. Réessayez."
         },
         "pin": "Utiliser uniquement pour ce projet",
         "unpin": "Ne plus utiliser uniquement pour ce projet",

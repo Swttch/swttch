@@ -21,13 +21,13 @@
 
 핀에 마우스를 올리면 하는 일이 툴팁으로 나옵니다. 윤곽선 핀은 "Use only for this project", 채워진 핀은 "Stop using only for this project"입니다(한국어 화면에서는 "이 프로젝트 전용으로 쓰기", "이 프로젝트 전용 해제").
 
-1. 원하는 계정의 핀을 누릅니다. 대화 상자가 그 계정을 이름으로 보여 줍니다. **Use alex@home.example for this project** (한국어 화면에서는 "alex@home.example을(를) 이 프로젝트 전용으로").
+1. 원하는 계정의 핀을 누릅니다. **Use only for this project**(한국어 화면에서는 "이 프로젝트 전용으로 쓰기") 대화 상자가 열리고, 제목 아래 상자에 그 계정이 나옵니다.
 2. **Approve in the browser**(브라우저에서 승인)를 누릅니다. 브라우저 창이 열리면 그 계정으로 로그인해 승인합니다. 터미널은 필요 없습니다.
 3. 대화 상자가 저절로 닫히고 핀이 채워집니다.
 
-![대화 상자 "Use alex@home.example for this project". "Approve once more in the browser, signed in as this account. A browser window opens; no terminal is needed." 문구와 "Approve in the browser" 단추.](./assets/pin-dialog.png)
+![대화 상자 "Use only for this project". "Alex Morgan, alex@home.example" 계정이 담긴 상자, "Approve in the browser so this project can use this account. If the browser is signed in as another account, switch to this one first. No terminal is needed." 문구, "Approve in the browser" 단추.](./assets/pin-dialog.png)
 
-승인은 두 번째 로그인입니다. 계정 목록이 가진 것은 지금 로그인한 계정의 자격이라서 프로젝트가 빌려 쓸 수 없기 때문입니다. 앱은 사용자가 어느 계정으로 승인했는지 알 수 없으므로, 브라우저가 제목에 적힌 그 계정으로 로그인되어 있는지 확인해 주세요. 브라우저가 플러그인이 도는 컴퓨터와 다른 컴퓨터에 있으면(원격 환경) 대화 상자에 로그인 주소와, 브라우저가 보여 주는 코드를 넣는 칸도 함께 나옵니다.
+승인은 사용자가 누른 계정과 이어져 있지 않습니다. 승인 화면은 브라우저가 claude.ai에 로그인해 둔 계정으로 진행되는데, 그것은 플러그인에서 선택한 계정과 다를 수 있습니다. 앱은 어느 계정으로 승인했는지 알 수 없으므로, 대화 상자의 계정 상자를 보고 브라우저를 확인해서 다른 계정이면 먼저 그 계정으로 바꿔 주세요. 브라우저가 플러그인이 도는 컴퓨터와 다른 컴퓨터에 있으면(원격 환경) 대화 상자에 로그인 주소와, 브라우저가 보여 주는 코드를 넣는 칸도 함께 나옵니다.
 
 ## 고정한 뒤의 모습
 
@@ -47,7 +47,7 @@
 
 브라우저 승인은 플러그인이 Claude Code의 로그인 화면을 보이지 않는 작은 터미널에서 띄워야 가능합니다. 이것을 거부하는 컴퓨터가 있습니다. Windows의 스마트 앱 컨트롤이 켜져 있으면 서명되지 않은 보조 파일을 막는데, 우리가 확인한 경우가 이것입니다. 이때는 대화 상자가 토큰을 묻는 화면으로 바뀝니다.
 
-![토큰을 묻는 대화 상자 "Use alex@home.example for this project". "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below." 문구, "Token" 칸, "Save" 단추.](./assets/pin-dialog-token.png)
+![계정 상자가 있는 대화 상자 "Use only for this project"가 토큰을 묻는 화면. "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below." 문구, "Token" 칸, "Save" 단추.](./assets/pin-dialog-token.png)
 
 아무 터미널에서 `claude setup-token` 을 한 번 실행하고 브라우저에서 승인한 뒤, 출력되는 토큰을 붙여 넣으면 됩니다. 앱은 Claude 토큰의 모양인지 확인한 뒤 같은 방식으로 저장합니다. 터미널이 필요한 경우는 이것 하나뿐입니다.
 
@@ -59,6 +59,7 @@
 
 - **사용량 수치.** 이 종류의 토큰은 대화는 되지만 요금제 사용량은 읽지 못합니다. Claude Code에서 `/usage` 를 실행해도 이 토큰으로는 수치가 나오지 않습니다. 고정한 프로젝트의 사용량 수치는 비어 있을 수 있습니다.
 - **쓸 수 없게 된 토큰.** [claude.ai/settings/claude-code](https://claude.ai/settings/claude-code)에서 토큰을 폐기했거나 만료되면, 로그인한 계정이 있을 때 Claude Code가 조용히 그 계정으로 되돌아갈 수 있습니다. 그러면 프로젝트는 알리지 않고 로그인한 계정으로 답합니다. 고정한 계정이 실제로 답하는 계정이 아닌 것 같으면 핀을 풀었다가 다시 누르세요.
+- **기다리는 동안 연결이 끊길 때.** 승인을 기다리는 중에 플러그인 백엔드와의 연결이 끊기면, 대화 상자가 "연결이 끊겼습니다. 다시 시도해 주세요."라고 알려 주고 단추를 다시 누를 수 있게 됩니다.
 - **누가 승인했는지는 앱이 확인할 수 없습니다.** 로그인이 계정 이메일을 앱에 알려 주지 않으므로, 핀은 브라우저가 로그인되어 있던 계정이 아니라 사용자가 누른 계정을 보여 줍니다.
 - **세션·설정·기록은 공유.** 이것이 이 기능의 목적이지만, 두 계정의 대화가 같은 Claude 폴더에 함께 쌓인다는 뜻이기도 합니다.
 

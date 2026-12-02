@@ -282,8 +282,7 @@
         "disconnected": "Este proyecto ahora usa el inicio de sesión global",
         "connected": "{{name}} es ahora la cuenta de este proyecto",
         "dialog": {
-          "title": "Usar {{account}} para este proyecto",
-          "intro": "Aprueba una vez más en el navegador, con sesión iniciada en esta cuenta. Se abre una ventana del navegador; no hace falta un terminal.",
+          "intro": "Aprueba en el navegador para que este proyecto pueda usar esta cuenta. Si el navegador tiene otra cuenta iniciada, cambia primero a esta. No hace falta un terminal.",
           "manualIntro": "Este equipo no puede iniciar la pantalla de inicio de sesión desde aquí. Ejecuta `claude setup-token` una vez en un terminal y pega el token abajo.",
           "start": "Aprobar en el navegador",
           "waiting": "Esperando que apruebes en el navegador…",
@@ -291,7 +290,8 @@
           "saveToken": "Guardar",
           "invalidToken": "Eso no parece un token de Claude.",
           "failed": "No se pudo conectar la cuenta.",
-          "unknownAccount": "Esa cuenta ya no está guardada."
+          "unknownAccount": "Esa cuenta ya no está guardada.",
+          "connectionLost": "Se perdió la conexión. Inténtalo de nuevo."
         },
         "pin": "Usar solo para este proyecto",
         "unpin": "Dejar de usar solo para este proyecto",

@@ -282,8 +282,7 @@
         "disconnected": "Dieses Projekt verwendet jetzt die globale Anmeldung",
         "connected": "{{name}} ist jetzt das Konto dieses Projekts",
         "dialog": {
-          "title": "{{account}} für dieses Projekt verwenden",
-          "intro": "Bestätigen Sie noch einmal im Browser, angemeldet mit diesem Konto. Ein Browserfenster öffnet sich; ein Terminal ist nicht nötig.",
+          "intro": "Bestätigen Sie im Browser, damit dieses Projekt dieses Konto verwenden kann. Ist der Browser mit einem anderen Konto angemeldet, wechseln Sie zuerst zu diesem. Ein Terminal ist nicht nötig.",
           "manualIntro": "Dieser Computer kann den Anmeldebildschirm von hier aus nicht starten. Führen Sie einmal `claude setup-token` in einem Terminal aus und fügen Sie das Token unten ein.",
           "start": "Im Browser bestätigen",
           "waiting": "Warten auf Ihre Bestätigung im Browser…",
@@ -291,7 +290,8 @@
           "saveToken": "Speichern",
           "invalidToken": "Das sieht nicht wie ein Claude-Token aus.",
           "failed": "Das Konto konnte nicht verbunden werden.",
-          "unknownAccount": "Dieses Konto ist nicht mehr gespeichert."
+          "unknownAccount": "Dieses Konto ist nicht mehr gespeichert.",
+          "connectionLost": "Die Verbindung wurde unterbrochen. Versuchen Sie es erneut."
         },
         "pin": "Nur für dieses Projekt verwenden",
         "unpin": "Nicht mehr nur für dieses Projekt verwenden",

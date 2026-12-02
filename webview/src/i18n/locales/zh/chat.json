@@ -282,8 +282,7 @@
         "disconnected": "此项目现在使用全局登录",
         "connected": "{{name}} 现在是此项目的账号",
         "dialog": {
-          "title": "将 {{account}} 用于此项目",
-          "intro": "请在已登录此账号的浏览器中再批准一次。浏览器窗口会打开，无需使用终端。",
+          "intro": "在浏览器中批准后，此项目才能使用此账号。如果浏览器登录的是其他账号，请先切换为此账号。无需使用终端。",
           "manualIntro": "此电脑无法从这里启动登录界面。请在终端中运行一次 `claude setup-token`，并将得到的令牌粘贴到下方。",
           "start": "在浏览器中批准",
           "waiting": "正在等待你在浏览器中批准…",
@@ -291,7 +290,8 @@
           "saveToken": "保存",
           "invalidToken": "这看起来不是 Claude 令牌。",
           "failed": "无法连接该账号。",
-          "unknownAccount": "该账号已不再保存。"
+          "unknownAccount": "该账号已不再保存。",
+          "connectionLost": "连接已断开。请重试。"
         },
         "pin": "仅用于此项目",
         "unpin": "取消仅用于此项目",
