@@ -23,6 +23,10 @@ type Phase = 'form' | 'waiting' | 'manual';
 interface CreateResult {
   status: string;
   error?: string;
+  /** For ACCOUNT_MISMATCH: the account the browser signed in as instead. */
+  signedInAs?: string;
+  /** For PTY_UNAVAILABLE: the browser sign-in had already been checked. */
+  verified?: boolean;
 }
 
 /**
@@ -48,6 +52,9 @@ export function ProjectAccountDialog(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Which of the two browser steps the backend is on: the sign-in as the chosen account, then the approval.
+  const [step, setStep] = useState<'verify' | 'approve'>('verify');
+  const [verified, setVerified] = useState(false);
   const closed = useRef(false);
   const waiting = useRef(false);
   // Set when the connection dropped under a sign-in that was waiting: its answer will never come.
@@ -99,9 +106,12 @@ export function ProjectAccountDialog(props: Props) {
     finish();
   };
 
-  const messageFor = (code: string | undefined): string => {
+  const messageFor = (result: CreateResult | undefined): string => {
+    const code = result?.error;
     if (code === 'UNKNOWN_ACCOUNT') return t(key('dialog.unknownAccount'));
     if (code === 'INVALID_TOKEN') return t(key('dialog.invalidToken'));
+    if (code === 'ACCOUNT_MISMATCH') return t(key('dialog.mismatch'), { signedIn: result?.signedInAs ?? '', account: label });
+    if (code === 'VERIFY_FAILED') return t(key('dialog.verifyFailed'));
     return code ?? t(key('dialog.failed'));
   };
 
@@ -110,11 +120,21 @@ export function ProjectAccountDialog(props: Props) {
     setError(null);
     setLoginUrl(null);
     setPhase('waiting');
+    setStep('verify');
+    setVerified(false);
     waiting.current = true;
     abandoned.current = false;
     const unsubscribe = getBridge().subscribe(MessageType.LOGIN_URL_AVAILABLE, (message) => {
       const url = message.payload?.url as string | undefined;
       if (url) setLoginUrl(url);
+    });
+    // The second step has its own sign-in address, so the first one is dropped when it starts.
+    const unsubscribeStep = getBridge().subscribe(MessageType.PROJECT_ACCOUNT_STEP, (message) => {
+      const next = message.payload?.step;
+      if (next === 'verify' || next === 'approve') {
+        setStep(next);
+        setLoginUrl(null);
+      }
     });
     try {
       const result = await getBridge().request<CreateResult>(
@@ -126,9 +146,10 @@ export function ProjectAccountDialog(props: Props) {
       if (result?.status === 'ok') {
         await succeeded();
       } else if (result?.error === 'PTY_UNAVAILABLE') {
+        setVerified(result.verified === true);
         setPhase('manual');
       } else {
-        setError(messageFor(result?.error));
+        setError(messageFor(result));
         setPhase('form');
       }
     } catch (err) {
@@ -138,6 +159,7 @@ export function ProjectAccountDialog(props: Props) {
     } finally {
       waiting.current = false;
       unsubscribe();
+      unsubscribeStep();
       setLoginUrl(null);
     }
   };
@@ -155,7 +177,7 @@ export function ProjectAccountDialog(props: Props) {
       if (result?.status === 'ok') {
         await succeeded();
       } else {
-        setError(messageFor(result?.error));
+        setError(messageFor(result));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t(key('dialog.failed')));
@@ -219,6 +241,10 @@ export function ProjectAccountDialog(props: Props) {
               {phase === 'manual' ? t(key('dialog.manualIntro')) : t(key('dialog.intro'))}
             </p>
 
+            {phase === 'manual' && verified && (
+              <p className="text-xs text-state-success-fg">{t(key('dialog.verified'), { account: label })}</p>
+            )}
+
             {phase === 'manual' && (
               <label className="block text-xs text-text-tertiary">
                 {t(key('dialog.tokenLabel'))}
@@ -244,7 +270,7 @@ export function ProjectAccountDialog(props: Props) {
             {phase === 'waiting' && (
               <div className="flex items-center gap-2 text-sm text-text-secondary">
                 <span className="w-4 h-4 border-2 border-border-strong border-t-text-primary rounded-full animate-spin block shrink-0" />
-                {t(key('dialog.waiting'))}
+                {t(key(step === 'verify' ? 'dialog.waitingVerify' : 'dialog.waitingApprove'), { account: label })}
               </div>
             )}
 
