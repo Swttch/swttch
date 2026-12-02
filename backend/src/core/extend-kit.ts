@@ -437,7 +437,7 @@ async function ccbEnv(workingDir?: string): Promise<NodeJS.ProcessEnv> {
     TERM: 'dumb',
     CI: 'true',
     CLAUDECODE: undefined,
-    ...(await Claude.authStripEnv(workingDir)),
+    ...(await Claude.authEnv(workingDir)),
   };
 }
 
