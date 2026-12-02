@@ -3,6 +3,7 @@ import type { Bridge } from '../../bridge/bridge-interface';
 import type { IPCMessage } from '../types';
 import { Claude } from '../claude';
 import { MessageType } from '../../shared';
+import { readProjectAccountInfo } from '../features/project-account-store';
 
 interface ClaudeAuthStatus {
   loggedIn?: boolean;
@@ -106,5 +107,7 @@ export async function getAccountHandler(
     requestId: message.requestId,
     status: 'ok',
     account: resolution.status,
+    // Beside the CLI's own answer, not inside it: which dedicated account the project runs with (#766).
+    projectAccount: readProjectAccountInfo(workingDir),
   });
 }

@@ -1,0 +1,164 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+
+vi.mock('../../claude', () => ({
+  Claude: {
+    command: 'claude',
+    env: { PATH: '/bin' },
+    applyConfigDir: vi.fn().mockResolvedValue(undefined),
+    authStripEnv: vi.fn().mockResolvedValue({ CLAUDE_CODE_OAUTH_TOKEN: undefined }),
+  },
+}));
+
+// A stand-in terminal the test drives by hand.
+type Listener<T> = (value: T) => void;
+const fake = vi.hoisted(() => ({
+  term: null as null | {
+    emit: (data: string) => void;
+    exit: (code: number) => void;
+    written: string[];
+    killed: boolean;
+  },
+  available: true,
+  spawnArgs: null as null | { file: string; args: string[]; env: Record<string, string> },
+}));
+vi.mock('../../features/node-pty', () => ({
+  loadNodePty: () =>
+    fake.available
+      ? {
+          spawn: (file: string, args: string[], options: { env: Record<string, string> }) => {
+            let onData: Listener<string> = () => undefined;
+            let onExit: Listener<{ exitCode: number }> = () => undefined;
+            const term = {
+              written: [] as string[],
+              killed: false,
+              emit: (data: string) => onData(data),
+              exit: (code: number) => onExit({ exitCode: code }),
+              onData: (l: Listener<string>) => { onData = l; },
+              onExit: (l: Listener<{ exitCode: number }>) => { onExit = l; },
+              write: (data: string) => { term.written.push(data); },
+              kill: () => { term.killed = true; },
+            };
+            fake.term = term;
+            fake.spawnArgs = { file, args, env: options.env };
+            return term;
+          },
+        }
+      : null,
+}));
+
+import { MessageType } from '../../../shared';
+import { readProjectAccountToken } from '../../features/project-account-store';
+import {
+  createProjectAccountHandler,
+  deleteProjectAccountHandler,
+  submitProjectAccountCode,
+  cancelProjectAccountIssue,
+} from '../projectAccount';
+
+const TOKEN = 'sk-ant-oat01-' + 'aB3_-xYz9'.repeat(11).slice(0, 95);
+const URL = 'https://claude.com/cai/oauth/authorize?code=true&client_id=abc&state=xyz';
+
+let home: string;
+let previousHome: string | undefined;
+const sent: Array<{ to: string; type: string; payload: Record<string, unknown> }> = [];
+const connections = {
+  sendTo: (to: string, type: string, payload: Record<string, unknown>) => { sent.push({ to, type, payload }); },
+  broadcastToAll: (type: string, payload: Record<string, unknown>) => { sent.push({ to: '*', type, payload }); },
+} as never;
+const bridge = {} as never;
+
+const request = (payload: Record<string, unknown>) => ({ type: MessageType.CREATE_PROJECT_ACCOUNT, requestId: 'r1', payload }) as never;
+const acks = () => sent.filter((m) => m.type === MessageType.ACK);
+const tick = () => new Promise((r) => setTimeout(r, 5));
+
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), 'project-account-handler-'));
+  previousHome = process.env.CCG_HOME;
+  process.env.CCG_HOME = home;
+  sent.length = 0;
+  fake.term = null;
+  fake.available = true;
+  fake.spawnArgs = null;
+});
+afterEach(() => {
+  cancelProjectAccountIssue('c1');
+  if (previousHome === undefined) delete process.env.CCG_HOME;
+  else process.env.CCG_HOME = previousHome;
+  rmSync(home, { recursive: true, force: true });
+});
+
+describe('createProjectAccountHandler (#766)', () => {
+  it('forwards the sign-in URL, then stores the token and answers without it', async () => {
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    await tick();
+    fake.term!.emit('Browser didn\'t open? Use the url below to sign in\r\n' + URL + '\r\n');
+    fake.term!.emit(`✓ created\r\n${TOKEN}\x1b[2;1HStore this token securely.`);
+    await done;
+
+    expect(sent.find((m) => m.type === MessageType.LOGIN_URL_AVAILABLE)?.payload.url).toBe(URL);
+    expect(readProjectAccountToken('/work/a')).toBe(TOKEN);
+    const ack = acks()[0].payload as { status: string; projectAccount: { name: string } };
+    expect(ack.status).toBe('ok');
+    expect(ack.projectAccount.name).toBe('Work');
+    expect(JSON.stringify(sent)).not.toContain(TOKEN);
+    expect(sent.some((m) => m.type === MessageType.ACCOUNTS_CHANGED)).toBe(true);
+    expect(fake.term!.killed).toBe(true);
+  });
+
+  it('runs setup-token against a throwaway config directory and without an inherited token', async () => {
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    await tick();
+    expect(fake.spawnArgs!.args).toContain('setup-token');
+    expect(fake.spawnArgs!.env.CLAUDE_CONFIG_DIR).toContain('swttch-setup-token-');
+    expect(fake.spawnArgs!.env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+    fake.term!.exit(1);
+    await done;
+  });
+
+  it('answers with an error when the terminal ends without a token', async () => {
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    await tick();
+    fake.term!.exit(1);
+    await done;
+    expect(acks()[0].payload.status).toBe('error');
+    expect(readProjectAccountToken('/work/a')).toBeNull();
+  });
+
+  it('hands a pasted code to the waiting terminal', async () => {
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    await tick();
+    expect(submitProjectAccountCode('c1', '  abc123  ')).toBe(true);
+    expect(fake.term!.written[0]).toBe('abc123');
+    cancelProjectAccountIssue('c1');
+    await done;
+    expect(submitProjectAccountCode('c1', 'late')).toBe(false);
+  });
+
+  it('answers PTY_UNAVAILABLE when no terminal can be loaded, so the screen can offer the manual way', async () => {
+    fake.available = false;
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    expect(acks()[0].payload).toMatchObject({ status: 'error', error: 'PTY_UNAVAILABLE' });
+  });
+
+  it('refuses a request without a project or a name', async () => {
+    await createProjectAccountHandler('c1', request({ name: 'Work' }), connections, bridge);
+    await createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: '  ' }), connections, bridge);
+    expect(acks().map((a) => a.payload.status)).toEqual(['error', 'error']);
+  });
+});
+
+describe('deleteProjectAccountHandler (#766)', () => {
+  it('takes the account away and answers that the project has none', async () => {
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', name: 'Work' }), connections, bridge);
+    await tick();
+    fake.term!.emit(`${TOKEN}\r\n`);
+    await done;
+    sent.length = 0;
+    await deleteProjectAccountHandler('c1', request({ workingDir: '/work/a' }), connections, bridge);
+    expect(readProjectAccountToken('/work/a')).toBeNull();
+    expect(acks()[0].payload).toMatchObject({ status: 'ok', projectAccount: null });
+  });
+});

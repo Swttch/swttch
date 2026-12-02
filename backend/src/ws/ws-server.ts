@@ -18,6 +18,7 @@ import { ClientEnv, MessageType } from '../shared';
 import { isJetBrainsMode } from '../config/environment';
 import { getPluginVersion } from '../core/handlers/getVersion';
 import { cancelLogin } from '../core/handlers/login';
+import { cancelProjectAccountIssue } from '../core/handlers/projectAccount';
 import { releaseDictation } from '../core/handlers/dictation';
 import { releaseReadAloud } from '../core/handlers/readAloud';
 import { unwatchAllForConnection } from '../core/features/backgroundTaskOutputWatcher';
@@ -427,6 +428,7 @@ export function startWebSocketServer(
         // An interactive `claude auth login` waiting on stdin won't exit on its
         // own once the webview is gone — kill it so it can't linger as a zombie.
         cancelLogin(connectionId);
+        cancelProjectAccountIssue(connectionId);
         // Same reasoning for dictation: the transcription socket is ours, not
         // the webview's, so a closed tab would leave it open and billing.
         releaseDictation(connectionId);

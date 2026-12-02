@@ -384,6 +384,10 @@ export enum MessageType {
   LOGIN = 'LOGIN',
   /** Submit the OAuth code pasted back by the user. */
   SUBMIT_LOGIN_CODE = 'SUBMIT_LOGIN_CODE',
+  /** Give a project its own Claude account: the user approves in the browser and the backend keeps the long-lived token it receives (`{ workingDir, name }`). Its login URL arrives as LOGIN_URL_AVAILABLE. inbound webview→backend */
+  CREATE_PROJECT_ACCOUNT = 'CREATE_PROJECT_ACCOUNT',
+  /** Take a project's own Claude account away so it follows the global login again (`{ workingDir }`). inbound webview→backend */
+  DELETE_PROJECT_ACCOUNT = 'DELETE_PROJECT_ACCOUNT',
 
   // -- Diff review (request side) --
   /** Open a proposed diff in the IDE diff viewer. */

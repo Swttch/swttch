@@ -47,6 +47,17 @@ export interface AccountPool {
   updatedAt: number;
 }
 
+/**
+ * The account a project runs with when the user gave it one of its own (#766), as the webview
+ * sees it: a name and when it was made. The token that makes it work never leaves the backend.
+ */
+export interface ProjectAccountInfo {
+  /** The name the user gave the account. */
+  name: string;
+  /** Epoch ms when the account was created. */
+  createdAt: number;
+}
+
 /** A StoredAccount plus whether it is the account currently live in the CLI. */
 export interface AccountListItem extends StoredAccount {
   /** True when this account's email matches the live `claude auth status` email. */
