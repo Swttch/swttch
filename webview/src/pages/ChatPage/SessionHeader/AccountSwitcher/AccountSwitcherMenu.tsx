@@ -4,10 +4,7 @@ import toast from 'react-hot-toast';
 import { useRouter } from '@/router/useRouter';
 import { Route } from '@/router/routes';
 import { useAccounts } from '@/hooks/queries/useAccounts';
-import { useAccountQuery } from '@/hooks/queries/useAccountQuery';
-import { useWorkingDir } from '@/contexts/WorkingDirContext';
-import { getBridge } from '@/api/bridge/Bridge';
-import { MessageType } from '@/shared';
+import { useProjectAccount } from '@/hooks/queries/useProjectAccount';
 import { openSettingsAt } from '@/utils/openSettingsAt';
 import { AccountAvatar } from './AccountAvatar';
 import { useTranslation } from '@/i18n';
@@ -43,19 +40,14 @@ export function AccountSwitcherMenu(props: Props) {
   const { t } = useTranslation('chat');
   const { navigate } = useRouter();
   const { accounts, switchTo } = useAccounts();
-  const { data: accountState, refetch: refetchAccount } = useAccountQuery();
-  const { workingDirectory } = useWorkingDir();
-  const [switchingId, setSwitchingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   // A project with an account of its own does not follow the global login, so the saved-account
   // list below (which changes that login for every other project) is shown but cannot be used here.
-  const projectAccount = accountState?.projectAccount ?? null;
-
+  const { projectAccount, disconnect } = useProjectAccount();
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const handleDisconnect = async () => {
-    if (!workingDirectory) return;
     try {
-      await getBridge().request(MessageType.DELETE_PROJECT_ACCOUNT, { workingDir: workingDirectory });
-      await refetchAccount();
+      await disconnect();
       onClose();
       toast.success(t('sessionHeader.accountSwitcher.projectAccount.disconnected'));
     } catch (err) {

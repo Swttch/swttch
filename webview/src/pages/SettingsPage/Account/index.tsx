@@ -4,6 +4,7 @@ import { Route } from '@/router/routes';
 import { useTranslation } from '@/i18n';
 import { AccountList } from './AccountList';
 import { AccountPoolNudge } from './AccountPoolNudge';
+import { ProjectAccountSection } from './ProjectAccountSection';
 
 export function AccountSettings() {
   const { t } = useTranslation('settings');
@@ -21,6 +22,8 @@ export function AccountSettings() {
           {t('account.addAccount')}
         </button>
       </div>
+
+      <ProjectAccountSection />
 
       <AccountPoolNudge />
 

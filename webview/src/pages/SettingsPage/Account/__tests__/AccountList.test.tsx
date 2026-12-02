@@ -45,6 +45,11 @@ const fixtures = vi.hoisted(() => {
   };
 });
 
+// The project's own account (#766) is not what these tests are about; with no project open the
+// section renders nothing.
+vi.mock('@/hooks/queries/useProjectAccount', () => ({
+  useProjectAccount: () => ({ projectAccount: null, workingDirectory: null, disconnect: vi.fn() }),
+}));
 vi.mock('@/router/useRouter', () => ({
   useRouter: () => ({ navigate: mockNavigate }),
 }));
