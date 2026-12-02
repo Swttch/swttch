@@ -4,6 +4,7 @@ import { TrashIcon, CheckBadgeIcon, ClockIcon } from '@heroicons/react/24/outlin
 import type { AccountListItem } from '@/shared';
 import { Tooltip } from '@/components';
 import { AccountAvatar } from '@/pages/ChatPage/SessionHeader/AccountSwitcher/AccountAvatar';
+import { ProjectPinButton } from '@/pages/ChatPage/SessionHeader/AccountSwitcher/ProjectPin';
 import { formatPlan, formatAuthMethod } from '@/utils/accountFormat';
 import { useTranslation } from '@/i18n';
 
@@ -103,6 +104,7 @@ export function AccountRow(props: AccountRowProps) {
       {/* Actions */}
       <div className="flex items-center gap-1.5 shrink-0">
         {statusBadge}
+        <ProjectPinButton account={account} />
         {account.active ? (
           <span className="flex items-center gap-1 text-[0.8461rem] text-state-success-fg pe-4">
             <CheckBadgeIcon className="w-4 h-4" />

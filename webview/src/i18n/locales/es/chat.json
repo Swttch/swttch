@@ -279,26 +279,23 @@
         "justNow": "justo ahora"
       },
       "projectAccount": {
-        "badge": "Solo este proyecto",
-        "connect": "Conectar una cuenta para este proyecto…",
-        "reconnect": "Volver a conectar la cuenta de este proyecto…",
-        "disconnect": "Desconectar la cuenta de este proyecto",
         "disconnected": "Este proyecto ahora usa el inicio de sesión global",
         "connected": "{{name}} es ahora la cuenta de este proyecto",
-        "listDisabled": "Este proyecto usa su propia cuenta, así que las cuentas guardadas de abajo no se usan aquí.",
         "dialog": {
-          "title": "Cuenta para este proyecto",
-          "intro": "Inicia sesión con la cuenta de Claude que debe usar este proyecto. Se abre una ventana del navegador; no hace falta un terminal.",
+          "title": "Usar {{account}} para este proyecto",
+          "intro": "Aprueba una vez más en el navegador, con sesión iniciada en esta cuenta. Se abre una ventana del navegador; no hace falta un terminal.",
           "manualIntro": "Este equipo no puede iniciar la pantalla de inicio de sesión desde aquí. Ejecuta `claude setup-token` una vez en un terminal y pega el token abajo.",
-          "nameLabel": "Nombre de la cuenta",
-          "namePlaceholder": "p. ej. Trabajo",
-          "start": "Abrir el navegador para iniciar sesión",
+          "start": "Aprobar en el navegador",
           "waiting": "Esperando que apruebes en el navegador…",
           "tokenLabel": "Token",
           "saveToken": "Guardar",
           "invalidToken": "Eso no parece un token de Claude.",
-          "failed": "No se pudo conectar la cuenta."
-        }
+          "failed": "No se pudo conectar la cuenta.",
+          "unknownAccount": "Esa cuenta ya no está guardada."
+        },
+        "pin": "Usar solo para este proyecto",
+        "unpin": "Dejar de usar solo para este proyecto",
+        "switchDisabled": "Este proyecto usa su cuenta fijada. Cambiar aquí el inicio de sesión lo cambiaría para todos los demás proyectos, así que el cambio está desactivado."
       }
     },
     "sessionDropdown": {

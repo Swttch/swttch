@@ -279,26 +279,23 @@
         "justNow": "刚刚"
       },
       "projectAccount": {
-        "badge": "仅限此项目",
-        "connect": "为此项目连接账号…",
-        "reconnect": "重新连接此项目的账号…",
-        "disconnect": "断开此项目的账号",
         "disconnected": "此项目现在使用全局登录",
         "connected": "{{name}} 现在是此项目的账号",
-        "listDisabled": "此项目使用自己的账号，因此下方已保存的账号在这里不会被使用。",
         "dialog": {
-          "title": "此项目的账号",
-          "intro": "请使用此项目要用的 Claude 账号登录。浏览器窗口会打开，无需使用终端。",
+          "title": "将 {{account}} 用于此项目",
+          "intro": "请在已登录此账号的浏览器中再批准一次。浏览器窗口会打开，无需使用终端。",
           "manualIntro": "此电脑无法从这里启动登录界面。请在终端中运行一次 `claude setup-token`，并将得到的令牌粘贴到下方。",
-          "nameLabel": "账号名称",
-          "namePlaceholder": "例如：工作",
-          "start": "打开浏览器登录",
+          "start": "在浏览器中批准",
           "waiting": "正在等待你在浏览器中批准…",
           "tokenLabel": "令牌",
           "saveToken": "保存",
           "invalidToken": "这看起来不是 Claude 令牌。",
-          "failed": "无法连接该账号。"
-        }
+          "failed": "无法连接该账号。",
+          "unknownAccount": "该账号已不再保存。"
+        },
+        "pin": "仅用于此项目",
+        "unpin": "取消仅用于此项目",
+        "switchDisabled": "此项目使用已固定的账号。在这里切换登录会同时改变所有其他项目，因此已关闭切换。"
       }
     },
     "sessionDropdown": {

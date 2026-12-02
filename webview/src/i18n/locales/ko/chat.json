@@ -279,26 +279,23 @@
         "justNow": "방금 전"
       },
       "projectAccount": {
-        "badge": "이 프로젝트 전용",
-        "connect": "이 프로젝트 전용 계정 연결…",
-        "reconnect": "전용 계정 다시 연결…",
-        "disconnect": "전용 계정 해제",
         "disconnected": "이 프로젝트가 전역 로그인을 따릅니다",
         "connected": "{{name}} 계정을 이 프로젝트에 연결했습니다",
-        "listDisabled": "이 프로젝트는 전용 계정을 쓰고 있어, 아래 저장된 계정은 여기서 사용되지 않습니다.",
         "dialog": {
-          "title": "이 프로젝트의 계정",
-          "intro": "이 프로젝트에서 쓸 Claude 계정으로 로그인하세요. 브라우저가 열리며 터미널은 필요 없습니다.",
+          "title": "{{account}}을(를) 이 프로젝트 전용으로",
+          "intro": "이 계정으로 로그인한 브라우저에서 한 번 더 승인해 주세요. 브라우저가 열리며 터미널은 필요 없습니다.",
           "manualIntro": "이 컴퓨터에서는 앱이 로그인 화면을 직접 시작할 수 없습니다. 터미널에서 `claude setup-token`을 한 번 실행하고 나온 토큰을 아래에 붙여 넣으세요.",
-          "nameLabel": "계정 이름",
-          "namePlaceholder": "예: 회사",
-          "start": "브라우저에서 로그인",
+          "start": "브라우저에서 승인",
           "waiting": "브라우저에서 승인하기를 기다리는 중…",
           "tokenLabel": "토큰",
           "saveToken": "저장",
           "invalidToken": "Claude 토큰 형식이 아닙니다.",
-          "failed": "계정을 연결하지 못했습니다."
-        }
+          "failed": "계정을 연결하지 못했습니다.",
+          "unknownAccount": "이 계정은 더 이상 저장되어 있지 않습니다."
+        },
+        "pin": "이 프로젝트 전용으로 쓰기",
+        "unpin": "이 프로젝트 전용 해제",
+        "switchDisabled": "이 프로젝트는 고정한 계정을 쓰고 있습니다. 여기서 로그인 계정을 바꾸면 다른 프로젝트도 바뀌므로 전환은 꺼져 있습니다."
       }
     },
     "sessionDropdown": {

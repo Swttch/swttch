@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { CheckIcon, PlusIcon, Cog6ToothIcon, LinkIcon, LinkSlashIcon } from '@heroicons/react/24/outline';
+import { CheckIcon, PlusIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { useRouter } from '@/router/useRouter';
 import { Route } from '@/router/routes';
 import { useAccounts } from '@/hooks/queries/useAccounts';
-import { useProjectAccount } from '@/hooks/queries/useProjectAccount';
 import { openSettingsAt } from '@/utils/openSettingsAt';
 import { AccountAvatar } from './AccountAvatar';
+import { ProjectPinButton, usePinnedAccountId } from './ProjectPin';
 import { useTranslation } from '@/i18n';
 import type { TFunction } from 'i18next';
 
@@ -23,8 +23,6 @@ function relativeTime(ms: number, t: TFunction): string {
 
 interface Props {
   onClose: () => void;
-  /** Opens the dialog that gives this project an account of its own. Rendered by the owner of the menu, which outlives it. */
-  onConnectProject: () => void;
 }
 
 /**
@@ -32,28 +30,22 @@ interface Props {
  * account immediately. The active row shows a check and is not clickable. Footer
  * links jump to the in-app login ("Add account") or Settings → Account.
  *
+ * Each row ends in a pin that makes the open project run as that account (#766). The pin is
+ * its own button beside the row's, so pressing it never switches the login.
+ *
  * Shares the GET_ACCOUNTS cache with the avatar button via useAccounts (same
  * query key), so this opens with the already-loaded list.
  */
 export function AccountSwitcherMenu(props: Props) {
-  const { onClose, onConnectProject } = props;
+  const { onClose } = props;
   const { t } = useTranslation('chat');
   const { navigate } = useRouter();
   const { accounts, switchTo } = useAccounts();
-  // A project with an account of its own does not follow the global login, so the saved-account
-  // list below (which changes that login for every other project) is shown but cannot be used here.
-  const { projectAccount, disconnect } = useProjectAccount();
+  // A project pinned to an account does not follow the global login, so switching the login from
+  // here (which changes it for every other project) is off, while the pins stay usable.
+  const pinned = usePinnedAccountId() !== null;
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const handleDisconnect = async () => {
-    try {
-      await disconnect();
-      onClose();
-      toast.success(t('sessionHeader.accountSwitcher.projectAccount.disconnected'));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('sessionHeader.accountSwitcher.switchFailed'));
-    }
-  };
 
   const handleSwitch = async (id: string) => {
     if (switchingId) return;
@@ -92,22 +84,13 @@ export function AccountSwitcherMenu(props: Props) {
         <p className="text-[0.7692rem] text-state-error-fg px-3 py-2 border-b border-border-default">{error}</p>
       )}
 
-      {projectAccount && (
-        <div className="px-3 py-2 border-b border-border-default">
-          <div className="flex items-center gap-2">
-            <LinkIcon className="w-4 h-4 shrink-0 text-state-success-fg" />
-            <span className="min-w-0 flex-1 text-[0.8461rem] text-text-primary truncate">{projectAccount.name}</span>
-            <span className="shrink-0 text-[0.6923rem] px-1.5 py-0.5 rounded bg-surface-hover text-text-secondary whitespace-nowrap">
-              {t('sessionHeader.accountSwitcher.projectAccount.badge')}
-            </span>
-          </div>
-          <p className="mt-1 text-[0.7077rem] text-text-tertiary leading-snug">
-            {t('sessionHeader.accountSwitcher.projectAccount.listDisabled')}
-          </p>
-        </div>
+      {pinned && (
+        <p className="px-3 py-2 border-b border-border-default text-[0.7077rem] text-text-tertiary leading-snug">
+          {t('sessionHeader.accountSwitcher.projectAccount.switchDisabled')}
+        </p>
       )}
 
-      <div className={`max-h-[18rem] overflow-y-auto py-1 ${projectAccount ? 'opacity-50' : ''}`}>
+      <div className="max-h-[18rem] overflow-y-auto py-1">
         {accounts.length === 0 ? (
           <p className="text-[0.8461rem] text-text-tertiary px-3 py-2">
             {t('sessionHeader.accountSwitcher.noSavedAccounts')}
@@ -116,62 +99,45 @@ export function AccountSwitcherMenu(props: Props) {
           accounts.map((account) => {
             const busy = switchingId === account.id;
             return (
-              <button
-                key={account.id}
-                disabled={account.active || switchingId !== null || projectAccount !== null}
-                onClick={() => void handleSwitch(account.id)}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-start hover:bg-surface-hover disabled:cursor-default disabled:hover:bg-transparent transition-colors"
-              >
-                <AccountAvatar account={account} className="w-6 h-6 text-[0.6153rem] shrink-0" />
-                <span className="min-w-0 flex-1 overflow-hidden">
-                  <span className="block text-[0.8461rem] text-text-primary truncate leading-tight">
-                    {account.displayName ?? account.emailAddress}
+              <div key={account.id} className="flex items-center hover:bg-surface-hover transition-colors pe-2">
+                <button
+                  disabled={account.active || switchingId !== null || pinned}
+                  onClick={() => void handleSwitch(account.id)}
+                  className={`min-w-0 flex-1 flex items-center gap-2 ps-3 pe-2 py-1.5 text-start disabled:cursor-default ${
+                    pinned ? 'opacity-50' : ''
+                  }`}
+                >
+                  <AccountAvatar account={account} className="w-6 h-6 text-[0.6153rem] shrink-0" />
+                  <span className="min-w-0 flex-1 overflow-hidden">
+                    <span className="block text-[0.8461rem] text-text-primary truncate leading-tight">
+                      {account.displayName ?? account.emailAddress}
+                    </span>
+                    {account.displayName && (
+                      <span className="block text-[0.7077rem] text-text-tertiary truncate leading-tight">
+                        {account.emailAddress}
+                      </span>
+                    )}
                   </span>
-                  {account.displayName && (
-                    <span className="block text-[0.7077rem] text-text-tertiary truncate leading-tight">
-                      {account.emailAddress}
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 flex items-center">
-                  {account.active && !projectAccount ? (
-                    <CheckIcon className="w-4 h-4 text-state-success-fg" />
-                  ) : busy ? (
-                    <span className="w-4 h-4 border-2 border-border-strong border-t-text-primary rounded-full animate-spin block" />
-                  ) : (
-                    <span className="text-[0.7077rem] text-text-tertiary whitespace-nowrap">
-                      {relativeTime(account.updatedAt, t)}
-                    </span>
-                  )}
-                </span>
-              </button>
+                  <span className="shrink-0 flex items-center">
+                    {account.active && !pinned ? (
+                      <CheckIcon className="w-4 h-4 text-state-success-fg" />
+                    ) : busy ? (
+                      <span className="w-4 h-4 border-2 border-border-strong border-t-text-primary rounded-full animate-spin block" />
+                    ) : (
+                      <span className="text-[0.7077rem] text-text-tertiary whitespace-nowrap">
+                        {relativeTime(account.updatedAt, t)}
+                      </span>
+                    )}
+                  </span>
+                </button>
+                <ProjectPinButton account={account} onActivate={onClose} />
+              </div>
             );
           })
         )}
       </div>
 
       <div className="border-t border-border-default py-1">
-        <button
-          onClick={() => {
-            onClose();
-            onConnectProject();
-          }}
-          className="w-full flex items-center gap-2 px-3 py-2 text-[0.8461rem] text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors"
-        >
-          <LinkIcon className="w-4 h-4" />
-          {projectAccount
-            ? t('sessionHeader.accountSwitcher.projectAccount.reconnect')
-            : t('sessionHeader.accountSwitcher.projectAccount.connect')}
-        </button>
-        {projectAccount && (
-          <button
-            onClick={() => void handleDisconnect()}
-            className="w-full flex items-center gap-2 px-3 py-2 text-[0.8461rem] text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors"
-          >
-            <LinkSlashIcon className="w-4 h-4" />
-            {t('sessionHeader.accountSwitcher.projectAccount.disconnect')}
-          </button>
-        )}
         <button
           onClick={() => go(Route.SWITCH_ACCOUNT)}
           className="w-full flex items-center gap-2 px-3 py-2 text-[0.8461rem] text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors"

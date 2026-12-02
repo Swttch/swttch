@@ -279,26 +279,23 @@
         "justNow": "just now"
       },
       "projectAccount": {
-        "badge": "This project only",
-        "connect": "Connect an account for this project…",
-        "reconnect": "Reconnect this project's account…",
-        "disconnect": "Disconnect this project's account",
         "disconnected": "This project now uses the global login",
         "connected": "{{name}} is now this project's account",
-        "listDisabled": "This project uses its own account, so the saved accounts below are not used here.",
         "dialog": {
-          "title": "Account for this project",
-          "intro": "Sign in with the Claude account this project should use. A browser window opens; no terminal is needed.",
+          "title": "Use {{account}} for this project",
+          "intro": "Approve once more in the browser, signed in as this account. A browser window opens; no terminal is needed.",
           "manualIntro": "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below.",
-          "nameLabel": "Account name",
-          "namePlaceholder": "e.g. Work",
-          "start": "Open the browser to sign in",
+          "start": "Approve in the browser",
           "waiting": "Waiting for you to approve in the browser…",
           "tokenLabel": "Token",
           "saveToken": "Save",
           "invalidToken": "That does not look like a Claude token.",
-          "failed": "Could not connect the account."
-        }
+          "failed": "Could not connect the account.",
+          "unknownAccount": "That account is no longer saved."
+        },
+        "pin": "Use only for this project",
+        "unpin": "Stop using only for this project",
+        "switchDisabled": "This project uses its pinned account. Switching the login here would change it for every other project, so it is off."
       }
     },
     "sessionDropdown": {

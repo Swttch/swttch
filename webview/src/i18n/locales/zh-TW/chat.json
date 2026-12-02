@@ -279,26 +279,23 @@
         "justNow": "剛剛"
       },
       "projectAccount": {
-        "badge": "僅限此專案",
-        "connect": "為此專案連接帳號…",
-        "reconnect": "重新連接此專案的帳號…",
-        "disconnect": "中斷此專案的帳號",
         "disconnected": "此專案現在使用全域登入",
         "connected": "{{name}} 現在是此專案的帳號",
-        "listDisabled": "此專案使用自己的帳號，因此下方已儲存的帳號在這裡不會被使用。",
         "dialog": {
-          "title": "此專案的帳號",
-          "intro": "請使用此專案要用的 Claude 帳號登入。瀏覽器視窗會開啟，不需要使用終端機。",
+          "title": "將 {{account}} 用於此專案",
+          "intro": "請在已登入此帳號的瀏覽器中再核准一次。瀏覽器視窗會開啟，不需要使用終端機。",
           "manualIntro": "這台電腦無法從這裡啟動登入畫面。請在終端機執行一次 `claude setup-token`，並將得到的權杖貼到下方。",
-          "nameLabel": "帳號名稱",
-          "namePlaceholder": "例如：工作",
-          "start": "開啟瀏覽器登入",
+          "start": "在瀏覽器中核准",
           "waiting": "正在等待你在瀏覽器中核准…",
           "tokenLabel": "權杖",
           "saveToken": "儲存",
           "invalidToken": "這看起來不是 Claude 權杖。",
-          "failed": "無法連接該帳號。"
-        }
+          "failed": "無法連接該帳號。",
+          "unknownAccount": "該帳號已不再儲存。"
+        },
+        "pin": "僅用於此專案",
+        "unpin": "取消僅用於此專案",
+        "switchDisabled": "此專案使用已固定的帳號。在這裡切換登入會同時改變所有其他專案，因此已關閉切換。"
       }
     },
     "sessionDropdown": {

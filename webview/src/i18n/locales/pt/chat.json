@@ -279,26 +279,23 @@
         "justNow": "agora mesmo"
       },
       "projectAccount": {
-        "badge": "Somente este projeto",
-        "connect": "Conectar uma conta para este projeto…",
-        "reconnect": "Reconectar a conta deste projeto…",
-        "disconnect": "Desconectar a conta deste projeto",
         "disconnected": "Este projeto agora usa o login global",
         "connected": "{{name}} agora é a conta deste projeto",
-        "listDisabled": "Este projeto usa sua própria conta, então as contas salvas abaixo não são usadas aqui.",
         "dialog": {
-          "title": "Conta para este projeto",
-          "intro": "Entre com a conta do Claude que este projeto deve usar. Uma janela do navegador é aberta; não é necessário um terminal.",
+          "title": "Usar {{account}} neste projeto",
+          "intro": "Aprove mais uma vez no navegador, conectado com esta conta. Uma janela do navegador é aberta; não é necessário um terminal.",
           "manualIntro": "Este computador não consegue iniciar a tela de login a partir daqui. Execute `claude setup-token` uma vez em um terminal e cole o token abaixo.",
-          "nameLabel": "Nome da conta",
-          "namePlaceholder": "ex.: Trabalho",
-          "start": "Abrir o navegador para entrar",
+          "start": "Aprovar no navegador",
           "waiting": "Aguardando você aprovar no navegador…",
           "tokenLabel": "Token",
           "saveToken": "Salvar",
           "invalidToken": "Isso não parece um token do Claude.",
-          "failed": "Não foi possível conectar a conta."
-        }
+          "failed": "Não foi possível conectar a conta.",
+          "unknownAccount": "Essa conta não está mais salva."
+        },
+        "pin": "Usar somente neste projeto",
+        "unpin": "Deixar de usar somente neste projeto",
+        "switchDisabled": "Este projeto usa a conta fixada. Trocar o login aqui o mudaria para todos os outros projetos, então a troca está desativada."
       }
     },
     "sessionDropdown": {

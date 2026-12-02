@@ -7,10 +7,12 @@ import { getAdapter } from '@/adapters';
 import { useWorkingDir } from '@/contexts/WorkingDirContext';
 import { useAccountQuery } from '@/hooks/queries/useAccountQuery';
 import { LoginUrlModal } from '@/pages/SwitchAccountPage/LoginUrlModal';
-import { MessageType } from '@/shared';
+import { MessageType, type AccountListItem } from '@/shared';
 import { useTranslation } from '@/i18n';
 
 interface Props {
+  /** The saved account the project is being pinned to. */
+  account: Pick<AccountListItem, 'id' | 'emailAddress' | 'displayName'>;
   onClose: () => void;
 }
 
@@ -21,27 +23,24 @@ interface CreateResult {
   error?: string;
 }
 
-/** The last folder of the project path, offered as the account's name. */
-function folderName(path: string | null): string {
-  if (!path) return '';
-  return path.split(/[\\/]/).filter(Boolean).pop() ?? '';
-}
-
 /**
- * Gives the open project a Claude account of its own (#766).
+ * Pins a saved account to the open project (#766).
  *
- * The user names the account and signs in once in the browser; the backend receives the
- * long-lived token itself, so no terminal is needed. Where the backend cannot start the
- * terminal that sign-in screen needs (Windows can refuse the add-on), the dialog turns into a
- * field for a token the user made with `claude setup-token`.
+ * The account is already chosen (the row whose pin was pressed), so the one thing left is the
+ * proof that the project may use it: the user approves once more in the browser, and the backend
+ * receives the long-lived token itself, so no terminal is needed. The dialog names the account in
+ * its title, because the token does not tell the app whose it is, so the browser has to be signed
+ * in as the right one by the person approving.
+ *
+ * Where the backend cannot start the terminal that sign-in screen needs (Windows can refuse the
+ * add-on), the dialog turns into a field for a token made with `claude setup-token`.
  */
 export function ProjectAccountDialog(props: Props) {
-  const { onClose } = props;
+  const { account, onClose } = props;
   const { t } = useTranslation('chat');
   const { workingDirectory } = useWorkingDir();
   const { refetch } = useAccountQuery();
   const [phase, setPhase] = useState<Phase>('form');
-  const [name, setName] = useState(() => folderName(workingDirectory));
   const [token, setToken] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
@@ -49,7 +48,8 @@ export function ProjectAccountDialog(props: Props) {
   const closed = useRef(false);
   const waiting = useRef(false);
 
-  const key = (suffix: string) => `sessionHeader.accountSwitcher.projectAccount.dialog.${suffix}`;
+  const key = (suffix: string) => `sessionHeader.accountSwitcher.projectAccount.${suffix}`;
+  const label = account.emailAddress || account.displayName || '';
 
   const finish = () => {
     closed.current = true;
@@ -58,7 +58,7 @@ export function ProjectAccountDialog(props: Props) {
 
   const cancel = () => {
     // The sign-in the backend is waiting on would otherwise stay open, and approving it later
-    // would give the project an account the user had already walked away from.
+    // would pin the project to an account the user had already walked away from.
     if (waiting.current) {
       getBridge().sendRaw({ type: MessageType.CANCEL_PROJECT_ACCOUNT, payload: {}, timestamp: Date.now() });
     }
@@ -78,12 +78,18 @@ export function ProjectAccountDialog(props: Props) {
 
   const succeeded = async () => {
     await refetch();
-    toast.success(t('sessionHeader.accountSwitcher.projectAccount.connected', { name: name.trim() }));
+    toast.success(t(key('connected'), { name: label }));
     finish();
   };
 
+  const messageFor = (code: string | undefined): string => {
+    if (code === 'UNKNOWN_ACCOUNT') return t(key('dialog.unknownAccount'));
+    if (code === 'INVALID_TOKEN') return t(key('dialog.invalidToken'));
+    return code ?? t(key('dialog.failed'));
+  };
+
   const start = async () => {
-    if (!workingDirectory || name.trim() === '' || phase === 'waiting') return;
+    if (!workingDirectory || phase === 'waiting') return;
     setError(null);
     setLoginUrl(null);
     setPhase('waiting');
@@ -95,7 +101,7 @@ export function ProjectAccountDialog(props: Props) {
     try {
       const result = await getBridge().request<CreateResult>(
         MessageType.CREATE_PROJECT_ACCOUNT,
-        { workingDir: workingDirectory, name: name.trim() },
+        { workingDir: workingDirectory, accountId: account.id },
         { timeout: LOGIN_REQUEST_TIMEOUT_MS },
       );
       if (closed.current) return;
@@ -104,12 +110,12 @@ export function ProjectAccountDialog(props: Props) {
       } else if (result?.error === 'PTY_UNAVAILABLE') {
         setPhase('manual');
       } else {
-        setError(result?.error ?? t(key('failed')));
+        setError(messageFor(result?.error));
         setPhase('form');
       }
     } catch (err) {
       if (closed.current) return;
-      setError(err instanceof Error ? err.message : t(key('failed')));
+      setError(err instanceof Error ? err.message : t(key('dialog.failed')));
       setPhase('form');
     } finally {
       waiting.current = false;
@@ -119,22 +125,22 @@ export function ProjectAccountDialog(props: Props) {
   };
 
   const saveToken = async () => {
-    if (!workingDirectory || name.trim() === '' || token.trim() === '' || saving) return;
+    if (!workingDirectory || token.trim() === '' || saving) return;
     setSaving(true);
     setError(null);
     try {
       const result = await getBridge().request<CreateResult>(
         MessageType.CREATE_PROJECT_ACCOUNT,
-        { workingDir: workingDirectory, name: name.trim(), token },
+        { workingDir: workingDirectory, accountId: account.id, token },
         { timeout: LOGIN_REQUEST_TIMEOUT_MS },
       );
       if (result?.status === 'ok') {
         await succeeded();
       } else {
-        setError(result?.error === 'INVALID_TOKEN' ? t(key('invalidToken')) : (result?.error ?? t(key('failed'))));
+        setError(messageFor(result?.error));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t(key('failed')));
+      setError(err instanceof Error ? err.message : t(key('dialog.failed')));
     } finally {
       setSaving(false);
     }
@@ -167,11 +173,11 @@ export function ProjectAccountDialog(props: Props) {
         }}
       >
         <div className="w-full max-w-sm bg-surface-raised border border-border-default rounded-xl shadow-2xl overflow-hidden">
-          <div className="flex items-center justify-between px-4 pt-4">
-            <h2 className="text-md font-semibold text-text-primary">{t(key('title'))}</h2>
+          <div className="flex items-start justify-between gap-2 px-4 pt-4">
+            <h2 className="text-md font-semibold text-text-primary break-all">{t(key('dialog.title'), { account: label })}</h2>
             <button
               onClick={cancel}
-              className="w-6 h-6 flex items-center justify-center rounded text-text-tertiary hover:text-text-secondary hover:bg-surface-hover transition-colors"
+              className="w-6 h-6 shrink-0 flex items-center justify-center rounded text-text-tertiary hover:text-text-secondary hover:bg-surface-hover transition-colors"
             >
               <XMarkIcon className="w-4 h-4" />
             </button>
@@ -179,23 +185,12 @@ export function ProjectAccountDialog(props: Props) {
 
           <div className="px-4 py-4 space-y-3">
             <p className="text-sm text-text-secondary leading-relaxed">
-              {phase === 'manual' ? t(key('manualIntro')) : t(key('intro'))}
+              {phase === 'manual' ? t(key('dialog.manualIntro')) : t(key('dialog.intro'))}
             </p>
-
-            <label className="block text-xs text-text-tertiary">
-              {t(key('nameLabel'))}
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                disabled={phase === 'waiting' || saving}
-                placeholder={t(key('namePlaceholder'))}
-                className={`${inputClass} mt-1`}
-              />
-            </label>
 
             {phase === 'manual' && (
               <label className="block text-xs text-text-tertiary">
-                {t(key('tokenLabel'))}
+                {t(key('dialog.tokenLabel'))}
                 <input
                   type="password"
                   value={token}
@@ -210,25 +205,25 @@ export function ProjectAccountDialog(props: Props) {
             {error && <p className="text-xs text-state-error-fg">{error}</p>}
 
             {phase === 'form' && (
-              <button onClick={() => void start()} disabled={name.trim() === '' || !workingDirectory} className={primaryClass}>
-                {t(key('start'))}
+              <button onClick={() => void start()} disabled={!workingDirectory} className={primaryClass}>
+                {t(key('dialog.start'))}
               </button>
             )}
 
             {phase === 'waiting' && (
               <div className="flex items-center gap-2 text-sm text-text-secondary">
                 <span className="w-4 h-4 border-2 border-border-strong border-t-text-primary rounded-full animate-spin block shrink-0" />
-                {t(key('waiting'))}
+                {t(key('dialog.waiting'))}
               </div>
             )}
 
             {phase === 'manual' && (
               <button
                 onClick={() => void saveToken()}
-                disabled={name.trim() === '' || token.trim() === '' || saving}
+                disabled={token.trim() === '' || saving}
                 className={primaryClass}
               >
-                {t(key('saveToken'))}
+                {t(key('dialog.saveToken'))}
               </button>
             )}
           </div>

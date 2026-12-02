@@ -1,11 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { UserCircleIcon } from '@heroicons/react/24/outline';
 import { useAccounts } from '@/hooks/queries/useAccounts';
-import { useAccountQuery } from '@/hooks/queries/useAccountQuery';
 import { useAuthContext } from '@/contexts';
 import { AccountSwitcherMenu } from './AccountSwitcherMenu';
 import { AccountAvatar } from './AccountAvatar';
-import { ProjectAccountDialog } from './ProjectAccountDialog';
+import { ProjectPinProvider, usePinnedAccountId } from './ProjectPin';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -15,13 +14,21 @@ import { useTranslation } from '@/i18n';
  * SessionDropdown.
  */
 export function AccountSwitcher() {
+  // The pin provider is outside the button and the menu: the dialog that pinning opens must not
+  // be torn down when the menu closes (it closes on a click outside it, and the dialog is outside it).
+  return (
+    <ProjectPinProvider>
+      <AccountSwitcherButton />
+    </ProjectPinProvider>
+  );
+}
+
+function AccountSwitcherButton() {
   const { t } = useTranslation('chat');
   const { loggedIn } = useAuthContext();
   const { accounts } = useAccounts();
-  const { data: accountState } = useAccountQuery();
+  const pinnedAccountId = usePinnedAccountId();
   const [open, setOpen] = useState(false);
-  // Held here rather than in the menu: the menu closes on a click outside it, and the dialog is outside it.
-  const [connectOpen, setConnectOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -35,10 +42,10 @@ export function AccountSwitcher() {
 
   if (loggedIn !== true) return null;
 
-  // A project with an account of its own runs as that account, whichever saved account is the
-  // global login, so the button shows the project's account and not the global one (#766).
-  const projectAccount = accountState?.projectAccount ?? null;
-  const activeAccount = accounts.find((a) => a.active) ?? null;
+  // A project pinned to an account runs as that account, whichever saved account is the global
+  // login, so the button shows the pinned one and not the global one (#766).
+  const pinnedAccount = pinnedAccountId ? (accounts.find((a) => a.id === pinnedAccountId) ?? null) : null;
+  const shownAccount = pinnedAccount ?? accounts.find((a) => a.active) ?? null;
 
   return (
     <div className="relative flex-shrink-0" ref={ref}>
@@ -47,20 +54,14 @@ export function AccountSwitcher() {
         className="p-1 rounded transition-colors hover:bg-surface-hover"
         title={t('sessionHeader.accountSwitcher.title')}
       >
-        {projectAccount ? (
-          <AccountAvatar
-            account={{ id: `project:${projectAccount.name}`, displayName: projectAccount.name, emailAddress: '' }}
-            className="w-5 h-5 text-[0.6153rem]"
-          />
-        ) : activeAccount ? (
-          <AccountAvatar account={activeAccount} className="w-5 h-5 text-[0.6153rem]" />
+        {shownAccount ? (
+          <AccountAvatar account={shownAccount} className="w-5 h-5 text-[0.6153rem]" />
         ) : (
           <UserCircleIcon className="w-5 h-5 text-text-secondary hover:text-text-primary" />
         )}
       </button>
 
-      {open && <AccountSwitcherMenu onClose={() => setOpen(false)} onConnectProject={() => setConnectOpen(true)} />}
-      {connectOpen && <ProjectAccountDialog onClose={() => setConnectOpen(false)} />}
+      {open && <AccountSwitcherMenu onClose={() => setOpen(false)} />}
     </div>
   );
 }
