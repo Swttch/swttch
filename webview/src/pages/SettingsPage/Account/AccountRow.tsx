@@ -5,6 +5,8 @@ import type { AccountListItem } from '@/shared';
 import { Tooltip } from '@/components';
 import { AccountAvatar } from '@/pages/ChatPage/SessionHeader/AccountSwitcher/AccountAvatar';
 import { AccountRowMenu } from './AccountRowMenu';
+import { PinIcon } from '@/components/FilePreviewPane/PaneIcons';
+import { useProjectPin } from '@/pages/ChatPage/SessionHeader/AccountSwitcher/ProjectPin';
 import { formatPlan, formatAuthMethod } from '@/utils/accountFormat';
 import { useTranslation } from '@/i18n';
 
@@ -68,6 +70,7 @@ function TooltipBadge({ tooltip, value }: { tooltip: string; value: string }) {
 export function AccountRow(props: AccountRowProps) {
   const { t } = useTranslation('settings');
   const { account, busy, onSwitch, onDelete, onRemoveFromPool, className, leading, statusBadge } = props;
+  const pinned = useProjectPin()?.pinnedAccountId === account.id;
   const plan = formatPlan(account.subscriptionType);
   const authMethod = formatAuthMethod(account.authMethod);
   const title = account.displayName ?? account.emailAddress;
@@ -118,6 +121,12 @@ export function AccountRow(props: AccountRowProps) {
               <span className="flex items-center gap-1 text-[0.8461rem] text-state-success-fg">
                 <CheckBadgeIcon className="w-4 h-4" />
                 {t('account.inUse')}
+              </span>
+            )}
+            {pinned && (
+              <span className="flex items-center gap-1 text-[0.8461rem] text-accent-claude whitespace-nowrap">
+                <PinIcon solid className="w-3.5 h-3.5" />
+                {t('account.pinned')}
               </span>
             )}
             {statusBadge}

@@ -5,7 +5,10 @@ import type { AccountListItem, AccountPool, AccountPoolStrategy } from '@/shared
 const mockNavigate = vi.fn();
 const mockRemove = vi.hoisted(() => vi.fn(async () => {}));
 /** Lets one test run with no pools, which is when the banner takes over. */
-const state = vi.hoisted(() => ({ poolsOverride: null as unknown[] | null }));
+const state = vi.hoisted(() => ({
+  poolsOverride: null as unknown[] | null,
+  pinnedId: null as string | null,
+}));
 const fixtures = vi.hoisted(() => {
   function account(id: string, emailAddress: string, active: boolean): AccountListItem {
     return {
@@ -49,7 +52,11 @@ const fixtures = vi.hoisted(() => {
 // The project's own account (#766) is not what these tests are about; with no project open the
 // section renders nothing.
 vi.mock('@/hooks/queries/useProjectAccount', () => ({
-  useProjectAccount: () => ({ projectAccount: null, workingDirectory: null, disconnect: vi.fn() }),
+  useProjectAccount: () => ({
+    projectAccount: state.pinnedId ? { accountId: state.pinnedId } : null,
+    workingDirectory: state.pinnedId ? '/project' : null,
+    disconnect: vi.fn(),
+  }),
 }));
 vi.mock('@/router/useRouter', () => ({
   useRouter: () => ({ navigate: mockNavigate }),
@@ -76,6 +83,7 @@ import { AccountSettings } from '../index';
 describe('AccountSettings account pools', () => {
   beforeEach(() => {
     state.poolsOverride = null;
+    state.pinnedId = null;
     localStorage.clear();
   });
 
@@ -128,6 +136,14 @@ describe('AccountSettings account pools', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0]);
     expect(screen.queryByRole('menuitem', { name: 'Remove account' })).not.toBeInTheDocument();
     expect(screen.getByText('In use')).toBeInTheDocument();
+  });
+
+  // The pin button lives in the menu, so the row has to say which account the project is pinned to.
+  it('labels the account this project is pinned to', () => {
+    state.pinnedId = 'acc-2';
+    render(<AccountSettings />);
+
+    expect(screen.getAllByText('This project')).toHaveLength(1);
   });
 
   it('asks before removing, and removes only on a yes', async () => {

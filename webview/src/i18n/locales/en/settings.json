@@ -502,6 +502,7 @@
     "removeConfirmTitle": "Remove this account?",
     "removeConfirmMessage": "The saved sign-in of {{account}} will be deleted, and projects that use only this account will be released. This cannot be undone.",
     "more": "More",
+    "pinned": "This project",
     "pool": {
       "sectionTitle": "Account Pools",
       "accountsSectionTitle": "Accounts",

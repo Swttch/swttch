@@ -502,6 +502,7 @@
     "removeConfirmTitle": "このアカウントを削除しますか？",
     "removeConfirmMessage": "{{account}} の保存済みログインを削除し、このアカウント専用にしているプロジェクトを解除します。元に戻せません。",
     "more": "その他",
+    "pinned": "このプロジェクト",
     "pool": {
       "sectionTitle": "アカウントプール",
       "accountsSectionTitle": "アカウント",
