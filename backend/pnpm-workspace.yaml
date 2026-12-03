@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+  # Its install script only fetches a prebuilt binary or falls back to compiling one with
+  # node-gyp. The package already ships every prebuilt binary, and a compile on a machine
+  # without a toolchain would fail the install, so the script is never run (#766).
+  "@homebridge/node-pty-prebuilt-multiarch": false

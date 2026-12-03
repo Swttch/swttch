@@ -12,6 +12,7 @@ import { readMergedClaudeSettings } from './features/claude-settings';
 import { normalizeSettingValue } from './features/path-settings';
 import { expandHomeDir } from './features/claudeConfigDir';
 import { getStrippableAuthEnvKeys } from './features/claude-settings';
+import { readProjectAccountToken } from './features/project-account-store';
 import { augmentedPath } from './augmented-path';
 import { attachMcpContainerReclaim } from './mcp-container-reclaimer';
 import { resolveWslCwd } from './wsl-path';
@@ -181,6 +182,20 @@ export class Claude {
   }
 
   /**
+   * What every auth-bearing CLI invocation for [workingDir] adds to its env: the inherited OAuth
+   * tokens stripped ({@link authStripEnv}), and, when the project has a dedicated Claude account
+   * (#766), that account's long-lived token as `CLAUDE_CODE_OAUTH_TOKEN`. The token is
+   * applied after the strip so it is the one credential left, and it is never read from or
+   * written to the shared Claude config directory, so the global login stays what it was.
+   * Chat, `auth status` and usage all take this one env, which keeps them on the same account.
+   */
+  static async authEnv(workingDir?: string): Promise<Record<string, string | undefined>> {
+    const stripped = await Claude.authStripEnv(workingDir);
+    const token = readProjectAccountToken(workingDir);
+    return token ? { ...stripped, CLAUDE_CODE_OAUTH_TOKEN: token } : stripped;
+  }
+
+  /**
    * {@link spawn} for auth-bearing CLI calls (chat `-p`, `/usage`): identical to spawn but
    * also strips inherited OAuth tokens for [workingDir] so the child authenticates the same
    * way `auth status` reports. Use this instead of spawn for anything whose result depends on
@@ -203,7 +218,7 @@ export class Claude {
           Object.entries(nativeEnv).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
         )
       : {};
-    const stripEnv = await Claude.authStripEnv(workingDir);
+    const stripEnv = await Claude.authEnv(workingDir);
     return Claude.spawn(
       args,
       { ...options, env: { ...settingsEnv, ...options?.env, ...stripEnv } },
@@ -221,7 +236,7 @@ export class Claude {
     workingDir?: string,
     options?: ExecFileOptions,
   ): Promise<{ stdout: string; stderr: string }> {
-    const stripEnv = await Claude.authStripEnv(workingDir);
+    const stripEnv = await Claude.authEnv(workingDir);
     // `workingDir` names the project; `cwd` is what {@link exec} reads to settle the Claude
     // data directory. Callers pass the project through the first and mostly leave the second
     // empty, and without this line every one of them would reset the directory to global.

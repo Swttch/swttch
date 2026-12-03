@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import type { TFunction } from 'i18next';
-import { TrashIcon, CheckBadgeIcon, ClockIcon } from '@heroicons/react/24/outline';
+import { CheckBadgeIcon, ClockIcon } from '@heroicons/react/24/outline';
 import type { AccountListItem } from '@/shared';
 import { Tooltip } from '@/components';
 import { AccountAvatar } from '@/pages/ChatPage/SessionHeader/AccountSwitcher/AccountAvatar';
+import { AccountRowMenu } from './AccountRowMenu';
+import { PinIcon } from '@/components/FilePreviewPane/PaneIcons';
+import { useProjectPin } from '@/pages/ChatPage/SessionHeader/AccountSwitcher/ProjectPin';
 import { formatPlan, formatAuthMethod } from '@/utils/accountFormat';
 import { useTranslation } from '@/i18n';
 
@@ -12,6 +15,8 @@ interface AccountRowProps {
   busy: boolean;
   onSwitch: (id: string) => void;
   onDelete: (account: AccountListItem) => void;
+  /** Present when the account sits in a pool; offered in the row's "more" menu. */
+  onRemoveFromPool?: () => void;
   className?: string;
   leading?: ReactNode;
   statusBadge?: ReactNode;
@@ -64,14 +69,15 @@ function TooltipBadge({ tooltip, value }: { tooltip: string; value: string }) {
 
 export function AccountRow(props: AccountRowProps) {
   const { t } = useTranslation('settings');
-  const { account, busy, onSwitch, onDelete, className, leading, statusBadge } = props;
+  const { account, busy, onSwitch, onDelete, onRemoveFromPool, className, leading, statusBadge } = props;
+  const pinned = useProjectPin()?.pinnedAccountId === account.id;
   const plan = formatPlan(account.subscriptionType);
   const authMethod = formatAuthMethod(account.authMethod);
   const title = account.displayName ?? account.emailAddress;
   const subtitle = account.displayName ? account.emailAddress : account.organizationName;
 
   return (
-    <div className={className ?? 'flex items-center gap-3 py-3 border-b border-border-default last:border-b-0'}>
+    <div className={`group/account ${className ?? 'flex items-center gap-3 py-3 border-b border-border-default last:border-b-0'}`}>
       {leading}
 
       {/* Avatar */}
@@ -100,35 +106,43 @@ export function AccountRow(props: AccountRowProps) {
         </Tooltip>
       </div>
 
-      {/* Actions */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        {statusBadge}
-        {account.active ? (
-          <span className="flex items-center gap-1 text-[0.8461rem] text-state-success-fg pe-4">
-            <CheckBadgeIcon className="w-4 h-4" />
-            {t('account.inUse')}
-          </span>
-        ) : (
-          <button
-            onClick={() => onSwitch(account.id)}
-            disabled={busy}
-            className="text-[0.8076rem] text-text-primary bg-surface-overlay border border-border-default rounded-md px-3 py-1 hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors leading-snug"
+      {/* Actions: the state label first, then the "more" menu with everything else. */}
+      <div className="flex items-center gap-1.5 shrink-0 pe-2">
+        {/* Both the labels and the switch button sit in the same cell of one grid, so the slot is as
+            wide as the wider of the two and nothing moves when the pointer enters the card. On hover
+            the switch button takes the place of the labels; the account in use has no switch. */}
+        <div className="grid items-center justify-items-end">
+          <div
+            className={`col-start-1 row-start-1 flex items-center gap-1.5 ${
+              account.active ? '' : 'group-hover/account:invisible [&:has(~button:focus-visible)]:invisible'
+            }`}
           >
-            {t('account.switch')}
-          </button>
-        )}
-        {/* The active account can't be deleted — removing it would orphan the live
-            CLI credential slot. Switch to another account first to delete this one. */}
-        {!account.active && (
-          <button
-            onClick={() => onDelete(account)}
-            disabled={busy}
-            title={t('account.removeAccount')}
-            className="p-1.5 rounded-md text-text-tertiary hover:text-state-error-fg hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <TrashIcon className="w-3.5 h-3.5" />
-          </button>
-        )}
+            {account.active && (
+              <span className="flex items-center gap-1 text-[0.8461rem] text-state-success-fg">
+                <CheckBadgeIcon className="w-4 h-4" />
+                {t('account.inUse')}
+              </span>
+            )}
+            {pinned && (
+              <span className="flex items-center gap-1 text-[0.8461rem] text-accent-claude whitespace-nowrap">
+                <PinIcon solid className="w-3.5 h-3.5" />
+                {t('account.pinned')}
+              </span>
+            )}
+            {statusBadge}
+          </div>
+          {!account.active && (
+            <button
+              type="button"
+              onClick={() => onSwitch(account.id)}
+              disabled={busy}
+              className="col-start-1 row-start-1 text-[0.8076rem] text-text-primary bg-surface-overlay border border-border-default rounded-md px-3 py-1 hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors leading-snug opacity-0 pointer-events-none group-hover/account:opacity-100 group-hover/account:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
+            >
+              {t('account.switch')}
+            </button>
+          )}
+        </div>
+        <AccountRowMenu account={account} busy={busy} onDelete={onDelete} onRemoveFromPool={onRemoveFromPool} />
       </div>
     </div>
   );

@@ -277,6 +277,35 @@
         "hoursAgo": "{{count}}時間前",
         "minutesAgo": "{{count}}分前",
         "justNow": "たった今"
+      },
+      "projectAccount": {
+        "disconnected": "このプロジェクトは全体のログインを使います",
+        "connected": "{{name}} をこのプロジェクトの既定のアカウントに設定しました",
+        "dialog": {
+          "manualIntro": "このコンピューターでは、ここからサインイン画面を開始できません。ターミナルで `claude setup-token` を一度実行し、表示されたトークンを下に貼り付けてください。",
+          "start": "ログイン",
+          "tokenLabel": "トークン",
+          "saveToken": "保存",
+          "invalidToken": "Claude のトークンの形式ではありません。",
+          "failed": "アカウントを接続できませんでした。",
+          "unknownAccount": "このアカウントはもう保存されていません。",
+          "connectionLost": "接続が切れました。もう一度お試しください。",
+          "waitingVerify": "ログインを待っています",
+          "mismatch": "ブラウザーは {{account}} ではなく {{signedIn}} でサインインしました。claude.ai で {{signedIn}} からサインアウトするか {{account}} に切り替えて、もう一度お試しください。",
+          "verifyFailed": "ブラウザーがどのアカウントでサインインしたか確認できませんでした。もう一度お試しください。",
+          "verifyIntro1": "アカウントを確認するための認証が必要です。このアカウントでログインしてください。",
+          "verifyIntro2": "別のアカウントでログインすると拒否され、何も変わりません。",
+          "approveTitle": "アカウントを確認しました。権限の承認が必要です。",
+          "approveBody": "このプロジェクトでのアカウントの自動適用を承認しますか？",
+          "approveButton": "claude.ai で承認する",
+          "entryLink": "コードまたはトークンをお持ちですか？ 入力する",
+          "entryLabel": "コードまたはトークン",
+          "timedOut": "サインインに時間がかかりすぎたため中断しました。もう一度試すには「サインイン」を押してください。",
+          "remaining": "残り時間 {{time}}"
+        },
+        "pin": "このプロジェクト専用にする",
+        "unpin": "このプロジェクト専用を解除",
+        "switchDisabled": "このプロジェクトは固定したアカウントを使っています。ここでログインを切り替えると他のすべてのプロジェクトも変わるため、切り替えはオフです。"
       }
     },
     "sessionDropdown": {

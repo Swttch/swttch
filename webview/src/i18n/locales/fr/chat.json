@@ -277,6 +277,35 @@
         "hoursAgo": "il y a {{count}} h",
         "minutesAgo": "il y a {{count}} min",
         "justNow": "à l'instant"
+      },
+      "projectAccount": {
+        "disconnected": "Ce projet utilise désormais la connexion globale",
+        "connected": "{{name}} est désormais le compte par défaut de ce projet",
+        "dialog": {
+          "manualIntro": "Cet ordinateur ne peut pas lancer l'écran de connexion d'ici. Exécutez une fois `claude setup-token` dans un terminal et collez le jeton ci-dessous.",
+          "start": "Se connecter",
+          "tokenLabel": "Jeton",
+          "saveToken": "Enregistrer",
+          "invalidToken": "Cela ne ressemble pas à un jeton Claude.",
+          "failed": "Impossible de connecter le compte.",
+          "unknownAccount": "Ce compte n'est plus enregistré.",
+          "connectionLost": "La connexion a été perdue. Réessayez.",
+          "waitingVerify": "En attente de votre connexion",
+          "mismatch": "Le navigateur s'est connecté en tant que {{signedIn}}, pas {{account}}. Déconnectez {{signedIn}} sur claude.ai ou passez à {{account}}, puis réessayez.",
+          "verifyFailed": "Impossible de savoir avec quel compte le navigateur s'est connecté. Réessayez.",
+          "verifyIntro1": "Une authentification est nécessaire pour vérifier le compte. Connectez-vous avec ce compte.",
+          "verifyIntro2": "Avec un autre compte, c'est refusé et rien ne change.",
+          "approveTitle": "Compte vérifié. Une autorisation est nécessaire.",
+          "approveBody": "Approuver l'utilisation automatique du compte dans ce projet ?",
+          "approveButton": "Approuver sur claude.ai",
+          "entryLink": "Vous avez un code ou un jeton ? Saisissez-le",
+          "entryLabel": "Code ou jeton",
+          "timedOut": "La connexion a pris trop de temps et a été interrompue. Appuyez sur « Se connecter » pour réessayer.",
+          "remaining": "Temps restant {{time}}"
+        },
+        "pin": "Utiliser uniquement pour ce projet",
+        "unpin": "Ne plus utiliser uniquement pour ce projet",
+        "switchDisabled": "Ce projet utilise son compte épinglé. Changer la connexion ici la changerait pour tous les autres projets, le changement est donc désactivé."
       }
     },
     "sessionDropdown": {

@@ -277,6 +277,35 @@
         "hoursAgo": "vor {{count}}Std",
         "minutesAgo": "vor {{count}}Min",
         "justNow": "gerade eben"
+      },
+      "projectAccount": {
+        "disconnected": "Dieses Projekt verwendet jetzt die globale Anmeldung",
+        "connected": "{{name}} ist jetzt das Standardkonto dieses Projekts",
+        "dialog": {
+          "manualIntro": "Dieser Computer kann den Anmeldebildschirm von hier aus nicht starten. Führen Sie einmal `claude setup-token` in einem Terminal aus und fügen Sie das Token unten ein.",
+          "start": "Anmelden",
+          "tokenLabel": "Token",
+          "saveToken": "Speichern",
+          "invalidToken": "Das sieht nicht wie ein Claude-Token aus.",
+          "failed": "Das Konto konnte nicht verbunden werden.",
+          "unknownAccount": "Dieses Konto ist nicht mehr gespeichert.",
+          "connectionLost": "Die Verbindung wurde unterbrochen. Versuchen Sie es erneut.",
+          "waitingVerify": "Warten auf Ihre Anmeldung",
+          "mismatch": "Der Browser hat sich als {{signedIn}} angemeldet, nicht als {{account}}. Melden Sie {{signedIn}} auf claude.ai ab oder wechseln Sie zu {{account}} und versuchen Sie es erneut.",
+          "verifyFailed": "Es konnte nicht festgestellt werden, mit welchem Konto sich der Browser angemeldet hat. Versuchen Sie es erneut.",
+          "verifyIntro1": "Zur Kontoprüfung ist eine Anmeldung nötig. Melden Sie sich mit diesem Konto an.",
+          "verifyIntro2": "Bei einem anderen Konto wird abgelehnt, und es ändert sich nichts.",
+          "approveTitle": "Konto geprüft. Eine Freigabe ist nötig.",
+          "approveBody": "Die automatische Nutzung des Kontos in diesem Projekt freigeben?",
+          "approveButton": "Auf claude.ai freigeben",
+          "entryLink": "Code oder Token erhalten? Eingeben",
+          "entryLabel": "Code oder Token",
+          "timedOut": "Die Anmeldung hat zu lange gedauert und wurde abgebrochen. Zum erneuten Versuch auf „Anmelden“ klicken.",
+          "remaining": "Verbleibende Zeit {{time}}"
+        },
+        "pin": "Nur für dieses Projekt verwenden",
+        "unpin": "Nicht mehr nur für dieses Projekt verwenden",
+        "switchDisabled": "Dieses Projekt verwendet sein angeheftetes Konto. Die Anmeldung hier zu wechseln würde sie für alle anderen Projekte ändern, daher ist das Wechseln aus."
       }
     },
     "sessionDropdown": {

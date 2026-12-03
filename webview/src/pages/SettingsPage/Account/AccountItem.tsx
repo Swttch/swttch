@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDraggable, useDroppable, useDragOperation } from '@dnd-kit/react';
-import { EllipsisVerticalIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { EllipsisVerticalIcon } from '@heroicons/react/24/outline';
 import type { AccountListItem } from '@/shared';
 import { useTranslation } from '@/i18n';
-import { Tooltip } from '@/components';
 import { AccountRow } from './AccountRow';
 import {
   AccountDropIntent,
@@ -305,31 +304,19 @@ export function AccountItem(props: AccountItemProps) {
   const statusBadge = (
     <>
       {willLeavePool && (
-        <span className="text-[0.7307rem] text-state-error-fg border border-state-error-border bg-state-error-bg rounded px-1.5 py-0.5">
+        <span className="text-[0.8076rem] rounded-md px-3 py-1 leading-snug text-state-error-fg border border-state-error-border bg-state-error-bg">
           {t('account.pool.removeFromPool')}
         </span>
       )}
       {isNext && !willLeavePool && (
-        <span className="text-[0.7307rem] text-accent-primary border border-accent-primary/40 rounded px-1.5 py-0.5">
+        <span className="text-[0.8076rem] rounded-md px-3 py-1 leading-snug text-accent-primary border border-accent-primary/40">
           {t('account.pool.next')}
         </span>
       )}
       {isDropTarget && !isDragging && (
-        <span className="text-[0.7307rem] text-accent-primary border border-accent-primary/40 bg-accent-primary/10 rounded px-1.5 py-0.5">
+        <span className="text-[0.8076rem] rounded-md px-3 py-1 leading-snug text-accent-primary border border-accent-primary/40 bg-accent-primary/10">
           {t('account.pool.dropToGroup')}
         </span>
-      )}
-      {poolId && (
-        <Tooltip content={t('account.pool.removeFromPool')}>
-          <button
-            type="button"
-            onClick={() => onRemoveFromPool(poolId, account.id)}
-            disabled={busy}
-            className="p-1.5 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-hover disabled:opacity-50"
-          >
-            <XMarkIcon className="w-3.5 h-3.5" />
-          </button>
-        </Tooltip>
       )}
     </>
   );
@@ -383,6 +370,7 @@ export function AccountItem(props: AccountItemProps) {
           busy={busy}
           onSwitch={onSwitch}
           onDelete={onDelete}
+          onRemoveFromPool={poolId ? () => onRemoveFromPool(poolId, account.id) : undefined}
           leading={leading}
           statusBadge={statusBadge}
           className="flex items-center gap-3 py-3 border-b border-border-default last:border-b-0 cursor-grab active:cursor-grabbing"

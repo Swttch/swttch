@@ -499,6 +499,10 @@
     "inUse": "En uso",
     "switch": "Cambiar",
     "removeAccount": "Eliminar cuenta",
+    "removeConfirmTitle": "¿Quitar esta cuenta?",
+    "removeConfirmMessage": "Se borrará el inicio de sesión guardado de {{account}} y se liberarán los proyectos que usan solo esta cuenta. No se puede deshacer.",
+    "more": "Más",
+    "pinned": "Este proyecto",
     "pool": {
       "sectionTitle": "Grupos de cuentas",
       "accountsSectionTitle": "Cuentas",

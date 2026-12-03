@@ -499,6 +499,10 @@
     "inUse": "사용 중",
     "switch": "전환",
     "removeAccount": "계정 제거",
+    "removeConfirmTitle": "계정을 제거할까요?",
+    "removeConfirmMessage": "{{account}} 계정의 저장된 로그인을 지워요. 이 계정을 전용으로 쓰던 프로젝트는 해제돼요. 되돌릴 수 없어요.",
+    "more": "더보기",
+    "pinned": "이 프로젝트",
     "pool": {
       "sectionTitle": "계정 풀",
       "accountsSectionTitle": "계정",

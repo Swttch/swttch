@@ -43,7 +43,7 @@ vi.mock('../command', () => ({
 }));
 
 vi.mock('../claude', () => ({
-  Claude: { applyConfigDir: vi.fn().mockResolvedValue(undefined), authStripEnv: vi.fn().mockResolvedValue({}) },
+  Claude: { applyConfigDir: vi.fn().mockResolvedValue(undefined), authStripEnv: vi.fn().mockResolvedValue({}), authEnv: vi.fn().mockResolvedValue({}) },
 }));
 
 const { getExtCapabilities, runExtApi, runExtOauthUsage, extHasCapability, resetExtendKitCache } = await import('../extend-kit');

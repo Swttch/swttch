@@ -111,4 +111,13 @@ copyFileSync('src/core/win-bash-env.sh', 'dist/win-bash-env.sh');
 rmSync('dist/vendor', { recursive: true, force: true });
 cpSync('src/system-notifications/vendor', 'dist/vendor', { recursive: true });
 
+// The pseudo-terminal add-on that runs `claude setup-token` (features/node-pty.ts). A native
+// add-on cannot be folded into the bundle, so the package is copied whole, with the prebuilt
+// binary of every platform it ships (about 4 MB), to `vendor/node-pty/`, where node-pty.ts looks
+// first. `vendor/` reaches the plugin and the standalone runtime through the copies above.
+const ptyPackage = 'node_modules/@homebridge/node-pty-prebuilt-multiarch';
+for (const entry of ['package.json', 'LICENSE', 'lib', 'prebuilds']) {
+  cpSync(`${ptyPackage}/${entry}`, `dist/vendor/node-pty/${entry}`, { recursive: true, dereference: true });
+}
+
 console.log('Backend bundled successfully');

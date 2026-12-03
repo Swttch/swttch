@@ -277,6 +277,35 @@
         "hoursAgo": "há {{count}}h",
         "minutesAgo": "há {{count}}min",
         "justNow": "agora mesmo"
+      },
+      "projectAccount": {
+        "disconnected": "Este projeto agora usa o login global",
+        "connected": "{{name}} agora é a conta padrão deste projeto",
+        "dialog": {
+          "manualIntro": "Este computador não consegue iniciar a tela de login a partir daqui. Execute `claude setup-token` uma vez em um terminal e cole o token abaixo.",
+          "start": "Entrar",
+          "tokenLabel": "Token",
+          "saveToken": "Salvar",
+          "invalidToken": "Isso não parece um token do Claude.",
+          "failed": "Não foi possível conectar a conta.",
+          "unknownAccount": "Essa conta não está mais salva.",
+          "connectionLost": "A conexão foi perdida. Tente novamente.",
+          "waitingVerify": "Aguardando você entrar",
+          "mismatch": "O navegador entrou como {{signedIn}}, não como {{account}}. Saia de {{signedIn}} em claude.ai ou troque para {{account}} e tente novamente.",
+          "verifyFailed": "Não foi possível saber com qual conta o navegador entrou. Tente novamente.",
+          "verifyIntro1": "É preciso autenticar para verificar a conta. Entre com esta conta.",
+          "verifyIntro2": "Se entrar com outra conta, a ação é recusada e nada muda.",
+          "approveTitle": "Conta verificada. É necessária uma permissão.",
+          "approveBody": "Aprovar o uso automático da conta neste projeto?",
+          "approveButton": "Aprovar no claude.ai",
+          "entryLink": "Recebeu um código ou token? Informe-o",
+          "entryLabel": "Código ou token",
+          "timedOut": "O login demorou demais e foi interrompido. Toque em Entrar para tentar de novo.",
+          "remaining": "Tempo restante {{time}}"
+        },
+        "pin": "Usar somente neste projeto",
+        "unpin": "Deixar de usar somente neste projeto",
+        "switchDisabled": "Este projeto usa a conta fixada. Trocar o login aqui o mudaria para todos os outros projetos, então a troca está desativada."
       }
     },
     "sessionDropdown": {

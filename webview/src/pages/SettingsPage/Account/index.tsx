@@ -4,6 +4,7 @@ import { Route } from '@/router/routes';
 import { useTranslation } from '@/i18n';
 import { AccountList } from './AccountList';
 import { AccountPoolNudge } from './AccountPoolNudge';
+import { ProjectPinProvider } from '@/pages/ChatPage/SessionHeader/AccountSwitcher/ProjectPin';
 
 export function AccountSettings() {
   const { t } = useTranslation('settings');
@@ -24,7 +25,10 @@ export function AccountSettings() {
 
       <AccountPoolNudge />
 
-      <AccountList />
+      {/* Each account row ends in a pin that makes the open project run as that account (#766). */}
+      <ProjectPinProvider>
+        <AccountList />
+      </ProjectPinProvider>
     </div>
   );
 }

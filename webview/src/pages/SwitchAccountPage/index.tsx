@@ -54,7 +54,9 @@ export function SwitchAccountPage(props: Props) {
     try {
       const result = await getBridge().request<{ requestId: string; status: string; error?: string }>(
         MessageType.LOGIN,
-        { method },
+        // The project the user is in: `auth login` writes into the Claude data directory that
+        // project resolves to, which is not the global one for a project with its own (#766).
+        { method, workingDir: workingDirectory ?? undefined },
         { timeout: LOGIN_REQUEST_TIMEOUT_MS },
       );
 
@@ -63,7 +65,11 @@ export function SwitchAccountPage(props: Props) {
         // so signing in here also makes it switchable from Settings → Account.
         // Best-effort: a capture failure must not block navigation.
         try {
-          await getBridge().request(MessageType.SAVE_ACCOUNT, {}, { timeout: LOGIN_REQUEST_TIMEOUT_MS });
+          await getBridge().request(
+            MessageType.SAVE_ACCOUNT,
+            { workingDir: workingDirectory ?? undefined },
+            { timeout: LOGIN_REQUEST_TIMEOUT_MS },
+          );
         } catch (err) {
           console.error('[SwitchAccount] Failed to capture account:', err);
         }

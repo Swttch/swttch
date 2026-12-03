@@ -499,6 +499,10 @@
     "inUse": "使用中",
     "switch": "切換",
     "removeAccount": "移除帳戶",
+    "removeConfirmTitle": "要移除此帳戶嗎？",
+    "removeConfirmMessage": "將刪除 {{account}} 已儲存的登入資訊，僅使用此帳戶的專案會解除綁定。此操作無法復原。",
+    "more": "更多",
+    "pinned": "本專案",
     "pool": {
       "sectionTitle": "帳戶池",
       "accountsSectionTitle": "帳戶",

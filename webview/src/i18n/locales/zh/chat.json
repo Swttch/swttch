@@ -277,6 +277,35 @@
         "hoursAgo": "{{count}} 小时前",
         "minutesAgo": "{{count}} 分钟前",
         "justNow": "刚刚"
+      },
+      "projectAccount": {
+        "disconnected": "此项目现在使用全局登录",
+        "connected": "已将 {{name}} 设为此项目的默认账号",
+        "dialog": {
+          "manualIntro": "此电脑无法从这里启动登录界面。请在终端中运行一次 `claude setup-token`，并将得到的令牌粘贴到下方。",
+          "start": "登录",
+          "tokenLabel": "令牌",
+          "saveToken": "保存",
+          "invalidToken": "这看起来不是 Claude 令牌。",
+          "failed": "无法连接该账号。",
+          "unknownAccount": "该账号已不再保存。",
+          "connectionLost": "连接已断开。请重试。",
+          "waitingVerify": "正在等待你登录",
+          "mismatch": "浏览器登录的是 {{signedIn}}，而不是 {{account}}。请在 claude.ai 上退出 {{signedIn}} 或切换到 {{account}}，然后重试。",
+          "verifyFailed": "无法确定浏览器登录的是哪个账号。请重试。",
+          "verifyIntro1": "需要通过验证来确认账号。请使用此账号登录。",
+          "verifyIntro2": "如果使用其他账号登录，将被拒绝，且不会有任何改变。",
+          "approveTitle": "账号已确认。需要批准权限。",
+          "approveBody": "是否批准此项目自动使用该账号？",
+          "approveButton": "在 claude.ai 上批准",
+          "entryLink": "已有授权码或令牌？点击输入",
+          "entryLabel": "授权码或令牌",
+          "timedOut": "登录耗时过长，已停止。请点击“登录”重试。",
+          "remaining": "剩余时间 {{time}}"
+        },
+        "pin": "仅用于此项目",
+        "unpin": "取消仅用于此项目",
+        "switchDisabled": "此项目使用已固定的账号。在这里切换登录会同时改变所有其他项目，因此已关闭切换。"
       }
     },
     "sessionDropdown": {

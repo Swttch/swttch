@@ -499,6 +499,10 @@
     "inUse": "In Verwendung",
     "switch": "Wechseln",
     "removeAccount": "Konto entfernen",
+    "removeConfirmTitle": "Dieses Konto entfernen?",
+    "removeConfirmMessage": "Die gespeicherte Anmeldung von {{account}} wird gelöscht, und Projekte, die nur dieses Konto verwenden, werden freigegeben. Das lässt sich nicht rückgängig machen.",
+    "more": "Mehr",
+    "pinned": "Dieses Projekt",
     "pool": {
       "sectionTitle": "Konto-Pools",
       "accountsSectionTitle": "Konten",

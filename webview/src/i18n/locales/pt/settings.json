@@ -499,6 +499,10 @@
     "inUse": "Em uso",
     "switch": "Trocar",
     "removeAccount": "Remover conta",
+    "removeConfirmTitle": "Remover esta conta?",
+    "removeConfirmMessage": "O login salvo de {{account}} será apagado e os projetos que usam somente esta conta serão liberados. Não é possível desfazer.",
+    "more": "Mais",
+    "pinned": "Este projeto",
     "pool": {
       "sectionTitle": "Grupos de contas",
       "accountsSectionTitle": "Contas",

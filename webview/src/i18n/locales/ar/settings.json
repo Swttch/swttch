@@ -499,6 +499,10 @@
     "inUse": "قيد الاستخدام",
     "switch": "تبديل",
     "removeAccount": "إزالة الحساب",
+    "removeConfirmTitle": "هل تريد إزالة هذا الحساب؟",
+    "removeConfirmMessage": "سيتم حذف تسجيل الدخول المحفوظ لـ {{account}}، وستُلغى تخصيصات المشاريع التي تستخدم هذا الحساب فقط. لا يمكن التراجع عن ذلك.",
+    "more": "المزيد",
+    "pinned": "هذا المشروع",
     "pool": {
       "sectionTitle": "مجموعات الحسابات",
       "accountsSectionTitle": "الحسابات",

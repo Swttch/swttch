@@ -52,6 +52,7 @@ vi.mock('../claude', () => ({
   Claude: {
     applyConfigDir: vi.fn().mockResolvedValue(undefined),
     authStripEnv: vi.fn().mockResolvedValue({}),
+    authEnv: vi.fn().mockResolvedValue({}),
   },
 }));
 

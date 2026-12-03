@@ -465,3 +465,42 @@ describe('Claude.spawnAuthed — native settings env', () => {
     }
   });
 });
+
+describe('Claude.spawnAuthed — a project\'s dedicated account (#766)', () => {
+  let ccgHome: string;
+  let previousHome: string | undefined;
+
+  beforeAll(async () => {
+    const { mkdtempSync: makeDir } = await import('fs');
+    ccgHome = makeDir(`${tmpdir()}/ccg-home-766-`);
+    previousHome = process.env.CCG_HOME;
+    process.env.CCG_HOME = ccgHome;
+  });
+
+  afterAll(async () => {
+    if (previousHome === undefined) delete process.env.CCG_HOME;
+    else process.env.CCG_HOME = previousHome;
+    const { rmSync } = await import('fs');
+    rmSync(ccgHome, { recursive: true, force: true });
+  });
+
+  async function spawnedEnv(workingDir: string): Promise<Record<string, string | undefined>> {
+    vi.mocked(cpSpawn).mockClear();
+    await Claude.spawnAuthed([], workingDir, { env: { TERM: 'dumb' } });
+    return (vi.mocked(cpSpawn).mock.calls[0][2] as { env: Record<string, string | undefined> }).env;
+  }
+
+  it('hands the project its own token and leaves another project on the global login', async () => {
+    const { saveProjectAccount } = await import('../features/project-account-store');
+    saveProjectAccount('/project-with-account', 'Work', 'sk-ant-oat01-work');
+
+    expect((await spawnedEnv('/project-with-account')).CLAUDE_CODE_OAUTH_TOKEN).toBe('sk-ant-oat01-work');
+    expect((await spawnedEnv('/project-without-account')).CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+  });
+
+  it('does not change the Claude config directory the project shares with every other', async () => {
+    const before = process.env.CLAUDE_CONFIG_DIR;
+    await spawnedEnv('/project-with-account');
+    expect(process.env.CLAUDE_CONFIG_DIR).toBe(before);
+  });
+});

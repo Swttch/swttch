@@ -145,6 +145,7 @@ import {
 } from './scheduleMessage';
 import { loginHandler } from './login';
 import { submitLoginCodeHandler } from './submitLoginCode';
+import { createProjectAccountHandler, deleteProjectAccountHandler, cancelProjectAccountIssue } from './projectAccount';
 import { openUrlHandler } from './openUrl';
 import { getFileContentHandler } from './getFileContent';
 import { getAvailableTerminalsHandler } from './getAvailableTerminals';
@@ -694,6 +695,15 @@ export async function handleMessage(
       break;
     case MessageType.LOGIN:
       await loginHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.CREATE_PROJECT_ACCOUNT:
+      await createProjectAccountHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.CANCEL_PROJECT_ACCOUNT:
+      cancelProjectAccountIssue(connectionId);
+      break;
+    case MessageType.DELETE_PROJECT_ACCOUNT:
+      await deleteProjectAccountHandler(connectionId, message, connections, bridge);
       break;
     case MessageType.SUBMIT_LOGIN_CODE:
       submitLoginCodeHandler(connectionId, message, connections, bridge);

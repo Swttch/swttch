@@ -17,7 +17,8 @@ export async function saveAccountHandler(
   _bridge: Bridge,
 ): Promise<void> {
   try {
-    const account = await saveCurrentAccount();
+    const workingDir = (message.payload as { workingDir?: string } | undefined)?.workingDir;
+    const account = await saveCurrentAccount(workingDir);
     resetUsageCache();
     resetAllUsageCache();
     connections.sendTo(connectionId, MessageType.ACK, {

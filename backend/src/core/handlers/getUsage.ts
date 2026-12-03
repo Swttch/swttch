@@ -460,7 +460,7 @@ export async function runCcbUsage(workingDir?: string): Promise<CcbUsageResponse
       // And the same strip the chat spawn gets. `ccb` authenticates with the same credential
       // `claude` does, so a token inherited from whatever launched the IDE must be discarded
       // here too — otherwise this panel reports usage for an account the chat never uses.
-      ...(await Claude.authStripEnv(workingDir)),
+      ...(await Claude.authEnv(workingDir)),
     },
     shell: ShellKind.LoginInteractive,
   }).exec();

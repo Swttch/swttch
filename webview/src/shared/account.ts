@@ -47,6 +47,17 @@ export interface AccountPool {
   updatedAt: number;
 }
 
+/**
+ * The account a project is pinned to (#766), as the webview sees it: which saved account, and
+ * when it was pinned. The token that makes it work never leaves the backend.
+ */
+export interface ProjectAccountInfo {
+  /** The saved account (`StoredAccount.id`) the project is pinned to. */
+  accountId: string;
+  /** Epoch ms when the project was pinned. */
+  createdAt: number;
+}
+
 /** A StoredAccount plus whether it is the account currently live in the CLI. */
 export interface AccountListItem extends StoredAccount {
   /** True when this account's email matches the live `claude auth status` email. */
