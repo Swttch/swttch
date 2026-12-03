@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import css from '../../index.css?raw';
 import transcriptBox from '../../pages/ChatPage/transcript/FileChangeDetail.tsx?raw';
+import permissionBox from '../../pages/ChatPage/PermissionBanner/PermissionDiffBlock.tsx?raw';
 
 const TOKENS = ['add-bg', 'del-bg', 'add-bar', 'del-bar', 'del-bar-alt', 'add-chip', 'del-chip'].map((n) => `--change-${n}`);
 
@@ -31,8 +32,11 @@ describe('change box colors (issue #805)', () => {
     for (const token of ['--change-add-bg', '--change-del-bg']) expect(value(':root', token)).not.toBe(value('.dark', token));
   });
 
-  it('draws the transcript box from the palette', () => {
-    expect(transcriptBox).not.toMatch(LITERAL_BACKGROUND);
-    for (const token of TOKENS) expect(transcriptBox).toContain(`var(${token})`);
+  it.each([
+    ['transcript', transcriptBox],
+    ['permission card', permissionBox],
+  ])('draws the %s box from the palette', (_name, source) => {
+    expect(source).not.toMatch(LITERAL_BACKGROUND);
+    for (const token of TOKENS) expect(source).toContain(`var(${token})`);
   });
 });
