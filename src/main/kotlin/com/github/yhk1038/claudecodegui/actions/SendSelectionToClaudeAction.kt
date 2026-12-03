@@ -2,6 +2,7 @@ package com.github.yhk1038.claudecodegui.actions
 
 import com.github.yhk1038.claudecodegui.bridge.NoopRpcHandler
 import com.github.yhk1038.claudecodegui.editor.ClaudeCodeVirtualFile
+import com.github.yhk1038.claudecodegui.editor.SelectionLineRange
 import com.github.yhk1038.claudecodegui.services.NodeBackendService
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
@@ -138,16 +139,9 @@ class SendSelectionToClaudeAction : AnAction() {
 
         val selectionModel = editor.selectionModel
         val hasSelection = selectionModel.hasSelection() && selectionModel.selectedText != null
-        val startLine: Int?
-        val endLine: Int?
-        if (hasSelection) {
-            // Editor positions are 0-based; the payload uses 1-based line numbers.
-            startLine = selectionModel.selectionStartPosition?.line?.plus(1)
-            endLine = selectionModel.selectionEndPosition?.line?.plus(1)
-        } else {
-            startLine = null
-            endLine = null
-        }
+        val lines = if (hasSelection) SelectionLineRange.of(editor) else null
+        val startLine = lines?.startLine
+        val endLine = lines?.endLine
 
         val absolutePath = vFile.path
         val workingDir = project.basePath
