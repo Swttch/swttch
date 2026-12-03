@@ -24,8 +24,8 @@ function Line({ line, chip }: { line: MarkedLine; chip: string }): ReactNode {
 
 // The bar at the start of a row: hatched pink for a removed line, solid green for an added one (from the desktop app's frames).
 const BAR = "relative before:absolute before:inset-y-0 before:start-0 before:w-[0.4375rem] before:content-['']";
-const REMOVED_ROW = `${BAR} bg-[rgb(44,28,30)] before:[background:repeating-linear-gradient(135deg,rgb(206,97,118)_0_2px,rgb(94,1,20)_2px_4px)]`;
-const ADDED_ROW = `${BAR} bg-[rgb(37,56,38)] before:bg-[rgb(55,169,68)]`;
+const REMOVED_ROW = `${BAR} bg-[var(--change-del-bg)] before:[background:repeating-linear-gradient(135deg,var(--change-del-bar)_0_2px,var(--change-del-bar-alt)_2px_4px)]`;
+const ADDED_ROW = `${BAR} bg-[var(--change-add-bg)] before:bg-[var(--change-add-bar)]`;
 
 interface Props {
   /** What the text was, for an edit. Left out for a new file, which has only what is written. */
@@ -57,14 +57,14 @@ export function PermissionDiffBlock({ before, after }: Props) {
     >
       {hunk.removed.map((line, row) => (
         <div key={`r${row}`} data-testid="permission-diff-removed" className={`whitespace-pre-wrap break-words ps-[1.0625rem] ${REMOVED_ROW}`}>
-          <Line line={line} chip="bg-[rgb(96,26,44)]" />
+          <Line line={line} chip="bg-[var(--change-del-chip)]" />
         </div>
       ))}
       {addedLines.map((line, row) => (
         <div key={`a${row}`} data-testid="permission-diff-added" className={`flex whitespace-pre-wrap break-words ps-[0.4375rem] ${ADDED_ROW}`}>
           {isNewFile && <span className="w-[3.5rem] shrink-0 select-none text-end text-text-secondary">{row + 1}</span>}
           <span className={isNewFile ? 'ps-[0.5625rem]' : 'ps-[0.625rem]'}>
-            <Line line={line} chip="bg-[rgb(44,84,44)]" />
+            <Line line={line} chip="bg-[var(--change-add-chip)]" />
           </span>
         </div>
       ))}

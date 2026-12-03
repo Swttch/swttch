@@ -95,23 +95,23 @@ function PathLine({ path }: { path: string }) {
   );
 }
 
-// The same colours as the permission card's change block (measured on the desktop app's frames).
+// The same colours as the permission card's change block: the --change-* tokens in index.css, per palette.
 const ROW_TINT: Record<DiffLineType, string> = {
-  [DiffLineType.Add]: 'bg-[rgb(37,56,38)]',
-  [DiffLineType.Delete]: 'bg-[rgb(44,28,30)]',
+  [DiffLineType.Add]: 'bg-[var(--change-add-bg)]',
+  [DiffLineType.Delete]: 'bg-[var(--change-del-bg)]',
   [DiffLineType.Context]: '',
 };
 
 /** The bar at a changed line's left edge: solid green for an added line, hatched pink for a removed one. */
 const ROW_BAR: Record<DiffLineType, string> = {
-  [DiffLineType.Add]: 'bg-[rgb(55,169,68)]',
-  [DiffLineType.Delete]: 'bg-[repeating-linear-gradient(135deg,rgb(206,97,118)_0_0.125rem,rgb(94,1,20)_0.125rem_0.25rem)]',
+  [DiffLineType.Add]: 'bg-[var(--change-add-bar)]',
+  [DiffLineType.Delete]: '[background:repeating-linear-gradient(135deg,var(--change-del-bar)_0_0.125rem,var(--change-del-bar-alt)_0.125rem_0.25rem)]',
   [DiffLineType.Context]: '',
 };
 
 const CHIP: Record<DiffLineType, string> = {
-  [DiffLineType.Add]: 'bg-[rgb(44,84,44)]',
-  [DiffLineType.Delete]: 'bg-[rgb(96,26,44)]',
+  [DiffLineType.Add]: 'bg-[var(--change-add-chip)]',
+  [DiffLineType.Delete]: 'bg-[var(--change-del-chip)]',
   [DiffLineType.Context]: '',
 };
 

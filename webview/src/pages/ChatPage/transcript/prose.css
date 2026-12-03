@@ -7,8 +7,6 @@
   --tr-soft: #4a4a4a;
   --tr-chip: #ebebeb;
   --tr-link: #2f64c4;
-  --tr-add-bg: #dff1dc;
-  --tr-del-bg: #f8dfe1;
 }
 .dark {
   --tr-text: #efefef;
@@ -17,8 +15,6 @@
   --tr-soft: #c4c4c4;
   --tr-chip: #2b2b2b;
   --tr-link: #7b9bd8;
-  --tr-add-bg: #243623;
-  --tr-del-bg: #382124;
 }
 
 /* Inline code and links in the reply, as the desktop app draws them: code is a quiet grey chip with the reply's own

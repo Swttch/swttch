@@ -684,6 +684,32 @@ body {
   --diff-normal-text: var(--text-primary);
 }
 
+/* ============================================
+   Change box: the transcript's changed lines and the permission card's (issue #805)
+   Light is derived from the desktop app's diff component: its git-added #1e9e3c and
+   git-removed #cd2054 mixed into the surface. Dark is measured on the desktop app's
+   frames. Both boxes sit outside the transcript's stylesheet, so these are global.
+   ============================================ */
+:root {
+  --change-add-bg:      color-mix(in lab, var(--surface-base) 88%, #1e9e3c);
+  --change-del-bg:      color-mix(in lab, var(--surface-base) 90%, #cd2054);
+  --change-add-bar:     color-mix(in lab, #1e9e3c 86%, black);
+  --change-del-bar:     color-mix(in lab, #cd2054 90%, black);
+  --change-del-bar-alt: transparent;
+  --change-add-chip:    rgb(30 158 60 / 0.15);
+  --change-del-chip:    rgb(205 32 84 / 0.15);
+}
+
+.dark {
+  --change-add-bg:      rgb(37 56 38);
+  --change-del-bg:      rgb(44 28 30);
+  --change-add-bar:     rgb(55 169 68);
+  --change-del-bar:     rgb(206 97 118);
+  --change-del-bar-alt: rgb(94 1 20);
+  --change-add-chip:    rgb(44 84 44);
+  --change-del-chip:    rgb(96 26 44);
+}
+
 .diff-viewer .diff {
   background: var(--diff-bg);
   border-radius: 0.25rem;
