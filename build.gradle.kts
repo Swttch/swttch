@@ -195,6 +195,13 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.39.3 - A Claude account and chat location per project, and bug fixes</h3>
+            <ul>
+                <li>Add pinning a separate Claude account to each project (#804, reported by @zergw)</li>
+                <li>Add setting where the chat opens (sidebar or panel) per project (#800, reported by @deniskrizanovic)</li>
+                <li>Fix change blocks being hard to read on a dark background in light themes (#807, reported by @TiSiE)</li>
+                <li>Fix wrong line numbers being sent for a selection when code is folded (#809, reported by @zergw)</li>
+            </ul>
             <h3>0.39.2 - Visualizations in chat, native file pickers, and bug fixes</h3>
             <ul>
                 <li>Add Claude drawing visualizations such as charts, diagrams, and question forms inside its answers (#790)</li>
