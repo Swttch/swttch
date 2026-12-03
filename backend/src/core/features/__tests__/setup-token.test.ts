@@ -24,6 +24,18 @@ describe('extractSetupToken (#766)', () => {
     expect(extractSetupToken(`token:\r\n${TOKEN}\r\nStore this token securely`)).toBe(TOKEN);
   });
 
+  it('reads a token a Windows terminal redrew without sending the characters it already showed', () => {
+    // The first draw puts the whole token on screen. The redraw then sends "sk-ant-", moves the
+    // cursor one column over the "o" it already shows, and sends the rest.
+    const raw =
+      'Your OAuth token:\r\n' +
+      TOKEN +
+      '\x1b[2;1Hsk-ant-\x1b[1C' +
+      TOKEN.slice('sk-ant-o'.length) +
+      '\x1b[4;2HStore this token securely.';
+    expect(extractSetupToken(raw)).toBe(TOKEN);
+  });
+
   it('waits while the token may still be arriving', () => {
     expect(extractSetupToken(`Your OAuth token:\r\n${TOKEN.slice(0, 60)}`)).toBeNull();
     // Complete but nothing has followed it yet: it could still be one chunk short.
