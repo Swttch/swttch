@@ -298,7 +298,10 @@
           "approveTitle": "Account checked. Permission is needed.",
           "approveBody": "Approve this project's automatic use of the account?",
           "approveButton": "Approve on claude.ai",
-          "tokenLink": "Already have a token? Enter it"
+          "entryLink": "Received a code or token? Enter it",
+          "entryLabel": "Code or token",
+          "timedOut": "The sign-in took too long and was stopped. Press Sign in to try again.",
+          "remaining": "Time left {{time}}"
         },
         "pin": "Use only for this project",
         "unpin": "Stop using only for this project",

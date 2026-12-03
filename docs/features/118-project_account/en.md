@@ -49,7 +49,7 @@ Press the solid pin to hand the project back to your login. A conversation that 
 
 The permission of step 4 needs the plugin to start `claude setup-token` in a small hidden terminal. Some computers refuse that. Windows with Smart App Control turned on blocks the unsigned helper file, and this is the case we saw. Then the second dialog has its token field open from the start, with the sentence "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below.", and a **Save** button instead of **Approve on claude.ai**.
 
-When the button does work, the second dialog also has the link "Already have a token? Enter it", which opens the same field for a token you made yourself.
+When the button does work, the second dialog also has the link "Received a code or token? Enter it". It opens one field for both things you might have: the code the browser shows after you approve (needed when your browser runs on another computer than the app, so the sign-in cannot finish by itself), or a token you made yourself. A text that starts with `sk-ant-` is taken as a token, and anything else as the browser's code.
 
 Run `claude setup-token` once in any terminal, sign in, and paste the token it prints. The app checks that the text looks like a Claude token and stores it the same way. This is the only path that needs a terminal.
 

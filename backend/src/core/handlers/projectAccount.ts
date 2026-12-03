@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import type { ChildProcess } from 'child_process';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -29,6 +29,33 @@ const MANUAL_TOKEN_PATTERN = /^sk-ant-oat01-[A-Za-z0-9_-]{20,}$/;
 
 /** How long the user has to approve before the attempt is given up. */
 const APPROVAL_TIMEOUT_MS = 10 * 60 * 1000;
+
+/**
+ * A program that does nothing, for the `BROWSER` variable. The CLI opens the sign-in page in the
+ * browser of the computer it runs on. When the backend runs on another computer than the screen
+ * (a remote backend), that opens a second, useless page there next to the one the dialog's
+ * button opens on the screen's computer. The dialog already forwards the URL, so the CLI is told
+ * to open nothing and the button is the only way a page opens.
+ */
+let noBrowserPath: string | undefined;
+function noBrowserProgram(): string | undefined {
+  if (noBrowserPath) return noBrowserPath;
+  try {
+    const dir = mkdtempSync(join(tmpdir(), 'swttch-no-browser-'));
+    const file = join(dir, process.platform === 'win32' ? 'open.cmd' : 'open.sh');
+    writeFileSync(file, process.platform === 'win32' ? '@exit /b 0\r\n' : '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    noBrowserPath = file;
+  } catch {
+    // Without it the CLI opens its page as before; nothing else depends on this.
+  }
+  return noBrowserPath;
+}
+
+/** [env] with the CLI kept from opening a browser by itself. */
+function withoutBrowserOpening<T extends Record<string, string | undefined>>(env: T): T {
+  const program = noBrowserProgram();
+  return program ? { ...env, BROWSER: program } : env;
+}
 
 interface ActiveIssue {
   /** Hands a code the user pasted from the browser to whatever is waiting for it. */
@@ -118,7 +145,7 @@ async function verifyBrowserAccount(
   expectedEmail: string,
 ): Promise<VerifyResult> {
   const configDir = mkdtempSync(join(tmpdir(), 'swttch-verify-login-'));
-  const env = { ...(await Claude.authStripEnv(workingDir)), CLAUDE_CONFIG_DIR: configDir };
+  const env = withoutBrowserOpening({ ...(await Claude.authStripEnv(workingDir)), CLAUDE_CONFIG_DIR: configDir });
   return new Promise<VerifyResult>((resolve) => {
     let finished = false;
     let urlForwarded = false;
@@ -257,7 +284,8 @@ export async function createProjectAccountHandler(
   // shares; the strip keeps a token inherited from whatever launched the IDE from being used.
   const configDir = mkdtempSync(join(tmpdir(), 'swttch-setup-token-'));
   const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries({ ...Claude.env, ...(await Claude.authStripEnv(workingDir)) })) {
+  const baseEnv = withoutBrowserOpening({ ...Claude.env, ...(await Claude.authStripEnv(workingDir)) });
+  for (const [key, value] of Object.entries(baseEnv)) {
     if (typeof value === 'string') env[key] = value;
   }
   env.CLAUDE_CONFIG_DIR = configDir;

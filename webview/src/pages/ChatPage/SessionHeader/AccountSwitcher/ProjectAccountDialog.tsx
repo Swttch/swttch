@@ -57,15 +57,38 @@ export function ProjectAccountDialog(props: Props) {
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(false);
   const [showToken, setShowToken] = useState(false);
+  const [entry, setEntry] = useState('');
+  const [showEntry, setShowEntry] = useState(false);
   const [saving, setSaving] = useState(false);
   const closed = useRef(false);
   const waiting = useRef(false);
   // Set when the connection dropped under a sign-in that was waiting: its answer will never come.
   const abandoned = useRef(false);
 
+  // When the wait began, so the dialog can show how long is left and tell a request that ran out of
+  // time from one that failed (the one request spans both steps).
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
   const key = (suffix: string) => `sessionHeader.accountSwitcher.projectAccount.${suffix}`;
   const label = account.emailAddress || account.displayName || '';
   const inProgress = phase === 'verify' || phase === 'approve';
+
+  useEffect(() => {
+    if (!inProgress || startedAt === null) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [inProgress, startedAt]);
+
+  const remainingSeconds =
+    inProgress && startedAt !== null
+      ? Math.max(0, Math.ceil((startedAt + LOGIN_REQUEST_TIMEOUT_MS - now) / 1000))
+      : null;
+  const remainingText =
+    remainingSeconds === null
+      ? null
+      : `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`;
 
   const finish = () => {
     closed.current = true;
@@ -130,6 +153,8 @@ export function ProjectAccountDialog(props: Props) {
     setPhase('verify');
     waiting.current = true;
     abandoned.current = false;
+    const began = Date.now();
+    setStartedAt(began);
     const unsubscribe = getBridge().subscribe(MessageType.LOGIN_URL_AVAILABLE, (message) => {
       const url = message.payload?.url as string | undefined;
       if (url) setLoginUrl(url);
@@ -160,7 +185,14 @@ export function ProjectAccountDialog(props: Props) {
       }
     } catch (err) {
       if (closed.current || abandoned.current) return;
-      setError(err instanceof Error ? err.message : t(key('dialog.failed')));
+      if (Date.now() >= began + LOGIN_REQUEST_TIMEOUT_MS - 1000) {
+        // The wait ran out. The backend would keep the sign-in open for minutes more, and finishing
+        // it then would pin the project while this dialog says it did not work.
+        getBridge().sendRaw({ type: MessageType.CANCEL_PROJECT_ACCOUNT, payload: {}, timestamp: Date.now() });
+        setError(t(key('dialog.timedOut')));
+      } else {
+        setError(err instanceof Error ? err.message : t(key('dialog.failed')));
+      }
       setPhase('start');
     } finally {
       waiting.current = false;
@@ -170,14 +202,14 @@ export function ProjectAccountDialog(props: Props) {
     }
   };
 
-  const saveToken = async () => {
-    if (!workingDirectory || token.trim() === '' || saving) return;
+  const saveToken = async (value: string) => {
+    if (!workingDirectory || value.trim() === '' || saving) return;
     setSaving(true);
     setError(null);
     try {
       const result = await getBridge().request<CreateResult>(
         MessageType.CREATE_PROJECT_ACCOUNT,
-        { workingDir: workingDirectory, accountId: account.id, token },
+        { workingDir: workingDirectory, accountId: account.id, token: value },
         { timeout: LOGIN_REQUEST_TIMEOUT_MS },
       );
       if (result?.status === 'ok') {
@@ -202,7 +234,22 @@ export function ProjectAccountDialog(props: Props) {
   };
 
   const submitCode = (code: string) => {
-    getBridge().sendRaw({ type: MessageType.SUBMIT_LOGIN_CODE, payload: { code }, timestamp: Date.now() });
+    // A code copied from the sign-in page can carry line breaks and, when the selection reached the
+    // terminal's own prompt, its "Paste code here if prompted" label.
+    const cleaned = code.replace(/\s+/g, '').replace(/Pastecodehereifprompted.*$/i, '');
+    getBridge().sendRaw({ type: MessageType.SUBMIT_LOGIN_CODE, payload: { code: cleaned }, timestamp: Date.now() });
+  };
+
+  // One field for both: what the browser showed after the approval, or a token the person made
+  // themselves. A token always starts with `sk-ant-`; the browser's code never does.
+  const submitEntry = () => {
+    const value = entry.trim();
+    if (value === '') return;
+    if (value.startsWith('sk-ant-')) {
+      void saveToken(value);
+    } else {
+      submitCode(value);
+    }
   };
 
   const inputClass =
@@ -235,13 +282,36 @@ export function ProjectAccountDialog(props: Props) {
           className={`${inputClass} mt-1`}
         />
       </label>
-      <button onClick={() => void saveToken()} disabled={token.trim() === '' || saving} className={primaryClass}>
+      <button onClick={() => void saveToken(token)} disabled={token.trim() === '' || saving} className={primaryClass}>
         {t(key('dialog.saveToken'))}
       </button>
     </div>
+  ) : null;
+
+  const entryField = showEntry ? (
+    <div className="space-y-3">
+      <label className="block text-xs text-text-tertiary">
+        {t(key('dialog.entryLabel'))}
+        <input
+          type="text"
+          value={entry}
+          onChange={(e) => setEntry(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') submitEntry();
+          }}
+          placeholder="sk-ant-oat01-…"
+          autoComplete="off"
+          autoFocus
+          className={`${inputClass} mt-1`}
+        />
+      </label>
+      <button onClick={submitEntry} disabled={entry.trim() === '' || saving} className={primaryClass}>
+        {tLogin('codeInput.submit')}
+      </button>
+    </div>
   ) : (
-    <button onClick={() => setShowToken(true)} className={linkClass}>
-      {t(key('dialog.tokenLink'))}
+    <button onClick={() => setShowEntry(true)} className={linkClass}>
+      {t(key('dialog.entryLink'))}
     </button>
   );
 
@@ -281,8 +351,8 @@ export function ProjectAccountDialog(props: Props) {
 
             {!secondModal && (
               <div className="space-y-1">
-                <p className="text-sm font-normal text-text-primary leading-relaxed">{t(key('dialog.verifyIntro1'))}</p>
-                <p className="text-xs font-light text-text-tertiary leading-relaxed">{t(key('dialog.verifyIntro2'))}</p>
+                <p className="text-sm font-normal text-text-primary leading-relaxed whitespace-pre-line">{t(key('dialog.verifyIntro1'))}</p>
+                <p className="text-xs font-normal text-text-tertiary leading-relaxed whitespace-pre-line">{t(key('dialog.verifyIntro2'))}</p>
               </div>
             )}
 
@@ -294,6 +364,10 @@ export function ProjectAccountDialog(props: Props) {
             )}
 
             {error && <p className="text-xs text-state-error-fg">{error}</p>}
+
+            {remainingText !== null && (
+              <p className="text-xs text-text-tertiary tabular-nums">{t(key('dialog.remaining'), { time: remainingText })}</p>
+            )}
 
             {phase === 'start' && (
               <button onClick={() => void start()} disabled={!workingDirectory} className={primaryClass}>
@@ -323,8 +397,7 @@ export function ProjectAccountDialog(props: Props) {
                   {t(key('dialog.approveButton'))}
                   <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" />
                 </button>
-                {codeEntry}
-                {tokenEntry}
+                {entryField}
               </div>
             )}
 

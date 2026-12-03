@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 
 const { mockRequest, mockSendRaw, mockRefetch, mockOpenUrl, mockToast, handlers } = vi.hoisted(() => ({
@@ -63,7 +63,7 @@ describe('ProjectAccountDialog (#766)', () => {
       expect(screen.getByText('Authentication is needed to check the account. Sign in as this account.')).toBeInTheDocument();
       const small = screen.getByText('If you sign in as another account, it is refused and nothing changes.');
       expect(small.className).toContain('text-xs');
-      expect(small.className).toContain('font-light');
+      expect(small.className).toContain('font-normal');
       expect(screen.getByText('Sign in')).toBeInTheDocument();
     });
 
@@ -115,6 +115,41 @@ describe('ProjectAccountDialog (#766)', () => {
       expect(screen.getByText('Sign in')).toBeInTheDocument();
     });
 
+    describe('the wait is limited', () => {
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('counts down the time left while waiting, in minutes and seconds', async () => {
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+        mockRequest.mockReturnValue(pending());
+        await startSignIn();
+        expect(screen.getByText('Time left 5:00')).toBeInTheDocument();
+        act(() => {
+          vi.advanceTimersByTime(61_000);
+        });
+        expect(screen.getByText('Time left 3:59')).toBeInTheDocument();
+      });
+
+      it('says the sign-in took too long, drops it at the backend and offers the button again when the wait runs out', async () => {
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+        let giveUp: (reason: Error) => void = () => undefined;
+        mockRequest.mockReturnValue(new Promise((_resolve, reject) => (giveUp = reject)));
+        await startSignIn();
+        act(() => {
+          vi.advanceTimersByTime(300_000);
+        });
+        await act(async () => giveUp(new Error('Request r1 (CREATE_PROJECT_ACCOUNT) timed out')));
+        expect(
+          await screen.findByText('The sign-in took too long and was stopped. Press Sign in to try again.'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/timed out/)).toBeNull();
+        expect(mockSendRaw).toHaveBeenCalledWith(expect.objectContaining({ type: 'CANCEL_PROJECT_ACCOUNT' }));
+        expect(screen.queryByText(/Time left/)).toBeNull();
+        expect(screen.getByText('Sign in')).toBeInTheDocument();
+      });
+    });
+
     it('tells the backend to drop a sign-in that is still waiting when the dialog is closed', async () => {
       mockRequest.mockReturnValue(pending());
       const onClose = vi.fn();
@@ -153,11 +188,38 @@ describe('ProjectAccountDialog (#766)', () => {
       expect(mockOpenUrl).toHaveBeenCalledWith('https://claude.com/cai/oauth/authorize?scope=inference');
     });
 
-    it('keeps a token the person made themselves one link away', async () => {
+    it('keeps one field for a code or a token one link away', async () => {
       await reachSecondModal();
       expect(screen.queryByPlaceholderText('sk-ant-oat01-…')).toBeNull();
-      fireEvent.click(screen.getByText('Already have a token? Enter it'));
+      fireEvent.click(screen.getByText('Received a code or token? Enter it'));
       expect(screen.getByPlaceholderText('sk-ant-oat01-…')).toBeInTheDocument();
+    });
+
+    it('sends what starts with sk-ant- as a token, and keeps the dialog waiting for the answer', async () => {
+      await reachSecondModal();
+      fireEvent.click(screen.getByText('Received a code or token? Enter it'));
+      const token = 'sk-ant-oat01-' + 'a'.repeat(30);
+      fireEvent.change(screen.getByPlaceholderText('sk-ant-oat01-…'), { target: { value: ` ${token} ` } });
+      fireEvent.click(screen.getByText('Submit code'));
+      expect(mockRequest).toHaveBeenLastCalledWith(
+        'CREATE_PROJECT_ACCOUNT',
+        { workingDir: '/work/a', accountId: 'acc-1', token },
+        expect.anything(),
+      );
+      expect(mockSendRaw).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SUBMIT_LOGIN_CODE' }));
+    });
+
+    it('sends anything else as the code from the browser, without line breaks or the terminal\'s prompt label', async () => {
+      await reachSecondModal();
+      fireEvent.click(screen.getByText('Received a code or token? Enter it'));
+      fireEvent.change(screen.getByPlaceholderText('sk-ant-oat01-…'), {
+        target: { value: 'AbC123xyz\n#st4te_-9Pastecodehereifprompted' },
+      });
+      fireEvent.click(screen.getByText('Submit code'));
+      expect(mockSendRaw).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'SUBMIT_LOGIN_CODE', payload: { code: 'AbC123xyz#st4te_-9' } }),
+      );
+      expect(mockRequest).toHaveBeenCalledTimes(1);
     });
 
     it('is a token field from the start where the backend cannot start the terminal', async () => {

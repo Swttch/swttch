@@ -298,7 +298,10 @@
           "approveTitle": "Conta verificada. É necessária uma permissão.",
           "approveBody": "Aprovar o uso automático da conta neste projeto?",
           "approveButton": "Aprovar no claude.ai",
-          "tokenLink": "Já tem um token? Informe-o"
+          "entryLink": "Recebeu um código ou token? Informe-o",
+          "entryLabel": "Código ou token",
+          "timedOut": "O login demorou demais e foi interrompido. Toque em Entrar para tentar de novo.",
+          "remaining": "Tempo restante {{time}}"
         },
         "pin": "Usar somente neste projeto",
         "unpin": "Deixar de usar somente neste projeto",

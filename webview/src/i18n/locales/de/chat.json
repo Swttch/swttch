@@ -298,7 +298,10 @@
           "approveTitle": "Konto geprüft. Eine Freigabe ist nötig.",
           "approveBody": "Die automatische Nutzung des Kontos in diesem Projekt freigeben?",
           "approveButton": "Auf claude.ai freigeben",
-          "tokenLink": "Schon ein Token? Eingeben"
+          "entryLink": "Code oder Token erhalten? Eingeben",
+          "entryLabel": "Code oder Token",
+          "timedOut": "Die Anmeldung hat zu lange gedauert und wurde abgebrochen. Zum erneuten Versuch auf „Anmelden“ klicken.",
+          "remaining": "Verbleibende Zeit {{time}}"
         },
         "pin": "Nur für dieses Projekt verwenden",
         "unpin": "Nicht mehr nur für dieses Projekt verwenden",

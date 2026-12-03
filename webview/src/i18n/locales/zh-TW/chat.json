@@ -298,7 +298,10 @@
           "approveTitle": "帳號已確認。需要核准權限。",
           "approveBody": "是否核准此專案自動使用該帳號？",
           "approveButton": "在 claude.ai 上核准",
-          "tokenLink": "已有權杖？點擊輸入"
+          "entryLink": "已有授權碼或權杖？點擊輸入",
+          "entryLabel": "授權碼或權杖",
+          "timedOut": "登入耗時過長，已停止。請點擊「登入」重試。",
+          "remaining": "剩餘時間 {{time}}"
         },
         "pin": "僅用於此專案",
         "unpin": "取消僅用於此專案",

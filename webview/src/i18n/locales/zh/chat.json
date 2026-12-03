@@ -298,7 +298,10 @@
           "approveTitle": "账号已确认。需要批准权限。",
           "approveBody": "是否批准此项目自动使用该账号？",
           "approveButton": "在 claude.ai 上批准",
-          "tokenLink": "已有令牌？点击输入"
+          "entryLink": "已有授权码或令牌？点击输入",
+          "entryLabel": "授权码或令牌",
+          "timedOut": "登录耗时过长，已停止。请点击“登录”重试。",
+          "remaining": "剩余时间 {{time}}"
         },
         "pin": "仅用于此项目",
         "unpin": "取消仅用于此项目",
