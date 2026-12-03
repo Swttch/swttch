@@ -21,4 +21,16 @@ class SelectionLineRangeTest {
     fun `reports one line for a selection inside a line`() {
         assertEquals(SelectionLineRange(2, 2), range(3, 5))
     }
+
+    @Test
+    fun `leaves out a line the selection only reaches the start of`() {
+        // Whole lines 5 to 7: the end offset is the start of line 8.
+        assertEquals(SelectionLineRange(5, 7), range(12, 21))
+    }
+
+    @Test
+    fun `counts a line the selection ends at the end of`() {
+        // Ends after "ab" on line 7, before its newline.
+        assertEquals(SelectionLineRange(5, 7), range(12, 20))
+    }
 }
