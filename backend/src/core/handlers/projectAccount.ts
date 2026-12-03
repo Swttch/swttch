@@ -66,6 +66,40 @@ function readSignedInEmail(configDir: string): string | null {
   }
 }
 
+const SIGN_OUT_TIMEOUT_MS = 5000;
+
+/**
+ * Runs `claude auth logout` against a throwaway Claude config directory, so the sign-in made there
+ * leaves nothing in the system's credential store. Only ever called with an environment whose
+ * `CLAUDE_CONFIG_DIR` is that directory: without it the command would sign the user's own login
+ * out. Never rejects; a sign-out that fails or hangs must not hold the dialog.
+ */
+function signOutOf(configDir: string, env: Record<string, string | undefined>): Promise<void> {
+  if (env.CLAUDE_CONFIG_DIR !== configDir) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    let child: ChildProcess | undefined;
+    const done = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      try {
+        if (child) Claude.killTree(child);
+      } catch {
+        // Already gone.
+      }
+      done();
+    }, SIGN_OUT_TIMEOUT_MS);
+    try {
+      child = Claude.spawn(['auth', 'logout'], { stdio: 'ignore', env });
+      child.once('exit', done);
+      child.once('error', done);
+    } catch {
+      done();
+    }
+  });
+}
+
 /**
  * Makes sure the account the browser signs in as is the one the user pressed the pin of (#766).
  *
@@ -104,9 +138,13 @@ async function verifyBrowserAccount(
       } catch {
         // Already gone.
       }
-      // The directory holds the sign-in's token until here.
-      rmSync(configDir, { recursive: true, force: true });
-      resolve(result);
+      // The sign-in's token is kept in the directory, and on macOS in the Keychain under a name
+      // made from the directory: removing the directory alone would leave that entry behind, one
+      // more with every press of a pin. The official sign-out removes both.
+      void signOutOf(configDir, env).finally(() => {
+        rmSync(configDir, { recursive: true, force: true });
+        resolve(result);
+      });
     };
     const timer = setTimeout(
       () => end({ ok: false, error: 'Timed out waiting for the browser sign-in.' }),

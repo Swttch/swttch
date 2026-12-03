@@ -15,11 +15,13 @@ vi.mock('../../features/account-store', async (importOriginal) => ({
 const login = vi.hoisted(() => ({
   mode: 'ok' as 'ok' | 'other' | 'fail' | 'hang',
   spawnCalls: [] as Array<{ args: string[]; env: Record<string, string | undefined> }>,
+  // `claude auth logout` calls: which directory they were aimed at and whether it still existed.
+  signOuts: [] as Array<{ dir: string; existedThen: boolean }>,
   killed: 0,
 }));
 vi.mock('../../claude', async () => {
   const { EventEmitter } = await import('events');
-  const { writeFileSync } = await import('fs');
+  const { writeFileSync, existsSync } = await import('fs');
   const { join: joinPath } = await import('path');
   return {
     Claude: {
@@ -29,12 +31,18 @@ vi.mock('../../claude', async () => {
       authStripEnv: vi.fn().mockResolvedValue({ CLAUDE_CODE_OAUTH_TOKEN: undefined }),
       killTree: () => { login.killed += 1; },
       spawn: (args: string[], options: { env: Record<string, string | undefined> }) => {
-        login.spawnCalls.push({ args, env: options.env });
         const child = Object.assign(new EventEmitter(), {
           stdout: new EventEmitter(),
           stderr: new EventEmitter(),
           stdin: { write: vi.fn() },
         });
+        if (args[0] === 'auth' && args[1] === 'logout') {
+          const dir = String(options.env.CLAUDE_CONFIG_DIR);
+          login.signOuts.push({ dir, existedThen: existsSync(dir) });
+          setTimeout(() => child.emit('exit', 0), 0);
+          return child;
+        }
+        login.spawnCalls.push({ args, env: options.env });
         setTimeout(() => {
           if (login.mode === 'hang') return;
           child.stdout.emit('data', Buffer.from('Opening browser to sign in\nhttps://claude.com/cai/oauth/authorize?code=true&state=v\n'));
@@ -132,6 +140,7 @@ beforeEach(() => {
   fake.spawnArgs = null;
   login.mode = 'ok';
   login.spawnCalls.length = 0;
+  login.signOuts.length = 0;
   login.killed = 0;
 });
 afterEach(() => {
@@ -248,6 +257,35 @@ describe('the browser has to be signed in as the account that was pressed (#766)
     expect(existsSync(String(login.spawnCalls[0].env.CLAUDE_CONFIG_DIR))).toBe(false);
     fake.term!.exit(1);
     await done;
+  });
+
+  it.each([
+    ['the right account signed in', 'ok'],
+    ['another account signed in', 'other'],
+    ['the sign-in failed', 'fail'],
+  ] as const)('signs the throwaway directory out before deleting it when %s, so the Keychain keeps no entry of it', async (_name, mode) => {
+    login.mode = mode;
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
+    for (let i = 0; i < 200 && login.signOuts.length === 0; i += 1) await tick();
+    const dir = String(login.spawnCalls[0].env.CLAUDE_CONFIG_DIR);
+    expect(login.signOuts).toEqual([{ dir, existedThen: true }]);
+    if (mode !== 'ok') await done;
+    else {
+      await waitForTerm();
+      fake.term!.exit(1);
+      await done;
+    }
+    expect(existsSync(dir)).toBe(false);
+  });
+
+  it('signs out a sign-in that was still waiting when the dialog was closed', async () => {
+    login.mode = 'hang';
+    const done = createProjectAccountHandler('c1', request({ workingDir: '/work/a', accountId: 'acc-1' }), connections, bridge);
+    for (let i = 0; i < 200 && login.spawnCalls.length === 0; i += 1) await tick();
+    cancelProjectAccountIssue('c1');
+    await done;
+    expect(login.signOuts).toHaveLength(1);
+    expect(login.signOuts[0].dir).toBe(String(login.spawnCalls[0].env.CLAUDE_CONFIG_DIR));
   });
 
   it('refuses another account, says who the browser was signed in as, and starts nothing', async () => {
