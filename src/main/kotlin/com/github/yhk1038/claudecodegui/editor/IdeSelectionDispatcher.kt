@@ -213,20 +213,13 @@ object IdeSelectionDispatcher {
         val relativePath =
             if (vFile == null) "" else EditorContextPayload.computeRelativePath(absolutePath, workingDir)
 
-        val selectionModel = editor?.selectionModel
-        val startLine: Int?
-        val endLine: Int?
-        val selectedText: String?
-        if (selectionModel != null && selectionModel.hasSelection() && selectionModel.selectedText != null) {
-            // Editor positions are 0-based; the payload uses 1-based line numbers.
-            startLine = selectionModel.selectionStartPosition?.line?.plus(1)
-            endLine = selectionModel.selectionEndPosition?.line?.plus(1)
-            selectedText = selectionModel.selectedText
-        } else {
-            startLine = null
-            endLine = null
-            selectedText = null
+        val selected = editor?.takeIf {
+            it.selectionModel.hasSelection() && it.selectionModel.selectedText != null
         }
+        val lines = selected?.let { SelectionLineRange.of(it) }
+        val startLine = lines?.startLine
+        val endLine = lines?.endLine
+        val selectedText = selected?.selectionModel?.selectedText
 
         // Deduplication: skip if this (path, startLine, endLine) was just sent.
         val key = Triple(absolutePath, startLine, endLine)
