@@ -5,6 +5,7 @@ import { useAccounts } from '@/hooks/queries/useAccounts';
 import type { AccountListItem, AccountPool } from '@/shared';
 import { useTranslation } from '@/i18n';
 import { Tooltip } from '@/components';
+import { useConfirmDialog } from '@/components/ConfirmDialog/useConfirmDialog';
 import { useAccountPoolNudgeRelevant } from '@/components/Announcements/inline/accountPoolNudge';
 import {
   AccountItem,
@@ -46,6 +47,7 @@ export function AccountList() {
   const { t } = useTranslation('settings');
   const { accounts, accountPools, activeEmail, isLoading, error, save, switchTo, remove, savePools, saveOrder } = useAccounts();
   const [busy, setBusy] = useState(false);
+  const { confirmDialog, confirm } = useConfirmDialog();
   const [actionError, setActionError] = useState<string | null>(null);
   // The live account email we last auto-saved for. Keyed by email (not a one-shot
   // boolean) so a NEW account logged in elsewhere (e.g. a terminal `claude` login)
@@ -109,8 +111,16 @@ export function AccountList() {
     });
   };
 
-  const handleDelete = (account: AccountListItem) => {
-    void run(() => remove(account.id));
+  // Removing cannot be undone (the saved sign-in goes, and every project pinned to the account is
+  // unpinned), so it is asked first.
+  const handleDelete = async (account: AccountListItem) => {
+    const confirmed = await confirm({
+      title: t('account.removeConfirmTitle'),
+      message: t('account.removeConfirmMessage', { account: account.emailAddress }),
+      confirmLabel: t('account.removeAccount'),
+      variant: 'danger',
+    });
+    if (confirmed) void run(() => remove(account.id));
   };
 
   const handleSavePools = (nextPools: AccountPool[]) => {
@@ -209,6 +219,7 @@ export function AccountList() {
 
   return (
     <div>
+      {confirmDialog}
       {shownError && (
         <p className="text-[0.8461rem] text-state-error-fg mb-3 px-3 py-2 bg-state-error-bg border border-state-error-border rounded-lg">
           {shownError}

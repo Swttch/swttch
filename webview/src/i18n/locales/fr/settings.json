@@ -499,6 +499,9 @@
     "inUse": "En cours d'utilisation",
     "switch": "Changer",
     "removeAccount": "Supprimer le compte",
+    "removeConfirmTitle": "Supprimer ce compte ?",
+    "removeConfirmMessage": "La connexion enregistrée de {{account}} sera supprimée et les projets qui utilisent uniquement ce compte seront libérés. Cette action est irréversible.",
+    "more": "Plus",
     "pool": {
       "sectionTitle": "Groupes de comptes",
       "accountsSectionTitle": "Comptes",

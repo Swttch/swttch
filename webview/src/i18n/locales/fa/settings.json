@@ -499,6 +499,9 @@
     "inUse": "در حال استفاده",
     "switch": "تغییر",
     "removeAccount": "حذف حساب",
+    "removeConfirmTitle": "این حساب حذف شود؟",
+    "removeConfirmMessage": "ورود ذخیره‌شدهٔ {{account}} حذف می‌شود و پروژه‌هایی که فقط از این حساب استفاده می‌کنند آزاد می‌شوند. این کار قابل بازگشت نیست.",
+    "more": "بیشتر",
     "pool": {
       "sectionTitle": "گروه‌های حساب",
       "accountsSectionTitle": "حساب‌ها",

@@ -499,6 +499,9 @@
     "inUse": "使用中",
     "switch": "切换",
     "removeAccount": "移除账户",
+    "removeConfirmTitle": "要移除此账户吗？",
+    "removeConfirmMessage": "将删除 {{account}} 已保存的登录信息，仅使用此账户的项目会被解除绑定。此操作无法撤销。",
+    "more": "更多",
     "pool": {
       "sectionTitle": "账户池",
       "accountsSectionTitle": "账户",

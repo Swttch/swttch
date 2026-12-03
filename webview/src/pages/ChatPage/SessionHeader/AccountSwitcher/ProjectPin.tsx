@@ -18,7 +18,7 @@ import { ProjectAccountDialog } from './ProjectAccountDialog';
  * dialog is outside it, and a dialog owned by the menu would be torn down with it.
  */
 
-interface ProjectPinValue {
+export interface ProjectPinValue {
   /** The saved account the open project is pinned to, or null (it follows the global login). */
   pinnedAccountId: string | null;
   pin: (account: AccountListItem) => void;
@@ -56,6 +56,15 @@ export function ProjectPinProvider(props: { children: ReactNode }) {
       {target && <ProjectAccountDialog account={target} onClose={() => setTarget(null)} />}
     </ProjectPinContext.Provider>
   );
+}
+
+/**
+ * What a row's pin entry needs, or null where the screen offers no pinning (outside a provider, or
+ * with no project open). For a menu that lists the pin among other entries instead of drawing the
+ * button.
+ */
+export function useProjectPin(): ProjectPinValue | null {
+  return useContext(ProjectPinContext);
 }
 
 /** The pinned account of the open project, for a screen that has to show it (the header button). */

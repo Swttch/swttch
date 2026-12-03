@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AccountListItem, AccountPool, AccountPoolStrategy } from '@/shared';
 
 const mockNavigate = vi.fn();
+const mockRemove = vi.hoisted(() => vi.fn(async () => {}));
 /** Lets one test run with no pools, which is when the banner takes over. */
 const state = vi.hoisted(() => ({ poolsOverride: null as unknown[] | null }));
 const fixtures = vi.hoisted(() => {
@@ -64,7 +65,7 @@ vi.mock('@/hooks/queries/useAccounts', () => ({
     refetch: vi.fn(),
     save: vi.fn(),
     switchTo: vi.fn(),
-    remove: vi.fn(),
+    remove: mockRemove,
     savePools: vi.fn(),
     saveOrder: vi.fn(),
   }),
@@ -105,6 +106,46 @@ describe('AccountSettings account pools', () => {
     expect(screen.getByText('1 pool')).toBeInTheDocument();
     expect(screen.queryByText(/Keep going when an account hits its limit/)).not.toBeInTheDocument();
     expect(screen.getByTestId('account-pool-help')).toBeInTheDocument();
+  });
+
+  // The row keeps only its state label and the switch button; the rest sits in one "more" menu.
+  it('keeps the other actions in a "more" menu: removing from the pool and removing the account', () => {
+    render(<AccountSettings />);
+
+    expect(screen.queryByRole('button', { name: 'Remove account' })).not.toBeInTheDocument();
+    const moreButtons = screen.getAllByRole('button', { name: 'More' });
+    expect(moreButtons).toHaveLength(3);
+
+    // acc-2 sits in the pool and is not the active account: both entries.
+    fireEvent.click(moreButtons[1]);
+    expect(screen.getByRole('menuitem', { name: 'Remove account' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Remove from pool/ })).toBeInTheDocument();
+  });
+
+  it('offers no removal of the account in use, and shows its label before the menu', () => {
+    render(<AccountSettings />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0]);
+    expect(screen.queryByRole('menuitem', { name: 'Remove account' })).not.toBeInTheDocument();
+    expect(screen.getByText('In use')).toBeInTheDocument();
+  });
+
+  it('asks before removing, and removes only on a yes', async () => {
+    render(<AccountSettings />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[1]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove account' }));
+    expect(screen.getByText('Remove this account?')).toBeInTheDocument();
+    expect(mockRemove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByText('Remove this account?')).not.toBeInTheDocument());
+    expect(mockRemove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[1]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove account' }));
+    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('acc-2'));
   });
 
   it('says zero rather than nothing when no pool has been made', () => {

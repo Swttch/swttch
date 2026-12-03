@@ -499,6 +499,9 @@
     "inUse": "使用中",
     "switch": "切り替え",
     "removeAccount": "アカウントを削除",
+    "removeConfirmTitle": "このアカウントを削除しますか？",
+    "removeConfirmMessage": "{{account}} の保存済みログインを削除し、このアカウント専用にしているプロジェクトを解除します。元に戻せません。",
+    "more": "その他",
     "pool": {
       "sectionTitle": "アカウントプール",
       "accountsSectionTitle": "アカウント",
