@@ -227,4 +227,13 @@ class SystemClipboardReaderTest {
         assertNull(SystemClipboardReader { throw HeadlessException() }.readTextOnly())
         assertNull(SystemClipboardReader { clipboardWith(StringSelection("")) }.readTextOnly())
     }
+
+    @Test
+    fun `reads nothing on a remote development host, whose clipboard is not the user's`() {
+        val stale = clipboardWith(StringSelection("copied earlier"))
+        val reader = SystemClipboardReader(remoteDevHost = { true }) { stale }
+
+        assertEquals(ClipboardContents.EMPTY, reader.read())
+        assertNull(reader.readTextOnly())
+    }
 }

@@ -1,5 +1,6 @@
 package com.github.yhk1038.claudecodegui.bridge
 
+import com.github.yhk1038.claudecodegui.remotedev.RemoteDevHost
 import java.awt.HeadlessException
 import java.awt.Image
 import java.awt.Toolkit
@@ -46,13 +47,19 @@ data class ClipboardContents(
  * real one. The webview asks for it over the Bridge when its own clipboard is
  * empty.
  *
- * Nothing here checks the operating system or the toolkit: where the browser
- * already sees the clipboard the webview never asks, and where it does ask, the
- * AWT answers for whatever platform this runs on.
+ * Nothing here checks the operating system or the toolkit: the AWT answers for
+ * whatever platform this runs on. The one exception is a Remote Development host
+ * (#801). There the browser runs on the user's machine and this process does not,
+ * so what this process holds as "the clipboard" is whatever the client last sent
+ * over, which can be older than what the user just copied. The webview replaces a
+ * pasted text with the host's when the two differ, so such an answer put old text
+ * in place of new. A host therefore answers "nothing", and the browser's own paste
+ * stands.
  *
  * [clipboard] is a parameter so the behaviour can be tested without a display.
  */
 class SystemClipboardReader(
+    private val remoteDevHost: () -> Boolean = RemoteDevHost::isRunningAsHost,
     private val clipboard: () -> Clipboard? = { Toolkit.getDefaultToolkit().systemClipboard },
 ) {
     /**
@@ -63,11 +70,7 @@ class SystemClipboardReader(
      * one paste.
      */
     fun read(): ClipboardContents {
-        val source = try {
-            clipboard()
-        } catch (_: HeadlessException) {
-            null
-        } ?: return ClipboardContents.EMPTY
+        val source = reachableClipboard() ?: return ClipboardContents.EMPTY
         return ClipboardContents(text = readText(source), image = readImage(source), files = readFiles(source))
     }
 
@@ -76,12 +79,18 @@ class SystemClipboardReader(
      * click asks of the system selection (#754), where nothing but text is pasted.
      */
     fun readTextOnly(): String? {
-        val source = try {
+        val source = reachableClipboard() ?: return null
+        return readText(source)
+    }
+
+    /** The clipboard to read, or null when there is none that is the user's. */
+    private fun reachableClipboard(): Clipboard? {
+        if (remoteDevHost()) return null
+        return try {
             clipboard()
         } catch (_: HeadlessException) {
             null
-        } ?: return null
-        return readText(source)
+        }
     }
 
     /**
