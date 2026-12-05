@@ -4,7 +4,8 @@ import type { WebSocket } from 'ws';
 import { extractRoutingPath, selectRpcClientIndex } from './rpc-routing';
 import { canOpenSystemDialog, pickWithSystemDialog, saveWithSystemDialog } from './system-file-dialog';
 import { writeFile } from 'fs/promises';
-import { readSettingsFile, readMergedSettings } from '../core/features/settings';
+import { isDebugEnabled, logDebug } from '../logging/log-level';
+import { readSettingsFile,readMergedSettings } from '../core/features/settings';
 import { MessageType, type CommitMessageShortcut } from '../shared';
 
 interface JsonRpcRequest {
@@ -295,7 +296,7 @@ export class JetBrainsBridge implements Bridge {
   private request(method: string, params: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
     return new Promise<Record<string, unknown>>((resolve, reject) => {
       const client = this.getRpcClient(extractRoutingPath(params));
-      console.error('[node-backend]', `[DEBUG:bridge.request] method=${method}, rpcClients.size=${this.rpcClients.size}, client=${client ? `readyState=${client.readyState}` : 'null'}`);
+      logDebug('[node-backend]', `[DEBUG:bridge.request] method=${method}, rpcClients.size=${this.rpcClients.size}, client=${client ? `readyState=${client.readyState}` : 'null'}`);
       if (!client) {
         reject(new Error(`No RPC client connected — cannot send JSON-RPC request "${method}"`));
         return;
@@ -319,7 +320,9 @@ export class JetBrainsBridge implements Bridge {
         params,
       };
 
-      console.error('[node-backend]', `[DEBUG:bridge.request] sending: ${redactRpcLog(request)}`);
+      if (isDebugEnabled()) {
+        logDebug('[node-backend]', `[DEBUG:bridge.request] sending: ${redactRpcLog(request)}`);
+      }
       client.send(JSON.stringify(request) + '\n');
     });
   }

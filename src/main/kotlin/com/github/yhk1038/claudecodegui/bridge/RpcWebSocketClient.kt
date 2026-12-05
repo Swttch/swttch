@@ -315,7 +315,7 @@ class RpcWebSocketClient(
 
         override fun onText(webSocket: WebSocket, data: CharSequence, last: Boolean): CompletionStage<*> {
             tracker?.markAlive()
-            logger.info("[DEBUG:onText] received data.length=${data.length}, last=$last")
+            logger.debug("[DEBUG:onText]received data.length=${data.length}, last=$last")
             messageBuffer.append(data)
             if (last) {
                 val message = messageBuffer.toString()
@@ -350,7 +350,7 @@ class RpcWebSocketClient(
      * Parse, dispatch to rpcHandler, and send response back.
      */
     private fun handleMessage(ws: WebSocket, message: String) {
-        logger.info("[DEBUG:handleMessage] entered, message.length=${message.length}, blank=${message.isBlank()}")
+        logger.debug("[DEBUG:handleMessage] entered, message.length=${message.length}, blank=${message.isBlank()}")
         if (message.isBlank()) return
 
         scope.launch {
@@ -370,7 +370,7 @@ class RpcWebSocketClient(
                 // HOST_MODE_CHANGED (issue #7). Dispatch to the notification callback and
                 // never reply — replying to a notification would desync the channel.
                 if (id == null) {
-                    logger.info("[DEBUG:handleMessage] notification method=$method, params=$params")
+                    logger.debug("[DEBUG:handleMessage] notification method=$method, params=$params")
                     onNotification?.invoke(method, params)
                     return@launch
                 }
@@ -379,7 +379,7 @@ class RpcWebSocketClient(
                 val loggedParams = if (method == "SET_PRIMARY_SELECTION" || method == "SET_CLIPBOARD") {
                     "<redacted>"
                 } else params.toString()
-                logger.info("[DEBUG:handleMessage] method=$method, id=$id, params=$loggedParams")
+                logger.debug("[DEBUG:handleMessage] method=$method, id=$id, params=$loggedParams")
 
                 // Past the notification guard above, this is a request with a non-null id,
                 // so every path replies (success result or error) exactly once.
@@ -518,7 +518,7 @@ class RpcWebSocketClient(
                 val workingDir = params["workingDir"]?.jsonPrimitive?.content ?: ""
                 // The page it lands on; absent → a new conversation.
                 val path = params["path"]?.jsonPrimitive?.content
-                logger.info("[DEBUG:RpcWS] NEW_TAB received, params=$params, resolved workingDir='$workingDir', path='$path'")
+                logger.debug("[DEBUG:RpcWS] NEW_TAB received, params=$params, resolved workingDir='$workingDir', path='$path'")
                 rpcHandler.newTab(workingDir, path)
                 buildJsonObject {}
             }
@@ -526,7 +526,7 @@ class RpcWebSocketClient(
                 val path = params["path"]?.jsonPrimitive?.content
                     ?: throw IllegalArgumentException("Missing 'path' param")
                 val workingDir = params["workingDir"]?.jsonPrimitive?.content
-                logger.info("[DEBUG:RpcWS] OPEN_TAB received, params=$params, path='$path', workingDir='$workingDir'")
+                logger.debug("[DEBUG:RpcWS] OPEN_TAB received, params=$params, path='$path', workingDir='$workingDir'")
                 rpcHandler.openTab(path, workingDir)
                 buildJsonObject {}
             }
