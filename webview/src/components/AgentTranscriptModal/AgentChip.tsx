@@ -53,7 +53,7 @@ export function AgentChip(props: Props) {
           // entry, whole, at the far end of the chain — the cheapest way for
           // anyone debugging a workflow to see exactly what the CLI reported
           // about an agent, including fields no part of the UI renders yet.
-          console.log('[workflow agent]', agent);
+          console.debug('[workflow agent]', agent);
           onSelect(agentId);
         }}
         className={sm(`flex shrink-0 items-center gap-1.5 px-2.5 py-1 rounded-md text-sm transition-colors max-w-64 sm:w-full sm:max-w-none sm:items-start ${

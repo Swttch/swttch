@@ -161,7 +161,7 @@ class ClaudeSessionService(private val project: Project) {
                 messages = messages.map { it as JsonElement }
             )
 
-            logger.info("Loaded CLI session: $id with ${messages.size} messages")
+            logger.debug("Loaded CLI session: $id with ${messages.size} messages")
             session
         } catch (e: Exception) {
             logger.error("Failed to load CLI session: $id", e)
@@ -173,9 +173,9 @@ class ClaudeSessionService(private val project: Project) {
      * Get all sessions - CLI sessions only
      */
     fun getAllSessions(): List<SessionData> {
-        logger.info("getAllSessions() called, project: ${project.basePath}")
+        logger.debug("getAllSessions() called, project: ${project.basePath}")
         val cliSessions = getCliSessions()
-        logger.info("Loaded ${cliSessions.size} CLI sessions")
+        logger.debug("Loaded ${cliSessions.size} CLI sessions")
         return cliSessions.sortedByDescending { it.lastTimestamp ?: it.createdAt }
     }
 
@@ -306,7 +306,7 @@ class ClaudeSessionService(private val project: Project) {
      */
     private fun getCliSessions(): List<SessionData> {
         return try {
-            logger.info("CLI sessions dir: ${cliSessionsDir.absolutePath}")
+            logger.debug("CLI sessions dir: ${cliSessionsDir.absolutePath}")
 
             if (!cliSessionsDir.exists() || !cliSessionsDir.isDirectory) {
                 logger.warn("CLI sessions dir not found: ${cliSessionsDir.absolutePath}")
@@ -318,7 +318,7 @@ class ClaudeSessionService(private val project: Project) {
                 file.isFile && file.extension == "jsonl"
             } ?: emptyArray()
 
-            logger.info("Found ${jsonlFiles.size} JSONL files")
+            logger.debug("Found ${jsonlFiles.size} JSONL files")
 
             val sessions = jsonlFiles.mapNotNull { file ->
                 try {
@@ -340,7 +340,7 @@ class ClaudeSessionService(private val project: Project) {
                 }
             }
 
-            logger.info("Returning ${sessions.size} CLI sessions")
+            logger.debug("Returning ${sessions.size} CLI sessions")
             sessions
         } catch (e: Exception) {
             logger.error("Failed to load CLI sessions", e)

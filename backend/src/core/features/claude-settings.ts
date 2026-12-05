@@ -3,6 +3,7 @@ import { watch } from 'fs';
 import { join } from 'path';
 import { getClaudeConfigDir } from './claudeConfigDir';
 import { readJsonForUpdate, updateJsonFile, type JsonUpdateResult } from './atomic-json';
+import { isDebugEnabled, logDebug } from '../../logging/log-level';
 
 const claudeSettingsFile = () => join(getClaudeConfigDir(), 'settings.json');
 const claudeSettingsLocalFile = () => join(getClaudeConfigDir(), 'settings.local.json');
@@ -381,7 +382,7 @@ const DEBOUNCE_MS = 300;
 export function watchClaudeSettingsFile(onFileChange: (settings: Record<string, unknown>) => void): void {
   // Prevent duplicate watchers
   if (watcherInstance) {
-    console.log('[node-backend]', 'Claude settings file watcher already started');
+    logDebug('[node-backend]', 'Claude settings file watcher already started');
     return;
   }
 
@@ -402,7 +403,8 @@ export function watchClaudeSettingsFile(onFileChange: (settings: Record<string, 
       debounceTimer = setTimeout(async () => {
         try {
           const settings = await readClaudeSettings();
-          console.log('[node-backend]', 'Claude settings file changed, broadcasting:', settings);
+          logDebug('[node-backend]', 'Claude settings file changed, broadcasting');
+          if (isDebugEnabled()) logDebug('[node-backend]', `Claude settings: ${JSON.stringify(settings)}`);
           onFileChange(settings);
         } catch (err) {
           console.error('[node-backend]', 'Error reading Claude settings after file change:', err);
@@ -410,7 +412,7 @@ export function watchClaudeSettingsFile(onFileChange: (settings: Record<string, 
       }, DEBOUNCE_MS);
     });
 
-    console.log('[node-backend]', `Watching ${claudeSettingsFile()} for changes`);
+    logDebug('[node-backend]', `Watching ${claudeSettingsFile()} for changes`);
   } catch (err) {
     console.error('[node-backend]', 'Failed to start Claude settings file watcher:', err);
   }
@@ -428,6 +430,6 @@ export function stopWatchingClaudeSettingsFile(): void {
   if (watcherInstance) {
     watcherInstance.close();
     watcherInstance = null;
-    console.log('[node-backend]', 'Claude settings file watcher stopped');
+    logDebug('[node-backend]', 'Claude settings file watcher stopped');
   }
 }

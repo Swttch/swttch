@@ -5,6 +5,7 @@ import { MessageType } from '../../shared';
 import { awaitSessionTranscript } from '../features/awaitSessionTranscript';
 import { announceSessionCreated } from '../features/announceSessionCreated';
 import { announceSessionsUpdated } from '../features/sessionsUpdated';
+import { logDebug } from '../../logging/log-level';
 
 /**
  * SESSION_STARTED: a tab created a session and is telling everyone else.
@@ -49,7 +50,7 @@ export function sessionStartedHandler(
 
   if (!workingDir) return;
   void awaitSessionTranscript(sessionId, workingDir, () => {
-    console.error('[node-backend]', `Transcript appeared for session ${sessionId}: handing over its row`);
+    logDebug('[node-backend]', `Transcript appeared for session ${sessionId}: handing over its row`);
     void announceSessionCreated(connections, sessionId, workingDir);
   });
 }

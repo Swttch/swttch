@@ -2,6 +2,7 @@ import type { ConnectionManager } from '../../ws/connection-manager';
 import type { IPCMessage } from '../types';
 import { MessageType } from '../../shared';
 import { refreshReviewAgainstDisk } from '../features/refreshReview';
+import { logDebug } from '../../logging/log-level';
 
 /**
  * Rebuild a pending review against the current file and hand back the result
@@ -38,7 +39,7 @@ export async function refreshDiffPreviewHandler(
     'preview' in outcome
       ? ` old=${outcome.preview.oldContent.length}B new=${outcome.preview.newContent.length}B hunks=${outcome.preview.hunks.length}`
       : '';
-  console.error('[node-backend]', `Refreshed review ${toolUseId}: ${outcome.status}${shape}`);
+  logDebug('[node-backend]', `Refreshed review ${toolUseId}: ${outcome.status}${shape}`);
 
   // Sent whole, as GET_DIFF_PREVIEW does: the stored preview is the shape the
   // backend reasons about, and trimming it here is the edit the project's

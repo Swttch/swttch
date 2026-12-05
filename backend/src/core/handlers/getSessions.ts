@@ -7,6 +7,7 @@ import { coalesceReads } from '../features/coalesceReads';
 import { nextSessionEventTs, sessionNewsCount } from '../features/sessionsUpdated';
 import { isWslUncPath } from '../wsl-path';
 import { MessageType } from '../../shared';
+import { logDebug } from '../../logging/log-level';
 
 export async function getSessionsHandler(
   connectionId: string,
@@ -48,7 +49,7 @@ export async function getSessionsHandler(
     return;
   }
 
-  console.error('[getSessions]', 'resolved workingDir:', workingDir);
+  logDebug('[getSessions]', `resolved workingDir: ${workingDir}`);
 
   // `sessionDir` is attached on BOTH paths, so the panel never has to ask which
   // request produced a row: every session states the directory it belongs to.
@@ -83,22 +84,10 @@ export async function getSessionsHandler(
     sessionNewsCount,
   );
 
-  console.error(
+  logDebug(
     '[getSessions]',
-    'requested offset:',
-    offset,
-    'limit:',
-    limit,
-    '-> returning sessions:',
-    page.sessions.length,
-    'of',
-    page.total,
-    'nested:',
-    includeNested,
-    'hasMore:',
-    page.hasMore,
-    'nextOffset:',
-    page.nextOffset,
+    `requested offset: ${offset} limit: ${limit} -> returning sessions: ${page.sessions.length} of ${page.total} ` +
+      `nested: ${includeNested} hasMore: ${page.hasMore} nextOffset: ${page.nextOffset}`,
   );
 
   connections.sendTo(connectionId, MessageType.ACK, {

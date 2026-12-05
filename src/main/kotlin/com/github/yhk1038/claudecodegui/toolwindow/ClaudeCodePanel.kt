@@ -1325,7 +1325,7 @@ class ClaudeCodePanel(
                 // onBeforePopup) goes to the browser instead; the tab only ever
                 // shows our localhost UI. Programmatic loads have no user gesture.
                 if (userGesture && !isRedirect && frame?.isMain == true && isExternalWebUrl(url)) {
-                    logger.info("[ClaudeCodePanel] Navigation blocked (external): $url -> BrowserUtil.browse")
+                    logger.debug("[ClaudeCodePanel] Navigation blocked (external): $url -> BrowserUtil.browse")
                     ApplicationManager.getApplication().invokeLater { BrowserUtil.browse(url) }
                     return true
                 }
@@ -1357,7 +1357,7 @@ class ClaudeCodePanel(
 
                         if (!isLocalhost) {
                             // External URL — open in OS browser
-                            logger.info("[ClaudeCodePanel] Popup blocked (external): $targetUrl -> BrowserUtil.browse")
+                            logger.debug("[ClaudeCodePanel] Popup blocked (external): $targetUrl -> BrowserUtil.browse")
                             BrowserUtil.browse(targetUrl)
                             return@invokeLater
                         }
@@ -1365,11 +1365,11 @@ class ClaudeCodePanel(
                         val path = uri.path ?: "/"
                         when {
                             path == "/sessions/new" || path.startsWith("/sessions/new?") -> {
-                                logger.info("[ClaudeCodePanel] Popup blocked: $targetUrl -> new session tab")
+                                logger.debug("[ClaudeCodePanel] Popup blocked: $targetUrl -> new session tab")
                                 OpenClaudeCodeAction.newTab(project)
                             }
                             else -> {
-                                logger.info("[ClaudeCodePanel] Popup blocked: $targetUrl -> tab at path $path")
+                                logger.debug("[ClaudeCodePanel] Popup blocked: $targetUrl -> tab at path $path")
                                 OpenClaudeCodeAction.openTab(project, path)
                             }
                         }
@@ -1529,7 +1529,7 @@ class ClaudeCodePanel(
         javax.swing.SwingUtilities.invokeLater {
             traverseAndWrap(browserComponent)
             h.imeWorkaroundInstalled = true
-            logger.info("JCEF IME NPE workaround installed")
+            logger.debug("JCEF IME NPE workaround installed")
         }
     }
 
@@ -1785,7 +1785,7 @@ class ClaudeCodePanel(
             )
             h.lafListenerDisposable = parent
             h.lafListenerInstalled = true
-            logger.info("LafManager listener installed for tab: $tabId")
+            logger.debug("LafManager listener installed for tab: $tabId")
         } catch (e: Exception) {
             logger.warn("Failed to install LafManager listener", e)
         }
@@ -1918,7 +1918,7 @@ class ClaudeCodePanel(
         browserComponent.addMouseMotionListener(motionListener)
         Disposer.register(parent, Disposable { browserComponent.removeMouseMotionListener(motionListener) })
 
-        logger.info("OSR repaint nudge installed for tab: $tabId")
+        logger.debug("OSR repaint nudge installed for tab: $tabId")
     }
 
     private fun devToolsWouldSuspendJcef(): Boolean =
@@ -2278,8 +2278,8 @@ class ClaudeCodePanel(
     private fun loadWebView(port: Int) {
         loadInFlight = true
         loadStartedAtMs = System.currentTimeMillis()
-        System.err.println("[ClaudeCodePanel] loadWebView called for project: ${project.name}")
-        System.err.println("[ClaudeCodePanel] project.basePath: ${project.basePath}")
+        logger.debug("[ClaudeCodePanel] loadWebView called for project: ${project.name}")
+        logger.debug("[ClaudeCodePanel] project.basePath: ${project.basePath}")
 
         // theme=<light|dark> lets webview/index.html paint the correct surface
         // color before the CSS bundle / React mount, preventing a white flash on
@@ -2317,7 +2317,7 @@ class ClaudeCodePanel(
         )
         // Redact the pairing code (and any token) from any log — they are secrets.
         val loggedUrl = redactUrlSecrets(url)
-        System.err.println("[ClaudeCodePanel] Loading URL: $loggedUrl")
+        logger.debug("[ClaudeCodePanel] Loading URL: $loggedUrl")
         logger.info("Loading WebView from Node.js backend: $loggedUrl")
 
         javax.swing.SwingUtilities.invokeLater {
@@ -2718,14 +2718,14 @@ class ClaudeCodePanel(
                 // An editor that took the file shows it. Some files have none (a PNG when the
                 // image viewer is off, a folder), and the request then does nothing at all.
                 if (asked.await() && virtualFile != null && awaitEditorOpened(virtualFile)) {
-                    logger.info("Opened file: $path${if (line != null && line > 0) ":$line" else ""}")
+                    logger.debug("Opened file: $path${if (line != null && line > 0) ":$line" else ""}")
                     return true
                 }
 
                 // No editor: do what a double-click in the file manager would do.
                 val onDisk = spellings.map { File(it) }.firstOrNull { it.exists() }
                 if (onDisk != null && openWithSystemApp(onDisk)) {
-                    logger.info("No IDE editor for $path; opened it with the system app")
+                    logger.debug("No IDE editor for $path; opened it with the system app")
                     return true
                 }
                 logger.warn("Could not open file: $path (tried: ${spellings.joinToString()})")
@@ -2846,7 +2846,7 @@ class ClaudeCodePanel(
                     filePath, oldContent, newContent, toolUseId, onResolve,
                     sessionAllowHolds = sessionAllowHolds,
                 )
-                logger.info("Opened diff viewer: $filePath (toolUseId=$toolUseId)")
+                logger.debug("Opened diff viewer: $filePath (toolUseId=$toolUseId)")
             }
 
             override suspend fun applyDiff(
@@ -2885,7 +2885,7 @@ class ClaudeCodePanel(
 
             override suspend fun refreshFiles(paths: List<String>) {
                 diffService.refreshFiles(paths)
-                logger.info("Requested IDE refresh for ${paths.size} file(s)")
+                logger.debug("Requested IDE refresh for ${paths.size} file(s)")
             }
 
             /**
@@ -2929,7 +2929,7 @@ class ClaudeCodePanel(
                         },
                     )
                 }
-                logger.info("Review base changed for $toolUseId ($reason)")
+                logger.debug("Review base changed for $toolUseId ($reason)")
             }
 
             override suspend fun redrawReview(
@@ -2939,7 +2939,7 @@ class ClaudeCodePanel(
                 newContent: String,
             ) {
                 diffService.redrawReview(toolUseId, filePath, oldContent, newContent)
-                logger.info("Redrew review $toolUseId against the current file")
+                logger.debug("Redrew review $toolUseId against the current file")
             }
 
             override suspend fun createSession(workingDir: String) {
@@ -2983,7 +2983,7 @@ class ClaudeCodePanel(
                         ?: ClaudeCodeVirtualFile.DEFAULT_DISPLAY_NAME
                     ClaudeCodeVirtualFile.findExisting(panelId)?.setDisplayName(resolved)
                     ToolWindowHost.relabelTab(project, panelId, resolved)
-                    logger.info("Tab named (panelId=$panelId, name='$name')")
+                    logger.debug("Tab named (panelId=$panelId, name='$name')")
                 }
             }
 
@@ -3065,7 +3065,7 @@ class ClaudeCodePanel(
 
             override suspend fun openUrl(url: String) {
                 BrowserUtil.browse(url)
-                logger.info("Opened URL in browser: $url")
+                logger.debug("Opened URL in browser: $url")
             }
 
             override suspend fun pickFiles(mode: String, multiple: Boolean, systemDialogAvailable: Boolean): List<String>? {
@@ -3218,7 +3218,7 @@ class ClaudeCodePanel(
                     // outcome because it describes this IDE, not this one notification.
                     val activateBundleId = HostAppBundleId.get()
                     if (viewing) {
-                        logger.info("Skipping notification (user viewing this session): $title")
+                        logger.debug("Skipping notification (user viewing this session): $title")
                         result.complete(
                             NotificationOutcome(
                                 shown = false,
@@ -3264,7 +3264,7 @@ class ClaudeCodePanel(
                     // banner is replaced rather than stacked (SPEC 2.5).
                     attentionBalloon?.expire()
                     attentionBalloon = notification
-                    logger.info(
+                    logger.debug(
                         "Showed attention notification: $title " +
                             "(ideFocused=$ideFocused, activateBundleId=$activateBundleId)"
                     )
@@ -3346,7 +3346,7 @@ class ClaudeCodePanel(
             return
         }
         val steps = WindowRaisePlan.stepsFor(SystemInfo.isMac, SystemInfo.isLinux)
-        logger.info("focusSession: raising the window, plan=$steps")
+        logger.debug("focusSession: raising the window, plan=$steps")
         WindowRaisePlan.run(
             steps = steps,
             perform = { step -> performRaiseStep(frame, step) },
@@ -3365,7 +3365,7 @@ class ClaudeCodePanel(
                 // stopped the sequence at ASK in the round of review before
                 // this one, so that the two steps that were measured to work
                 // never ran at all.
-                logger.info(
+                logger.debug(
                     "focusSession: tried $step " +
                         "(isActive=${frame.isActive}, state=${frame.state}; " +
                         "isActive does not mean the window is in front)"
@@ -3389,7 +3389,7 @@ class ClaudeCodePanel(
                     // Whether the platform offers the call at all is itself a
                     // finding worth keeping: where it does not, this step is only
                     // toFront(), and toFront() alone raises nothing on Windows.
-                    logger.info("focusSession: APP_REQUEST_FOREGROUND supported=$supported")
+                    logger.debug("focusSession: APP_REQUEST_FOREGROUND supported=$supported")
                     // true: raise every window of this app, not just the frontmost
                     // one, so the project window below is not left behind another.
                     if (supported) desktop.requestForeground(true)
@@ -3414,7 +3414,7 @@ class ClaudeCodePanel(
                         frame.isAlwaysOnTop = false
                     }
                 } else {
-                    logger.info("focusSession: always-on-top is unsupported here; nothing to flicker")
+                    logger.debug("focusSession: always-on-top is unsupported here; nothing to flicker")
                 }
             }
 
@@ -3432,7 +3432,7 @@ class ClaudeCodePanel(
                     // from the half above: without it, a log that ends at the
                     // minimise cannot be told apart from a restore that never ran,
                     // and the difference is a window left minimised.
-                    logger.info("focusSession: restored the window after MINIMISE_CYCLE")
+                    logger.debug("focusSession: restored the window after MINIMISE_CYCLE")
                 }
             }
         }

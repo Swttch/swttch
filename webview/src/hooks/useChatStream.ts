@@ -900,7 +900,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
 
     // Dev mode fallback
     if (!bridge.isConnected) {
-      console.log('[useChatStream] Dev mode: simulating mock response');
+      console.debug('[useChatStream] Dev mode: simulating mock response');
       const mockResponse = 'This is a mock response from dev mode. Bridge not connected.';
 
       devModeTimeoutRef.current = setTimeout(() => {
@@ -951,7 +951,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
     setStore(storeFrom(loadInitial(convertedMessages, hasOlder)));
     setError(null);
     setAuthDiagnosis(null);
-    console.log('[useChatStream] Loaded messages:', convertedMessages.length);
+    console.debug('[useChatStream] Loaded messages:', convertedMessages.length);
 
     // 마지막 assistant 메시지에서 usage 복원. 합계가 0인 항목은 건너뛴다 — 아직 오지 않은
     // 보고일 뿐 컨텍스트가 비었다는 뜻이 아니다(#585).
@@ -1888,7 +1888,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
       }
 
       // ── 미지원 타입 — crash 방지 ──
-      console.log('[useChatStream] Unhandled CLI_EVENT type:', eventType, cliEvent);
+      console.warn('[useChatStream] Unhandled CLI_EVENT type:', eventType);
     });
 
     // SERVICE_ERROR handler — 프로세스 spawn/close 에러 (CLI 이벤트가 아닌 백엔드 자체 이벤트)

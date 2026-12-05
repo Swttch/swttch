@@ -50,7 +50,7 @@ export class BrowserAdapter implements IdeAdapter {
       throw new Error('Failed to open new tab. Pop-up might be blocked.');
     }
 
-    console.log('[BrowserAdapter] Opened new browser tab:', url.pathname);
+    console.debug('[BrowserAdapter] Opened new browser tab:', url.pathname);
   }
 
   async openTab(path: string, workingDir?: string): Promise<void> {
@@ -63,7 +63,7 @@ export class BrowserAdapter implements IdeAdapter {
     const known = openedTabs.get(key);
     if (known && !known.closed) {
       known.focus();
-      console.log('[BrowserAdapter] Focused the browser tab already showing:', key);
+      console.debug('[BrowserAdapter] Focused the browser tab already showing:', key);
       return;
     }
 
@@ -75,7 +75,7 @@ export class BrowserAdapter implements IdeAdapter {
     }
     openedTabs.set(key, opened);
 
-    console.log('[BrowserAdapter] Opened browser tab:', key);
+    console.debug('[BrowserAdapter] Opened browser tab:', key);
   }
 
   async openDiff(toolUseId: string): Promise<void> {
@@ -96,7 +96,7 @@ export class BrowserAdapter implements IdeAdapter {
       workingDir,
     });
     assertFileOpened(res, filePath);
-    console.log('[BrowserAdapter] Sent OPEN_FILE request:', filePath, line ?? '');
+    console.debug('[BrowserAdapter] Sent OPEN_FILE request:', filePath, line ?? '');
   }
 
   async openFileWithSystemApp(filePath: string): Promise<void> {
@@ -119,7 +119,7 @@ export class BrowserAdapter implements IdeAdapter {
   async openTerminal(workingDir: string): Promise<void> {
     try {
       await getBridge().request(MessageType.OPEN_TERMINAL, { workingDir });
-      console.log('[BrowserAdapter] Sent OPEN_TERMINAL request:', workingDir);
+      console.debug('[BrowserAdapter] Sent OPEN_TERMINAL request:', workingDir);
     } catch (error) {
       console.error('[BrowserAdapter] Failed to open terminal:', error);
     }
@@ -129,11 +129,11 @@ export class BrowserAdapter implements IdeAdapter {
     // 'noopener,noreferrer' severs the opened tab's window.opener reference
     // (reverse-tabnabbing protection) for any externally-sourced URL.
     window.open(url, '_blank', 'noopener,noreferrer');
-    console.log('[BrowserAdapter] Opened URL in new tab:', url);
+    console.debug('[BrowserAdapter] Opened URL in new tab:', url);
   }
 
   async restartBackend(): Promise<void> {
     await getBridge().request(MessageType.RESTART_BACKEND);
-    console.log('[BrowserAdapter] Sent RESTART_BACKEND via WebSocket bridge');
+    console.debug('[BrowserAdapter] Sent RESTART_BACKEND via WebSocket bridge');
   }
 }

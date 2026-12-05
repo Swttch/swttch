@@ -8,6 +8,7 @@ import {
   showOsNotification,
 } from '../../system-notifications';
 import { readMergedSettings, saveSettingToFile } from '../features/settings';
+import { logDebug } from '../../logging/log-level';
 
 /**
  * How long the notifier waits for a click before giving up.
@@ -168,7 +169,7 @@ export async function showNotificationHandler(
           // processes and two languages, and when it breaks there is nothing
           // else to look at — the previous break was a message the IDE dropped
           // without error because dropping it was normal.
-          console.log(
+          logDebug(
             '[node-backend]',
             `notification outcome: code=${outcome.code} stdout=${JSON.stringify(outcome.stdout)} ` +
               `click=${isClickToFocus(outcome)} panelId=${panelId ?? 'none'}`,

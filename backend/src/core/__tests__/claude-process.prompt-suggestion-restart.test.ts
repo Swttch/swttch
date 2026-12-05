@@ -75,6 +75,19 @@ describe('the prompt suggestion setting and a running CLI', () => {
     expect(spawn).toHaveBeenCalledTimes(1);
   });
 
+  it('traces the reuse of a running CLI at debug level only (#723)', async () => {
+    spawnEach();
+    const connections = new ConnectionManager(true);
+    await send(connections);
+    vi.stubEnv('CCG_LOG_LEVEL', 'log');
+    vi.mocked(console.error).mockClear();
+
+    await send(connections);
+
+    const lines = vi.mocked(console.error).mock.calls.map((args) => args.join(' '));
+    expect(lines.filter((line) => line.includes('Reusing existing process'))).toEqual([]);
+  });
+
   it('restarts the CLI on the next message after the setting is turned off, and again when turned on', async () => {
     const spawn = spawnEach();
     const connections = new ConnectionManager(true);

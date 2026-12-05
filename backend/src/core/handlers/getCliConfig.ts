@@ -3,6 +3,7 @@ import type { Bridge } from '../../bridge/bridge-interface';
 import type { IPCMessage } from '../types';
 import { loadCliConfig } from '../features/loadCliConfig';
 import { MessageType } from '../../shared';
+import { logDebug } from '../../logging/log-level';
 
 export async function getCliConfigHandler(
   connectionId: string,
@@ -16,11 +17,11 @@ export async function getCliConfigHandler(
     const refresh = payload.refresh === true;
     const cwd = workingDir || process.cwd();
 
-    console.error('[node-backend]', `Loading CLI config for cwd: ${cwd}${refresh ? ' (refresh)' : ''}`);
+    logDebug('[node-backend]', `Loading CLI config for cwd: ${cwd}${refresh ? ' (refresh)' : ''}`);
     const controlResponse = await loadCliConfig(cwd, { refresh });
 
     if (controlResponse) {
-      console.error('[node-backend]', 'CLI config loaded');
+      logDebug('[node-backend]', 'CLI config loaded');
     } else {
       console.error('[node-backend]', 'CLI config: null (CLI may not be available)');
     }

@@ -431,7 +431,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
   // loadSessions - using new API
   const loadSessions = useCallback(async () => {
     if (!isConnected) {
-      console.log('[SessionContext] Not connected, cannot load sessions');
+      console.debug('[SessionContext] Not connected, cannot load sessions');
       return;
     }
 
@@ -440,20 +440,20 @@ export function SessionProvider({ children }: SessionProviderProps) {
     // session is opened, at which point the list must keep showing the wider
     // scope instead of narrowing to the session that was just opened.
     if (!rootDir) {
-      console.log('[SessionContext] No root directory set, cannot load sessions');
+      console.debug('[SessionContext] No root directory set, cannot load sessions');
       return;
     }
 
     // Scope is not known yet; loading now would list the wrong set of
     // directories and be redone. This effect re-runs when the setting lands.
     if (settingsPending) {
-      console.log('[SessionContext] Settings not loaded yet, deferring session load');
+      console.debug('[SessionContext] Settings not loaded yet, deferring session load');
       return;
     }
 
     try {
       setIsLoading(true);
-      console.log('[SessionContext] Loading sessions from:', rootDir, 'nested:', includeNested);
+      console.debug('[SessionContext] Loading sessions from:', rootDir, 'nested:', includeNested);
 
       const result = await api.sessions.index(rootDir, includeNested, {
         limit: SESSION_PAGE_SIZE,
@@ -483,7 +483,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
       setNextSessionOffset(result.hasMore ? result.nextOffset : null);
       setScopeDirCount(result.scopeDirCount);
       setSessionsServiceError(result.serviceError ?? null);
-      console.log('[SessionContext] Loaded CLI sessions:', result.sessions.length, 'hasMore:', result.hasMore);
+      console.debug('[SessionContext] Loaded CLI sessions:', result.sessions.length, 'hasMore:', result.hasMore);
     } catch (error) {
       console.error('[SessionContext] Failed to load sessions:', error);
       // A transient failure must not keep showing a serviceError from a
@@ -685,7 +685,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
   }, []);
 
   const switchSession = useCallback((sessionId: string) => {
-    console.log('[SessionContext] switchSession called with:', sessionId);
+    console.debug('[SessionContext] switchSession called with:', sessionId);
 
     const target = sessions.find(s => s.id === sessionId);
     if (target) {

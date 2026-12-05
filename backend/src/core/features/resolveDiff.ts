@@ -34,6 +34,7 @@ import { declinedAnything } from './declinedHunks';
 import type { AcceptedRange } from './hunks';
 import { sendControlResponseToProcess } from '../claude-process';
 import { sendAfterTurn } from './afterTurn';
+import { logDebug } from '../../logging/log-level';
 
 export interface ResolveDiffParams {
   toolUseId: string;
@@ -152,7 +153,7 @@ export async function resolveDiffReview(
     // Logged because everything downstream — the picking, the edit, the notice
     // to Claude — depends on this being present, and its absence is silent
     // otherwise: the write goes through as proposed and nothing says why.
-    console.error(
+    logDebug(
       '[node-backend]',
       `Diff resolved for ${params.toolUseId}: no stored preview, letting the original call through`,
     );
@@ -217,7 +218,7 @@ export async function resolveDiffReview(
       ? { updatedPermissions: allEditsUpdate(connections, params.sessionId, preview) }
       : {}),
   });
-  console.error(
+  logDebug(
     '[node-backend]',
     edited !== undefined
       ? `Diff resolved for ${params.toolUseId}: applied the reviewer's edited text`
@@ -309,11 +310,11 @@ function tellClaudeAboutTheEdit(
     // Nothing to report means the applied text matched the proposal exactly.
     // Logged because "the reminder never arrived" and "there was nothing to
     // say" look identical from the chat, and only one of them is a bug.
-    console.error('[node-backend]', `Edit notice for ${sessionId}: nothing to report`);
+    logDebug('[node-backend]', `Edit notice for ${sessionId}: nothing to report`);
     return;
   }
   sendAfterTurn(sessionId, notice);
-  console.error('[node-backend]', `Edit notice for ${sessionId}: held until the turn ends`);
+  logDebug('[node-backend]', `Edit notice for ${sessionId}: held until the turn ends`);
 }
 
 /**

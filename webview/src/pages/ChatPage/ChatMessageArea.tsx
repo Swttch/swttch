@@ -132,7 +132,7 @@ const ClassicSendSection = memo(function ClassicSendSection({
             <StickySendHeader
               onClick={() => {
                 const mergedMessages = mergedMessagesRef.current ?? [];
-                console.log(section.head, mergedMessages.indexOf(section.head!), mergedMessages); // NEVER REMOVE THIS LINE
+                console.debug(section.head, mergedMessages.indexOf(section.head!), mergedMessages); // NEVER REMOVE THIS LINE
               }}
             >
               {/*
@@ -181,7 +181,7 @@ const ClassicSendSection = memo(function ClassicSendSection({
               // `rowKey`).
               <div key={message.rowKey ?? message.uuid ?? `${section.key}-body-${index}`} {...entryMarker(message.uuid)} onClick={() => {
                 const mergedMessages = mergedMessagesRef.current ?? [];
-                console.log(message, mergedMessages.indexOf(message), mergedMessages); // NEVER REMOVE THIS LINE
+                console.debug(message, mergedMessages.indexOf(message), mergedMessages); // NEVER REMOVE THIS LINE
               }}>
                 <MessageBubble message={message} onRetry={onRetry} />
               </div>

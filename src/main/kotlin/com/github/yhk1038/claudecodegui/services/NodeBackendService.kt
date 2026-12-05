@@ -548,7 +548,7 @@ class NodeBackendService : Disposable {
                 "HOST_MODE_CHANGED" -> {
                     val hostMode = parseHostModeParam(params) ?: return
                     HostModeCache.update(hostMode, basePath)
-                    logger.info("Cached hostMode from backend push: $hostMode (basePath=$basePath)")
+                    logger.debug("Cached hostMode from backend push: $hostMode (basePath=$basePath)")
                 }
                 else -> logger.warn("Unhandled RPC notification from backend: $method")
             }
@@ -954,7 +954,7 @@ class NodeBackendService : Disposable {
         val inst = backends[projectBasePath] ?: return
         inst.handlers.release(panelId, rpcHandler)
         progressListener?.let { inst.removeProgressListener(panelId, it) }
-        logger.info("Panel released: $projectBasePath::$panelId (remaining handlers: ${inst.handlers.size})")
+        logger.debug("Panel released: $projectBasePath::$panelId (remaining handlers: ${inst.handlers.size})")
     }
 
     override fun dispose() {

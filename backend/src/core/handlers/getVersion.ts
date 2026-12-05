@@ -11,6 +11,7 @@ import { isJetBrainsMode } from '../../config/environment';
 import { getRawClientInfo } from '../features/telemetry';
 import { formatClientInfo } from '../client-info';
 import { getOsInfo } from '../os-info';
+import { logDebug } from '../../logging/log-level';
 
 declare const __PLUGIN_VERSION__: string;
 
@@ -28,12 +29,12 @@ export function getPluginVersion(): string {
 
 export async function getCliVersion(): Promise<string | null> {
   // Log detected path (non-blocking, for diagnostics)
-  Claude.which().then(path => console.log('which claude\n', path ?? '(not found)', '\n'));
+  Claude.which().then(path => logDebug('[node-backend]', `which claude: ${path ?? '(not found)'}`));
 
   try {
     const { stdout } = await Claude.exec(['--version'], { timeout: 5000 });
     const raw = stdout.trim();
-    console.log('claude --version\n', raw, '\n');
+    logDebug('[node-backend]', `claude --version: ${raw}`);
     const match = raw.match(/^[\d.]+/);
     return match ? match[0] : raw;
   } catch {

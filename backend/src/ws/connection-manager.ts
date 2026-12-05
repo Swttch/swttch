@@ -6,6 +6,7 @@ import { listsHold, type ListScope } from '../core/features/sessionListScope';
 import { disableIdleShutdown } from '../config/environment';
 import { Claude } from '../core/claude';
 import { recordTurnEnd } from '../core/features/turnEnds';
+import { logDebug } from '../logging/log-level';
 
 const SESSION_CLEANUP_GRACE_MS = 30_000;
 /**
@@ -902,7 +903,7 @@ export class ConnectionManager {
     if (pendingTimer) {
       clearTimeout(pendingTimer);
       this.cleanupTimers.delete(sessionId);
-      console.error(
+      logDebug(
         '[node-backend]',
         `Cancelled cleanup timer for session ${sessionId} (subscriber reconnected)`,
       );
@@ -910,7 +911,7 @@ export class ConnectionManager {
 
     client.subscribedSessionId = sessionId;
 
-    console.error(
+    logDebug(
       '[node-backend]',
       `${connectionId} subscribed to session ${sessionId} (subscribers: ${session.subscribers.size})`,
     );
@@ -1001,7 +1002,7 @@ export class ConnectionManager {
       session.subscribers.delete(connectionId);
       // The last tab leaving is what closes a session.
       if (session.subscribers.size === 0) this.announceSessions();
-      console.error(
+      logDebug(
         '[node-backend]',
         `${connectionId} unsubscribed from session ${sessionId} (subscribers: ${session.subscribers.size})`,
       );
@@ -1028,7 +1029,7 @@ export class ConnectionManager {
    */
   private scheduleSessionCleanup(sessionId: string): void {
     if (this.cleanupTimers.has(sessionId)) return;
-    console.error(
+    logDebug(
       '[node-backend]',
       `Session ${sessionId} has no subscribers, scheduling cleanup in ${SESSION_CLEANUP_GRACE_MS}ms`,
     );
@@ -1040,7 +1041,7 @@ export class ConnectionManager {
           // The screen is gone, not the work: a CLI still producing its turn is not an
           // orphan. Look again after another grace period; the turn's `result` (or
           // its silence) is what ends the wait, so this cannot postpone it forever.
-          console.error(
+          logDebug(
             '[node-backend]',
             `Session ${sessionId} has no subscribers but its CLI is mid-turn; keeping it for now`,
           );
@@ -1742,7 +1743,7 @@ export class ConnectionManager {
 
     clearTimeout(this.idleShutdownTimer);
     this.idleShutdownTimer = null;
-    console.error('[node-backend]', `Idle shutdown timer cancelled (${reason})`);
+    logDebug('[node-backend]', `Idle shutdown timer cancelled (${reason})`);
   }
 
   private cleanupSession(sessionId: string): void {

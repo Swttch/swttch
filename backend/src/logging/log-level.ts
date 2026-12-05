@@ -85,16 +85,15 @@ export function isDebugEnabled(): boolean {
 /**
  * Emit a DEBUG line, doing nothing at all when DEBUG is off.
  *
- * Deliberately routed through `console.error` (stderr) rather than
- * `console.debug`: in JetBrains mode the Kotlin side reads the backend's stderr,
- * and the backend's stdout carries the PORT handshake. A per-token line on stdout
- * would be forwarded into the IDE log as `[Node.js stdout] …`, which is the very
- * duplication issue #477 asked us to remove.
+ * Routed through `console.debug` (stdout). In JetBrains mode the Kotlin side records
+ * every stdout line after the PORT handshake with `logger.debug`, so the line stays a
+ * debug line in idea.log; on stderr it was written as `INFO - STDERR` as well, and our
+ * own server log recorded it as ERROR (issue #723).
  *
- * When DEBUG is off nothing is called, so the line reaches neither stderr, nor the
+ * When DEBUG is off nothing is called, so the line reaches neither stdout, nor the
  * log file, nor the IDE log.
  */
 export function logDebug(source: string, message: string): void {
   if (!isDebugEnabled()) return;
-  console.error(source, message);
+  console.debug(source, message);
 }
