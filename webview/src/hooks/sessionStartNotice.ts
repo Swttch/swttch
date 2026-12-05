@@ -52,3 +52,16 @@ export function placeSessionStartNotice(messages: LoadedMessageDto[], notice: Re
   next.splice(at, 0, { ...notice, timestamp } as unknown as LoadedMessageDto);
   return next;
 }
+
+/**
+ * Add what a UserPromptSubmit hook said above the reply that has not started yet. The hook runs before the model
+ * answers and the saved session records it there, but live the empty reply is already on the screen, so a notice
+ * added at the end would end up under the answer until the session is opened again.
+ */
+export function placePromptSubmitNotice(messages: LoadedMessageDto[], notice: LoadedMessageDto): LoadedMessageDto[] {
+  const last = messages[messages.length - 1];
+  const unanswered = last?.type === 'assistant' && last.isStreaming && !last.message?.content?.length;
+  const next = [...messages];
+  next.splice(unanswered ? messages.length - 1 : messages.length, 0, notice);
+  return next;
+}

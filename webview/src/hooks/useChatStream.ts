@@ -10,7 +10,7 @@ import { MessageType } from '@/shared';
 import { i18n } from '@/i18n';
 import { WorkingDirMissingError } from './WorkingDirMissingError';
 import { parseControlRequestResult } from './controlRequestResult';
-import { placeSessionStartNotice, sessionStartNotice } from './sessionStartNotice';
+import { placePromptSubmitNotice, placeSessionStartNotice, sessionStartNotice } from './sessionStartNotice';
 import { SIDE_QUESTION_SUBTYPE } from '../contexts/SideQuestionContext';
 import { isCompactBoundary } from '../pages/ChatPage/transcript/compact';
 import {
@@ -1249,14 +1249,19 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
         // A notice the CLI raises about the session ("Compacted using a summary written while you were away …"):
         // a reopened session draws it as "Claude Code 알림", so the live screen keeps it as an entry as well.
         if (cliEvent.subtype === 'informational' && typeof cliEvent.content === 'string' && cliEvent.content.trim()) {
-          appendMessage({
+          const notice = {
             type: 'system',
             subtype: 'informational',
             content: cliEvent.content,
             level: typeof cliEvent.level === 'string' ? cliEvent.level : undefined,
             uuid: typeof cliEvent.uuid === 'string' ? cliEvent.uuid : crypto.randomUUID(),
             timestamp: typeof cliEvent.timestamp === 'string' ? cliEvent.timestamp : undefined,
-          } as LoadedMessageDto);
+          } as LoadedMessageDto;
+          if (cliEvent.content.startsWith('UserPromptSubmit says: ')) {
+            setMessages((prev) => placePromptSubmitNotice(prev, notice));
+          } else {
+            appendMessage(notice);
+          }
         }
         const hookNotice = sessionStartNotice(cliEvent as Record<string, unknown>);
         if (hookNotice) setMessages((prev) => placeSessionStartNotice(prev, hookNotice));
