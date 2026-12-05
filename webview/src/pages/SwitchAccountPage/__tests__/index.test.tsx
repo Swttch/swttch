@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MessageType } from '@/shared';
 
+const mockSaveApiKey = vi.hoisted(() => vi.fn());
 const { mockReturnHome, mockGoBack, mockRequest, mockRefetch, mockSubscribe, mockSendRaw, mockOpenUrl } = vi.hoisted(() => ({
   mockReturnHome: vi.fn(),
   mockGoBack: vi.fn(),
@@ -12,6 +13,9 @@ const { mockReturnHome, mockGoBack, mockRequest, mockRefetch, mockSubscribe, moc
   mockOpenUrl: vi.fn(),
 }));
 
+vi.mock('@/hooks/queries/useProjectAccount', () => ({
+  useProjectAccount: () => ({ saveApiKey: mockSaveApiKey }),
+}));
 vi.mock('@/router', () => ({ useRouter: () => ({ goBack: mockGoBack }) }));
 vi.mock('@/hooks', () => ({ useLoginReturn: () => mockReturnHome }));
 vi.mock('@/api/bridge/Bridge', () => ({
@@ -174,5 +178,17 @@ describe('SwitchAccountPage', () => {
     // Only a user click opens it.
     fireEvent.click(openBtn);
     expect(mockOpenUrl).toHaveBeenCalledWith(url);
+  });
+
+  it('adds an account from an API key and returns, logged in (#766)', async () => {
+    mockSaveApiKey.mockResolvedValue(undefined);
+    mockRefetch.mockResolvedValue(undefined);
+    render(<SwitchAccountPage />);
+    fireEvent.click(screen.getByText('Add with an API key'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'billing' } });
+    fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'sk-ant-api03-test-not-a-real-key' } });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(mockReturnHome).toHaveBeenCalled());
+    expect(mockSaveApiKey).toHaveBeenCalledWith('billing', 'sk-ant-api03-test-not-a-real-key');
   });
 });

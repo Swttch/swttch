@@ -42,6 +42,7 @@ JetBrains IDE용 Claude Code GUI 플러그인. Cursor의 Claude Code 확장과 �
 - [답변을 소리로 읽을 때 미문서화 음성 합성 엔드포인트(`/api/ws/text_to_speech/text_stream`)를 확장킷으로 부른다](./docs/principle-exceptions/608-read-aloud-speech-endpoint.md) — 위 2번 위반. 터미널의 `claude`에는 소리로 읽기가 없어 맞출 CLI 명령이 없고, 데스크탑의 같은 버튼을 따라 하는 기능이다. 토큰은 확장킷 프로세스 안에서만 쓰이고 플러그인은 소리만 받는다. 서버가 거절하면 버튼이 오류 문구를 띄울 뿐 다른 기능은 그대로다 ([#608](https://github.com/Swttch/swttch/issues/608))
 - [아직 읽히지 않은 메시지의 「취소」에 미문서화 `control_request{subtype:"cancel_async_message", message_uuid}`를 쓴다](./docs/principle-exceptions/697-cancel-async-message.md) — 위 2번 위반. 이미 CLI의 대기열에 있는 메시지를 뺄 공식 방법이 없어 폴백이 없다(CLI가 모르면 취소 아이콘만 거둔다). 차세대 트랜스크립트 보기에서만 그린다 (파일명의 번호 697은 PR 번호 가정)
 - [MCP 서버의 입력 요청에 미문서화 `control_request{subtype:"elicitation"}`로 답한다](./docs/principle-exceptions/810-mcp-elicitation.md) — 위 2번 위반. 답하지 않으면 턴이 영원히 끝나지 않고, 사용자에게 물어 답할 공식 방법이 없다 ([#810](https://github.com/Swttch/swttch/issues/810))
+- [프로젝트별 계정의 로그인 저장 위치를 미문서화 환경변수 `CLAUDE_SECURESTORAGE_CONFIG_DIR`로 나눈다](./docs/principle-exceptions/766-securestorage-dir-for-project-accounts.md) — 위 2번 위반. 설정과 대화를 나누지 않고 로그인만 나누는 공식 방법이 없다. 계정 목록을 둔 프로젝트에만 준다 ([#766](https://github.com/Swttch/swttch/issues/766))
 
 ## 아키텍처
 

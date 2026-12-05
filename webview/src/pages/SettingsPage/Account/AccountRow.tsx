@@ -69,12 +69,15 @@ function TooltipBadge({ tooltip, value }: { tooltip: string; value: string }) {
 
 export function AccountRow(props: AccountRowProps) {
   const { t } = useTranslation('settings');
+  const { t: tChat } = useTranslation('chat');
   const { account, busy, onSwitch, onDelete, onRemoveFromPool, className, leading, statusBadge } = props;
   const pinned = useProjectPin()?.pinnedAccountId === account.id;
   const plan = formatPlan(account.subscriptionType);
-  const authMethod = formatAuthMethod(account.authMethod);
+  const authMethod = account.apiKey
+    ? tChat('sessionHeader.accountSwitcher.projectAccount.badgeApiKey')
+    : formatAuthMethod(account.authMethod);
   const title = account.displayName ?? account.emailAddress;
-  const subtitle = account.displayName ? account.emailAddress : account.organizationName;
+  const subtitle = account.apiKeyPreview ?? (account.displayName ? account.emailAddress : account.organizationName);
 
   return (
     <div className={`group/account ${className ?? 'flex items-center gap-3 py-3 border-b border-border-default last:border-b-0'}`}>

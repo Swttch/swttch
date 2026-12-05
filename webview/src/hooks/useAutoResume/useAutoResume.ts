@@ -24,6 +24,7 @@ import { NotificationKind } from '@/notifications/types';
 import toast from 'react-hot-toast';
 import { i18n } from '@/i18n';
 import { ensureSponsor } from '@/utils/ensureSponsor';
+import { useProjectAccount } from '@/hooks/queries/useProjectAccount';
 import {
   AUTO_RESUME_MESSAGE,
   computeSendAt,
@@ -133,6 +134,7 @@ export function useAutoResume(): UseAutoResumeResult {
   const { settings } = useSettings();
   const { getOverride } = useAutoResumeOverride();
   const { accounts, accountPools, isLoading: accountsLoading } = useAccounts();
+  const { accounts: projectAccounts, workingDirectory } = useProjectAccount();
 
   // Effective preference = session override ?? global default (app setting).
   // Modeled on Cursor's thinking/fast-mode: the global setting seeds each
@@ -265,14 +267,21 @@ export function useAutoResume(): UseAutoResumeResult {
   const resumeNow = useCallback(async () => {
     if (!(await ensureSponsor(SponsorGate.AutoResume, SponsorGateSurface.UsageLimit))) return;
     setStatus(null);
-    if (recovery?.accountId) sendMessage(AUTO_RESUME_MESSAGE, inputMode, undefined, undefined, recovery.accountId);
+    // A project's own switch is already stored; only a global one is re-established at delivery.
+    if (recovery?.accountId && !recovery.project) sendMessage(AUTO_RESUME_MESSAGE, inputMode, undefined, undefined, recovery.accountId);
     else sendMessage(AUTO_RESUME_MESSAGE, inputMode);
-  }, [sendMessage, inputMode, recovery?.accountId]);
+  }, [sendMessage, inputMode, recovery?.accountId, recovery?.project]);
 
   const accountPoolCandidate = useMemo(
-    () => limit?.messageUuid === accountPoolFallbackUuid
-      ? null : findNextAccountPoolAccount(accounts, accountPools),
-    [accounts, accountPools, limit?.messageUuid, accountPoolFallbackUuid],
+    () => {
+      if (limit?.messageUuid === accountPoolFallbackUuid) return null;
+      // A project with a list of its own rotates within it; the global pools do not apply (#766).
+      if (projectAccounts.entries.length > 0) {
+        return projectAccounts.entries.find((entry) => entry.ready && entry.name !== projectAccounts.selected) ?? null;
+      }
+      return findNextAccountPoolAccount(accounts, accountPools);
+    },
+    [accounts, accountPools, projectAccounts, limit?.messageUuid, accountPoolFallbackUuid],
   );
   useEffect(() => {
     if (reservationsError || reservationsLoading || accountsLoading || !limit || !currentSessionId || (!accountPoolCandidate && !recovery?.awaitingLimit) || scheduled) return;
@@ -287,6 +296,7 @@ export function useAutoResume(): UseAutoResumeResult {
       sessionId: currentSessionId,
       sourceMessageUuid: limit.messageUuid,
       model: sessionModel ?? undefined,
+      workingDir: workingDirectory ?? undefined,
     }, { timeout: ACCOUNT_POOL_REQUEST_TIMEOUT_MS }).then(result => {
       // Never send the previous session's continuation into the tab navigated to.
       if (sessionVisitRef.current !== visit || limitRef.current?.messageUuid !== limit.messageUuid) return;
@@ -301,7 +311,8 @@ export function useAutoResume(): UseAutoResumeResult {
       }
       if (result.continueInSession) {
         setResolvedUuid(limit.messageUuid);
-        sendMessage(buildAccountSwitchContinueReminder(), inputMode, undefined, undefined, result.recovery?.accountId);
+        sendMessage(buildAccountSwitchContinueReminder(), inputMode, undefined, undefined,
+          result.recovery?.project ? undefined : result.recovery?.accountId);
       } else if (!result.recovery?.awaitingLimit) {
         setAccountPoolFallbackUuid(limit.messageUuid);
       } else {
@@ -314,7 +325,7 @@ export function useAutoResume(): UseAutoResumeResult {
       setAccountPoolElapsedSeconds(null);
       setAccountPoolError(error instanceof Error ? error.message : String(error));
     });
-  }, [reservationsError, reservationsLoading, accountsLoading, limit, currentSessionId, accountPoolCandidate, scheduled, send, sessionModel, sendMessage, inputMode, recovery?.awaitingLimit]);
+  }, [reservationsError, reservationsLoading, accountsLoading, limit, currentSessionId, accountPoolCandidate, scheduled, send, sessionModel, sendMessage, inputMode, recovery?.awaitingLimit, workingDirectory]);
 
   useEffect(() => {
     if (accountPoolStatusKey !== 'autoResume.accountPool.checkingUsage') return;

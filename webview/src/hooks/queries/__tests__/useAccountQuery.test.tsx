@@ -77,25 +77,7 @@ describe('useAccountQuery', () => {
 
     await waitFor(() => expect(data).toBeDefined());
     expect(isError).toBe(false);
-    expect(data).toEqual({ loggedIn: false, account, projectAccount: null });
-  });
-
-  it("carries the project's own account beside the CLI answer (#766)", async () => {
-    const account = { loggedIn: true, authMethod: 'oauth_token' };
-    const projectAccount = { name: 'Work', createdAt: 5 };
-    mockSend.mockResolvedValue({ status: 'ok', account, projectAccount });
-    const client = createTestQueryClient();
-    const wrapper = makeQueryWrapper(client);
-
-    let data: AccountQueryResult | undefined;
-    function Probe() {
-      data = useAccountQuery().data;
-      return null;
-    }
-    render(<Probe />, { wrapper });
-
-    await waitFor(() => expect(data).toBeDefined());
-    expect(data).toEqual({ loggedIn: true, account, projectAccount });
+    expect(data).toEqual({ loggedIn: false, account });
   });
 
   it('treats status="error" (undetermined) as a query error, keeping the last known state (#178)', async () => {

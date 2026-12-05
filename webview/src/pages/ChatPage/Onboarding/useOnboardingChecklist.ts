@@ -1,11 +1,11 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthContext } from '@/contexts';
 import { useBridgeContext } from '@/contexts/BridgeContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useAccountQuery } from '@/hooks/queries/useAccountQuery';
 import { useExtendKit } from '@/hooks/queries/useExtendKit';
-import { useNavigateToLogin } from '@/hooks';
+import { useReLogin } from '../useReLogin';
 import { runKitInstall } from '@/utils/runKitInstall';
 import { MessageType } from '@/shared';
 import { SettingKey } from '@/types/settings';
@@ -37,6 +37,8 @@ export interface OnboardingChecklistState {
   allDone: boolean;
   /** Record that the card was closed, so it is never raised again. */
   dismiss: () => void;
+  /** The project account's sign-in window while open; the caller renders it (#766). */
+  signInDialog: ReactNode;
 }
 
 /**
@@ -108,7 +110,7 @@ export function useOnboardingChecklist(): OnboardingChecklistState {
   const account = useAccountQuery();
   const kit = useExtendKit();
   const { settings, isLoading: settingsLoading } = useSettings();
-  const navigateToLogin = useNavigateToLogin();
+  const { reLogin, dialog: signInDialog } = useReLogin();
   // The same re-check the inline login control runs, which refreshes the saved
   // accounts alongside the live one so a login made in a terminal is picked up
   // whole rather than half.
@@ -155,7 +157,7 @@ export function useOnboardingChecklist(): OnboardingChecklistState {
         // somewhere else" are different things, and one control cannot mean
         // both — a login that happened in a terminal needs the second.
         actions: [
-          { kind: ActionKind.LOGIN, run: () => navigateToLogin() },
+          { kind: ActionKind.LOGIN, run: () => reLogin() },
           { kind: ActionKind.RECHECK, run: () => void refetchAuth(), running: account.isFetching },
         ],
       },
@@ -220,7 +222,7 @@ export function useOnboardingChecklist(): OnboardingChecklistState {
     // Rebuilt whenever the route changes, and the fallback it records is the
     // route at the time it was made. Left out, the button would send the user
     // back to wherever they were when this list was last built.
-    navigateToLogin,
+    reLogin,
   ]);
 
   /**
@@ -240,5 +242,6 @@ export function useOnboardingChecklist(): OnboardingChecklistState {
     dismissedAt: dismissedAtQuery.data,
     allDone,
     dismiss,
+    signInDialog,
   };
 }

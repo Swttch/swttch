@@ -146,7 +146,10 @@ import {
 } from './scheduleMessage';
 import { loginHandler } from './login';
 import { submitLoginCodeHandler } from './submitLoginCode';
-import { createProjectAccountHandler, deleteProjectAccountHandler, cancelProjectAccountIssue } from './projectAccount';
+import {
+  getProjectAccountsHandler, selectProjectAccountHandler, removeProjectAccountHandler, loginProjectAccountHandler,
+  saveApiKeyHandler,   cancelProjectAccountIssue,
+} from './projectAccount';
 import { openUrlHandler } from './openUrl';
 import { getFileContentHandler } from './getFileContent';
 import { getAvailableTerminalsHandler } from './getAvailableTerminals';
@@ -700,14 +703,23 @@ export async function handleMessage(
     case MessageType.LOGIN:
       await loginHandler(connectionId, message, connections, bridge);
       break;
-    case MessageType.CREATE_PROJECT_ACCOUNT:
-      await createProjectAccountHandler(connectionId, message, connections, bridge);
+    case MessageType.GET_PROJECT_ACCOUNTS:
+      await getProjectAccountsHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.SELECT_PROJECT_ACCOUNT:
+      await selectProjectAccountHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.REMOVE_PROJECT_ACCOUNT:
+      await removeProjectAccountHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.LOGIN_PROJECT_ACCOUNT:
+      await loginProjectAccountHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.SAVE_API_KEY:
+      await saveApiKeyHandler(connectionId, message, connections, bridge);
       break;
     case MessageType.CANCEL_PROJECT_ACCOUNT:
       cancelProjectAccountIssue(connectionId);
-      break;
-    case MessageType.DELETE_PROJECT_ACCOUNT:
-      await deleteProjectAccountHandler(connectionId, message, connections, bridge);
       break;
     case MessageType.SUBMIT_LOGIN_CODE:
       submitLoginCodeHandler(connectionId, message, connections, bridge);

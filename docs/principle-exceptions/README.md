@@ -59,3 +59,5 @@ NNN-짧은-주제.md      NNN = 이슈 또는 PR 번호
   아직 CLI가 읽지 않은 메시지의 「취소」에 `control_request{subtype:"cancel_async_message", message_uuid}`를 쓴다. 이미 CLI의 대기열에 있는 메시지를 뺄 공식 방법이 없어 폴백이 없고, CLI가 모르면 취소 아이콘만 거둔다
 - [810-mcp-elicitation.md](./810-mcp-elicitation.md) —
   MCP 서버의 입력 요청에 `control_request{subtype:"elicitation"}`로 답한다
+- [766-securestorage-dir-for-project-accounts.md](./766-securestorage-dir-for-project-accounts.md) —
+  프로젝트별 계정의 로그인 저장 위치를 문서화되지 않은 환경변수 `CLAUDE_SECURESTORAGE_CONFIG_DIR`로 나눈다

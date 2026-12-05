@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Mock BEFORE import
 vi.mock('../../claude', () => ({
   Claude: {
+    execGlobal: vi.fn(),
     execAuthed: vi.fn(),
     // Called unconditionally now: skipping when no workingDir is given would leave whichever
     // project last wrote one, and this handler would report that project's account.
@@ -10,14 +11,17 @@ vi.mock('../../claude', () => ({
   },
 }));
 
+vi.mock('../../features/project-account-store', () => ({ readSelectedAccount: vi.fn(() => null), unmarkLogin: vi.fn() }));
+
 import { getAccountHandler } from '../getAccount';
+import { readSelectedAccount, unmarkLogin } from '../../features/project-account-store';
 import { Claude } from '../../claude';
 import type { ConnectionManager } from '../../../ws/connection-manager';
 import type { Bridge } from '../../../bridge/bridge-interface';
 import type { IPCMessage } from '../../types';
 import { MessageType } from '../../../shared';
 
-const mockExec = vi.mocked(Claude.execAuthed);
+const mockExec = vi.mocked(Claude.execGlobal);
 
 function createMockConnections() {
   return {
@@ -40,6 +44,31 @@ const validAccountPayload = {
 describe('getAccountHandler', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('names the project account, not the global one the shared settings file remembers', async () => {
+    const connections = createMockConnections();
+    vi.mocked(readSelectedAccount).mockReturnValueOnce({ name: 'b@x.com', kind: 'subscription', ready: true });
+    vi.mocked(Claude.execAuthed).mockResolvedValue({ stdout: JSON.stringify(validAccountPayload), stderr: '' });
+
+    await getAccountHandler('conn-1', { type: MessageType.GET_ACCOUNT, payload: {}, timestamp: 0, requestId: 'r' }, connections, mockBridge);
+
+    expect(mockExec).not.toHaveBeenCalled();
+    expect(connections.sendTo).toHaveBeenCalledWith('conn-1', MessageType.ACK, expect.objectContaining({
+      account: { ...validAccountPayload, email: 'b@x.com', orgId: null, orgName: null },
+    }));
+  });
+
+  it('asks for a new sign-in once the CLI says a project login is gone (#766)', async () => {
+    const connections = createMockConnections();
+    vi.mocked(readSelectedAccount).mockReturnValue({ name: 'b@x.com', kind: 'subscription', ready: true });
+    vi.mocked(Claude.execAuthed).mockResolvedValue({ stdout: JSON.stringify({ loggedIn: false }), stderr: '' });
+
+    await getAccountHandler('conn-1', { type: MessageType.GET_ACCOUNT, payload: {}, timestamp: 0, requestId: 'r' }, connections, mockBridge);
+
+    expect(unmarkLogin).toHaveBeenCalledWith('b@x.com');
+    expect(connections.broadcastToAll).toHaveBeenCalledWith(MessageType.ACCOUNTS_CHANGED, {});
+    vi.mocked(readSelectedAccount).mockReturnValue(null);
   });
 
   it('should send ACK with status ok and parsed account on success', async () => {
@@ -119,7 +148,7 @@ describe('getAccountHandler', () => {
     }));
   });
 
-  it('should send ACK with status error (undetermined) when execAuthed fails with no stdout (timeout/spawn error)', async () => {
+  it('should send ACK with status error (undetermined) when execGlobal fails with no stdout (timeout/spawn error)', async () => {
     const connections = createMockConnections();
     const message: IPCMessage = { type: MessageType.GET_ACCOUNT, payload: {}, timestamp: 0, requestId: 'req-1' };
 
@@ -135,7 +164,7 @@ describe('getAccountHandler', () => {
     }));
   });
 
-  it('should call Claude.execAuthed with auth status args, workingDir, and timeout 8000', async () => {
+  it('should call Claude.execGlobal with auth status args, workingDir, and timeout 8000', async () => {
     const connections = createMockConnections();
     const message: IPCMessage = { type: MessageType.GET_ACCOUNT, payload: {}, timestamp: 0, requestId: 'req-1' };
 
@@ -146,7 +175,7 @@ describe('getAccountHandler', () => {
 
     await getAccountHandler('conn-1', message, connections, mockBridge);
 
-    // execAuthed(args, workingDir, options) — no workingDir in this payload → undefined.
+    // execGlobal(args, workingDir, options) — no workingDir in this payload → undefined.
     expect(mockExec).toHaveBeenCalledWith(['auth', 'status'], undefined, { timeout: 8000 });
   });
 });

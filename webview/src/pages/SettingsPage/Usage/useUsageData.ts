@@ -54,7 +54,8 @@ export function useUsageData(): UseUsageDataReturn {
     error: result?.error ?? (usageQuery.isError ? (usageQuery.error?.message ?? t('usage.errors.unknown')) : null),
     errorKind: result?.errorKind ?? null,
     proxy: result?.proxy ?? null,
-    lastUpdated: usageQuery.dataUpdatedAt ? new Date(usageQuery.dataUpdatedAt) : null,
+    // The age of the numbers, not of the request: an answer from the backend's cache is not "just now".
+    lastUpdated: result?.cachedAt ?? (usageQuery.dataUpdatedAt ? new Date(usageQuery.dataUpdatedAt) : null),
     refresh,
   };
 }

@@ -51,6 +51,10 @@ vi.mock('@/hooks/queries/useExtendKit', () => ({
   useExtendKit: () => ({ ...kit, loading: false, installing: false, install: vi.fn() }),
 }));
 
+vi.mock('@/hooks/queries/useProjectAccount', () => ({
+  useProjectAccount: () => ({ accounts: { selected: null, entries: [] } }),
+}));
+
 vi.mock('@/hooks', () => ({
   useNavigateToLogin: () => vi.fn(),
 }));

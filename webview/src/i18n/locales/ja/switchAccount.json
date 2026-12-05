@@ -32,5 +32,9 @@
     "description": "Claudeがサインイン用にブラウザを開いています。自動で開かない場合は、下のボタンを使用してください。",
     "openButton": "サインインページを開く",
     "revealCode": "ブラウザにコードが表示されましたか?入力する"
+  },
+  "apiKey": {
+    "label": "API キーで追加",
+    "description": "ANTHROPIC_API_KEY をすでにお持ちですか？"
   }
 }

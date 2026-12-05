@@ -32,5 +32,9 @@
     "description": "Claude öffnet deinen Browser zur Anmeldung. Falls er nicht automatisch geöffnet wurde, nutze die Schaltfläche unten.",
     "openButton": "Anmeldeseite öffnen",
     "revealCode": "Einen Code im Browser erhalten? Eingeben"
+  },
+  "apiKey": {
+    "label": "Mit API-Schlüssel hinzufügen",
+    "description": "Haben Sie bereits einen ANTHROPIC_API_KEY?"
   }
 }

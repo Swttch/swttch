@@ -1,46 +1,22 @@
-import { existsSync, readFileSync, rmSync } from 'fs';
-import { resolve, join } from 'path';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { dirname, resolve, join } from 'path';
 import { ccgHomeDir } from '../../config/ccg-home';
 import { writeAtomic0600 } from './account-store';
+import type { ProjectAccountEntry, ProjectAccountKind, ProjectAccounts } from '../../shared';
 
 /**
- * Persistence for a project's own Claude account (#766).
+ * A project's own Claude accounts (#766).
  *
- *   ~/.claude-code-gui/project-accounts.json   one entry per project, written 0600
+ *   <project>/.claude-code-gui/accounts.txt   one account name per line, no credentials
+ *   ~/.claude-code-gui/logins/<name>/         the login of one subscription account, shared by
+ *                                             every project that lists it
+ *   ~/.claude-code-gui/api-keys.json          registered API keys, 0600
+ *   ~/.claude-code-gui/project-accounts.json  which listed name each project currently uses, and
+ *                                             the API key projects without a list run on
  *
- * A project that has an entry here runs its CLI with that entry's long-lived token
- * (`CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`) instead of the global login, so two
- * IDE windows on two projects can talk to two Claude accounts at once. Sessions, settings and
- * every other file stay in the one Claude config directory; only the credential differs.
- *
- * This is a credential, so it lives next to `accounts.json` as a user asset rather than in the
- * entity tables, and never inside the project folder, where it could be committed. The token
- * is NEVER logged and never sent to the webview: the webview learns only that a project has a
- * dedicated account and what the user named it.
+ * Credentials never go into the project folder (it can be committed), and are never logged or
+ * sent to the webview.
  */
-
-export interface ProjectAccountEntry {
-  /**
-   * The saved account (a row of the account list) this project is pinned to. The list knows the
-   * account's name and email, so they are not copied here and cannot go out of date.
-   */
-  accountId: string;
-  /** The long-lived OAuth token (`sk-ant-oat01-…`). */
-  token: string;
-  createdAt: number;
-}
-
-/** What the webview may see about a project's dedicated account: everything but the token. */
-export interface ProjectAccountInfo {
-  accountId: string;
-  createdAt: number;
-}
-
-type Registry = Record<string, ProjectAccountEntry>;
-
-function registryPath(): string {
-  return join(ccgHomeDir(), 'project-accounts.json');
-}
 
 /**
  * The key a project is stored under. Two spellings of one folder must meet the same entry, so
@@ -52,83 +28,203 @@ export function projectAccountKey(workingDir: string): string {
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
-function readRegistry(): Registry {
-  const path = registryPath();
+const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+export function projectListPath(workingDir: string): string {
+  return join(workingDir, '.claude-code-gui', 'accounts.txt');
+}
+
+export function loginDir(name: string): string {
+  return join(ccgHomeDir(), 'logins', name.toLowerCase().replace(/[^a-z0-9@._+-]/g, '_').replace(/^\.+/, '_'));
+}
+
+const markerPath = (name: string): string => join(loginDir(name), 'login.json');
+
+export function hasLogin(name: string): boolean {
+  return existsSync(markerPath(name));
+}
+
+export function markLogin(name: string): void {
+  mkdirSync(loginDir(name), { recursive: true, mode: 0o700 });
+  writeAtomic0600(markerPath(name), JSON.stringify({ name, signedInAt: Date.now() }) + '\n');
+}
+
+export function unmarkLogin(name: string): void {
+  rmSync(markerPath(name), { force: true });
+}
+
+/** A JSON object file. Absent is empty; unreadable throws so a write cannot drop other entries. */
+function readObject(path: string): Record<string, unknown> {
   if (!existsSync(path)) return {};
+  const parsed = JSON.parse(readFileSync(path, 'utf-8')) as unknown;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`${path} is not an object; refusing to overwrite it.`);
+  }
+  return parsed as Record<string, unknown>;
+}
+
+function readObjectOrEmpty(path: string): Record<string, unknown> {
   try {
-    const parsed = JSON.parse(readFileSync(path, 'utf-8')) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Registry) : {};
+    return readObject(path);
   } catch {
     return {};
   }
 }
 
-/**
- * Read for a change, where an unreadable file must stop the write: saving over a file that
- * could not be parsed would drop every other project's token. Absent is not unreadable.
- */
-function readRegistryForUpdate(): Registry {
-  const path = registryPath();
-  if (!existsSync(path)) return {};
-  const parsed = JSON.parse(readFileSync(path, 'utf-8')) as unknown;
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('project-accounts.json is not an object; refusing to overwrite it.');
-  }
-  return parsed as Registry;
+const apiKeysPath = (): string => join(ccgHomeDir(), 'api-keys.json');
+const selectionPath = (): string => join(ccgHomeDir(), 'project-accounts.json');
+
+export function readApiKey(name: string): string | null {
+  const key = readObjectOrEmpty(apiKeysPath())[name.toLowerCase()];
+  return typeof key === 'string' && key !== '' ? key : null;
 }
 
-/** The token of [workingDir]'s dedicated account, or null when the project uses the global login. */
-export function readProjectAccountToken(workingDir: string | undefined): string | null {
-  if (!workingDir) return null;
-  const entry = readRegistry()[projectAccountKey(workingDir)];
-  return entry && typeof entry.token === 'string' && entry.token !== '' ? entry.token : null;
+export function listApiKeyNames(): string[] {
+  return Object.keys(readObjectOrEmpty(apiKeysPath()));
 }
 
-/** The webview-safe description of [workingDir]'s dedicated account, or null when it has none. */
-export function readProjectAccountInfo(workingDir: string | undefined): ProjectAccountInfo | null {
-  if (!workingDir) return null;
-  const entry = readRegistry()[projectAccountKey(workingDir)];
-  if (!entry || typeof entry.token !== 'string' || entry.token === '') return null;
-  return { accountId: String(entry.accountId ?? ''), createdAt: Number(entry.createdAt ?? 0) };
-}
-
-/** Give [workingDir] a dedicated account, replacing the one it had. */
-export function saveProjectAccount(workingDir: string, accountId: string, token: string): ProjectAccountInfo {
-  const registry = readRegistryForUpdate();
-  const entry: ProjectAccountEntry = { accountId, token, createdAt: Date.now() };
-  registry[projectAccountKey(workingDir)] = entry;
-  writeAtomic0600(registryPath(), JSON.stringify(registry, null, 2) + '\n');
-  return { accountId: entry.accountId, createdAt: entry.createdAt };
+export function saveApiKey(name: string, key: string): void {
+  const keys = readObject(apiKeysPath());
+  keys[name.toLowerCase()] = key;
+  mkdirSync(ccgHomeDir(), { recursive: true });
+  writeAtomic0600(apiKeysPath(), JSON.stringify(keys, null, 2) + '\n');
 }
 
 /**
- * Unpin every project that was pinned to [accountId], for when that saved account is deleted:
- * a pin that points at nothing would keep answering as an account the list no longer shows.
- * Returns how many projects went back to the global login.
+ * Forgets a registered key. The global choice goes with it; project lists keep the name and
+ * report the key as missing.
  */
-export function removeProjectAccountsOfAccount(accountId: string): number {
-  const registry = readRegistryForUpdate();
-  const keys = Object.keys(registry).filter((key) => registry[key]?.accountId === accountId);
-  if (keys.length === 0) return 0;
-  for (const key of keys) delete registry[key];
-  if (Object.keys(registry).length === 0) {
-    rmSync(registryPath(), { force: true });
-  } else {
-    writeAtomic0600(registryPath(), JSON.stringify(registry, null, 2) + '\n');
-  }
-  return keys.length;
+export function deleteApiKey(name: string): void {
+  const keys = readObject(apiKeysPath());
+  delete keys[name.toLowerCase()];
+  writeAtomic0600(apiKeysPath(), JSON.stringify(keys, null, 2) + '\n');
+  const all = readObject(selectionPath());
+  const stored = all[GLOBAL_KEY] as { name?: string } | undefined;
+  if (stored?.name && same(stored.name, name)) setGlobalApiKey(null);
 }
 
-/** Take [workingDir]'s dedicated account away so the project follows the global login again. */
-export function removeProjectAccount(workingDir: string): boolean {
-  const registry = readRegistryForUpdate();
+export function readProjectList(workingDir: string): string[] {
+  let text: string;
+  try {
+    text = readFileSync(projectListPath(workingDir), 'utf-8');
+  } catch {
+    return [];
+  }
+  const names: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const name = line.trim();
+    if (name && !name.startsWith('#') && !names.some((n) => same(n, name))) names.push(name);
+  }
+  return names;
+}
+
+function storeSelection(workingDir: string, name: string | null): void {
+  const all = readObject(selectionPath());
   const key = projectAccountKey(workingDir);
-  if (!(key in registry)) return false;
-  delete registry[key];
-  if (Object.keys(registry).length === 0) {
-    rmSync(registryPath(), { force: true });
-  } else {
-    writeAtomic0600(registryPath(), JSON.stringify(registry, null, 2) + '\n');
+  if (name === null) delete all[key];
+  else all[key] = { name };
+  mkdirSync(ccgHomeDir(), { recursive: true });
+  writeAtomic0600(selectionPath(), JSON.stringify(all, null, 2) + '\n');
+}
+
+/** Use [name] in this project, adding it to the project's list first when it is not there. */
+export function selectProjectAccount(workingDir: string, name: string): void {
+  const path = projectListPath(workingDir);
+  if (!readProjectList(workingDir).some((n) => same(n, name))) {
+    const before = existsSync(path) ? readFileSync(path, 'utf-8') : '';
+    mkdirSync(dirname(path), { recursive: true });
+    const gap = before === '' || before.endsWith('\n') ? '' : '\n';
+    // Not a credential: an ordinary project file the user may commit.
+    writeFileSync(path, `${before}${gap}${name}\n`);
   }
-  return true;
+  storeSelection(workingDir, name);
+}
+
+export function removeFromProject(workingDir: string, name: string): void {
+  const path = projectListPath(workingDir);
+  if (existsSync(path)) {
+    const kept = readFileSync(path, 'utf-8').split(/\r?\n/).filter((line) => !same(line.trim(), name));
+    if (kept.some((line) => line.trim() !== '')) writeFileSync(path, kept.join('\n').replace(/\n*$/, '\n'));
+    else rmSync(path, { force: true });
+  }
+  const stored = readObjectOrEmpty(selectionPath())[projectAccountKey(workingDir)] as { name?: string } | undefined;
+  if (readProjectList(workingDir).length === 0 || (stored?.name && same(stored.name, name))) {
+    storeSelection(workingDir, null);
+  }
+}
+
+// Not a path, so it can never be a project's key.
+const GLOBAL_KEY = '*global*';
+
+/** The API key every project without a list runs on, or null for the CLI's own login. */
+export function readGlobalApiKeyName(): string | null {
+  const stored = readObjectOrEmpty(selectionPath())[GLOBAL_KEY] as { name?: unknown } | undefined;
+  return typeof stored?.name === 'string' && readApiKey(stored.name) ? stored.name : null;
+}
+
+/**
+ * Chooses (or with null, drops) the global API key. It is only the plugin's choice: the CLI's
+ * own login is left alone, so a `claude` in a terminal does not follow it.
+ */
+export function setGlobalApiKey(name: string | null): void {
+  if (name !== null && !readApiKey(name)) throw new Error('UNKNOWN_ACCOUNT');
+  const all = readObject(selectionPath());
+  if (name === null) delete all[GLOBAL_KEY];
+  else all[GLOBAL_KEY] = { name };
+  mkdirSync(ccgHomeDir(), { recursive: true });
+  writeAtomic0600(selectionPath(), JSON.stringify(all, null, 2) + '\n');
+}
+
+export interface SelectedAccount {
+  name: string;
+  kind: ProjectAccountKind;
+  ready: boolean;
+  /** Pinned with a v0.39.3 token: it has to sign in again. */
+  legacy?: boolean;
+}
+
+function describe(name: string): ProjectAccountEntry {
+  if (readApiKey(name)) return { name, kind: 'api_key', ready: true };
+  // A subscription account is listed by its email, so any other name is an API key that is not here.
+  if (!name.includes('@')) return { name, kind: 'api_key', ready: false };
+  return { name, kind: 'subscription', ready: hasLogin(name) };
+}
+
+function globalSelection(): SelectedAccount | null {
+  const name = readGlobalApiKeyName();
+  return name ? { name, kind: 'api_key', ready: true } : null;
+}
+
+/** The account [workingDir] runs on, or null when it follows the CLI's own login. */
+export function readSelectedAccount(workingDir: string | undefined): SelectedAccount | null {
+  if (!workingDir) return globalSelection();
+  const list = readProjectList(workingDir);
+  const stored = readObjectOrEmpty(selectionPath())[projectAccountKey(workingDir)] as
+    | { name?: unknown; token?: unknown }
+    | undefined;
+  if (list.length === 0) {
+    return typeof stored?.token === 'string'
+      ? { name: '', kind: 'subscription', ready: false, legacy: true }
+      : globalSelection();
+  }
+  const wanted = typeof stored?.name === 'string' ? stored.name : '';
+  return describe(list.find((n) => same(n, wanted)) ?? list[0]);
+}
+
+/** What the account menu shows for [workingDir]. */
+export function readProjectAccounts(workingDir: string | undefined, savedEmails: string[]): ProjectAccounts {
+  const list = workingDir ? readProjectList(workingDir) : [];
+  const selected = readSelectedAccount(workingDir);
+  const others: string[] = [];
+  for (const name of [...savedEmails, ...listApiKeyNames()]) {
+    if (name && ![...list, ...others].some((n) => same(n, name))) others.push(name);
+  }
+  return {
+    entries: list.map(describe),
+    others: others.map(describe),
+    selected: list.length > 0 && selected ? selected.name : null,
+    apiKeys: listApiKeyNames(),
+    globalApiKey: readGlobalApiKeyName(),
+    legacy: selected?.legacy === true,
+  };
 }

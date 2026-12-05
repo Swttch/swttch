@@ -32,5 +32,9 @@
     "description": "Claude 正在開啟瀏覽器供您登入。如果沒有自動開啟,請使用下方按鈕。",
     "openButton": "開啟登入頁面",
     "revealCode": "在瀏覽器收到代碼了嗎?點此輸入"
+  },
+  "apiKey": {
+    "label": "使用 API 金鑰新增",
+    "description": "已經有 ANTHROPIC_API_KEY 了嗎？"
   }
 }

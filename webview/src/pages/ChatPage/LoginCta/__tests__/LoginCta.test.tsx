@@ -7,6 +7,10 @@ const { mockNavigateToLogin, mockRefetch, authState } = vi.hoisted(() => ({
   authState: { loggedIn: null as boolean | null, checkedAt: 0 },
 }));
 
+vi.mock('@/hooks/queries/useProjectAccount', () => ({
+  useProjectAccount: () => ({ accounts: { selected: null, apiKeys: [] } }),
+}));
+
 vi.mock('@/hooks', () => ({
   useNavigateToLogin: () => mockNavigateToLogin,
 }));

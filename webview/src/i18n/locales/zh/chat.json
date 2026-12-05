@@ -279,33 +279,31 @@
         "justNow": "刚刚"
       },
       "projectAccount": {
-        "disconnected": "此项目现在使用全局登录",
-        "connected": "已将 {{name}} 设为此项目的默认账号",
+        "connected": "此项目现在使用 {{name}}",
+        "pin": "添加到此项目并使用",
+        "unpin": "从此项目移除",
         "dialog": {
-          "manualIntro": "此电脑无法从这里启动登录界面。请在终端中运行一次 `claude setup-token`，并将得到的令牌粘贴到下方。",
+          "intro": "只需登录一次。列出该账户的所有项目共用此登录，全局登录保持不变。",
           "start": "登录",
-          "tokenLabel": "令牌",
-          "saveToken": "保存",
-          "invalidToken": "这看起来不是 Claude 令牌。",
-          "failed": "无法连接该账号。",
-          "unknownAccount": "该账号已不再保存。",
-          "connectionLost": "连接已断开。请重试。",
-          "waitingVerify": "正在等待你登录",
-          "mismatch": "浏览器登录的是 {{signedIn}}，而不是 {{account}}。请在 claude.ai 上退出 {{signedIn}} 或切换到 {{account}}，然后重试。",
-          "verifyFailed": "无法确定浏览器登录的是哪个账号。请重试。",
-          "verifyIntro1": "需要通过验证来确认账号。请使用此账号登录。",
-          "verifyIntro2": "如果使用其他账号登录，将被拒绝，且不会有任何改变。",
-          "approveTitle": "账号已确认。需要批准权限。",
-          "approveBody": "是否批准此项目自动使用该账号？",
-          "approveButton": "在 claude.ai 上批准",
-          "entryLink": "已有授权码或令牌？点击输入",
-          "entryLabel": "授权码或令牌",
-          "timedOut": "登录耗时过长，已停止。请点击“登录”重试。",
-          "remaining": "剩余时间 {{time}}"
+          "waiting": "正在等待登录",
+          "mismatch": "浏览器登录的是 {{signedIn}}，而不是 {{account}}。请在 claude.ai 切换账户后重试。",
+          "failed": "无法登录。",
+          "connectionLost": "连接已断开，请重试。"
         },
-        "pin": "仅用于此项目",
-        "unpin": "取消仅用于此项目",
-        "switchDisabled": "此项目使用已固定的账号。在这里切换登录会同时改变所有其他项目，因此已关闭切换。"
+        "sectionProject": "此项目",
+        "sectionOthers": "其他账户",
+        "badgeApiKey": "API 密钥",
+        "needsLogin": "需要登录",
+        "legacy": "项目账户的方式已更改。请将账户重新添加到此项目并登录。",
+        "apiKey": {
+          "name": "名称",
+          "key": "API 密钥",
+          "save": "保存",
+          "nameTaken": "该名称已用于订阅账户，请换一个名称。",
+          "invalidKey": "这不像是 Anthropic API 密钥。",
+          "invalidName": "该名称无法使用。",
+          "missing": "缺少密钥"
+        }
       }
     },
     "sessionDropdown": {
@@ -634,6 +632,10 @@
         "claudeSettings": "Claude 配置",
         "pluginSettings": "插件配置"
       }
+    },
+    "registeredKey": {
+      "title": "服务器拒绝了账户“{{name}}”的 API 密钥",
+      "advice": "请检查密钥后用相同名称重新添加，或切换到其他账户。"
     }
   },
   "diffCard": {

@@ -5,6 +5,7 @@ import { ccgHomeDir } from '../config/ccg-home';
 import type { ConnectionManager } from '../ws/connection-manager';
 import type { Bridge } from '../bridge/bridge-interface';
 import { Claude } from './claude';
+import { readSelectedAccount } from './features/project-account-store';
 import { triggerCliAutoUpdate } from './cli-auto-update';
 import { diagnoseAuthError, authFailureDetail } from './features/auth-diagnosis';
 import { watchReviewBase } from './features/reviewBaseWatch';
@@ -43,7 +44,8 @@ import {
 } from './features/sessionGrants';
 import { homedir } from 'os';
 import { MessageType, SessionActivity, claudeFolderOf, sessionAllowHolds, type WorkflowTask, ANSWERED_CONTROL_REQUEST_SUBTYPES } from '../shared';
-import { ingestRateLimitWindows } from './handlers/getUsage';
+import { ingestRateLimitWindows, streamUsageWindows } from './handlers/getUsage';
+import { ingestAccountUsage } from './features/project-account-usage';
 import { SESSION_MCP_AREAS, resolveInstalledSessionMcp, type InstalledSessionMcp } from './session-mcp';
 import { inlineVisualCliConfig } from './inline-visuals/cli-config';
 import { announceSessionsUpdated } from './features/sessionsUpdated';
@@ -1183,7 +1185,8 @@ export async function ensureClaudeProcess(
   // Best-effort: a registry that cannot be read leaves the record null, and recovery
   // falls back to the registry exactly as it did before.
   try {
-    connections.setAccountId(targetSessionId, (await readRegistry()).current);
+    // A project's own account is known by its listed name (#766).
+    connections.setAccountId(targetSessionId, readSelectedAccount(workingDir)?.name || (await readRegistry()).current);
   } catch {
     connections.setAccountId(targetSessionId, null);
   }
@@ -2023,11 +2026,18 @@ function handleStreamEvent(
   // current through a conversation without spending a request on it, and a request not
   // made is a request that cannot be rate limited. The event is still forwarded below
   // exactly as it arrived; this only takes a copy.
+  // Each account's windows go to that account's numbers only (#766): the one this process was
+  // started as, which is not always the one the project has selected by now.
   if (event.type === 'rate_limit_event') {
     const info = event.rate_limit_info as { unifiedWindows?: unknown } | undefined;
-    void ingestRateLimitWindows(info?.unifiedWindows).catch((err) => {
-      console.error('[node-backend]', `Failed to absorb rate_limit_event: ${String(err)}`);
-    });
+    const selected = readSelectedAccount(workingDir);
+    if (!selected) {
+      void ingestRateLimitWindows(info?.unifiedWindows).catch((err) => {
+        console.error('[node-backend]', `Failed to absorb rate_limit_event: ${String(err)}`);
+      });
+    } else if (selected.kind === 'subscription') {
+      ingestAccountUsage(connections.getAccountId(targetSessionId) ?? selected.name, streamUsageWindows(info?.unifiedWindows));
+    }
   }
 
   // A request the session already granted is answered now. The screens hear that it is settled BEFORE they get the

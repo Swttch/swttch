@@ -32,5 +32,9 @@
     "description": "Claude ouvre votre navigateur pour vous connecter. S'il ne s'est pas ouvert automatiquement, utilisez le bouton ci-dessous.",
     "openButton": "Ouvrir la page de connexion",
     "revealCode": "Vous avez reçu un code dans votre navigateur ? Saisissez-le"
+  },
+  "apiKey": {
+    "label": "Ajouter avec une clé d’API",
+    "description": "Vous avez déjà une ANTHROPIC_API_KEY ?"
   }
 }
