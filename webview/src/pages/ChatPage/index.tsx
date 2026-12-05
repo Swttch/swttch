@@ -231,6 +231,7 @@ function ChatPageContent() {
     <ElicitationCard
       key={elicitationShown.controlRequestId}
       elicitation={elicitationShown}
+      centered={transcriptViewMode === null}
       onRespond={(action, content) => respondElicitation(elicitationShown.controlRequestId, action, content)}
     />
   );

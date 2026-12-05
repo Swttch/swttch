@@ -53,7 +53,8 @@ describe('ElicitationCard', () => {
     expect(onRespond).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'm1' } });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'prod' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Environment' }));
+    fireEvent.click(screen.getByText('Production'));
     fireEvent.click(screen.getByRole('checkbox', { name: 'a' }));
     fireEvent.click(screen.getByTestId('elicitation-accept'));
     expect(onRespond).toHaveBeenCalledWith('accept', { name: 'm1', count: 3, env: 'prod', tags: ['a'] });

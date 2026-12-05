@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from '@/i18n';
+import { Select } from '@/components/Select';
 import { getAdapter } from '@/adapters';
 import { ElicitationAction } from '@/shared';
 import type { PendingElicitation } from '@/hooks/usePendingElicitation';
@@ -9,6 +10,8 @@ import { defaultValues, elicitationFields, readForm, type ElicitationField, type
 interface Props {
   elicitation: PendingElicitation;
   onRespond: (action: ElicitationAction, content?: Record<string, unknown>) => void;
+  /** In the composer's place (the classic chat) the card stands in the middle, where the composer did. */
+  centered?: boolean;
 }
 
 const INPUT = 'w-full rounded-lg border border-border-default bg-surface-base px-2.5 py-1.5 text-[0.9rem] text-text-primary';
@@ -26,7 +29,7 @@ function webAddress(value: unknown): string | null {
 }
 
 /** An MCP server's input request (#810): a form to fill in, or an address to visit. Drawn alike in every view. */
-export function ElicitationCard({ elicitation, onRespond }: Props) {
+export function ElicitationCard({ elicitation, onRespond, centered }: Props) {
   const { t } = useTranslation('chat');
   const { request } = elicitation;
   const isUrl = request.mode === 'url';
@@ -51,7 +54,7 @@ export function ElicitationCard({ elicitation, onRespond }: Props) {
   };
 
   return (
-    <div className="w-full animate-[fadeIn_0.3s_ease-out] px-4 pb-2 pt-[0.375rem] shrink-0 flex flex-col min-h-0">
+    <div className={`w-full animate-[fadeIn_0.3s_ease-out] px-4 pb-2 pt-[0.375rem] shrink-0 flex flex-col min-h-0${centered ? ' items-center' : ''}`}>
       <form
         data-testid="elicitation-card"
         noValidate
@@ -122,11 +125,15 @@ function Field({ field, value, error, onChange }: {
       {field.description && <span className="text-[0.85rem] text-text-secondary">{field.description}</span>}
       {field.kind === 'choices' && field.choices.map((choice) =>
         box(picked.includes(choice.value), choice.label, (on) => onChange(on ? [...picked, choice.value] : picked.filter((v) => v !== choice.value)), choice.value))}
+      {/* Not a native <select>: its popup comes loose from the field in the IDE's embedded browser (#96). */}
       {field.kind === 'choice' && (
-        <select id={id} className={INPUT} value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)}>
-          <option value="">—</option>
-          {field.choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
-        </select>
+        <Select
+          className={INPUT}
+          ariaLabel={field.label}
+          value={typeof value === 'string' ? value : ''}
+          options={[{ value: '', label: '—' }, ...field.choices]}
+          onChange={onChange}
+        />
       )}
       {(field.kind === 'text' || field.kind === 'number' || field.kind === 'integer') && (
         <input
