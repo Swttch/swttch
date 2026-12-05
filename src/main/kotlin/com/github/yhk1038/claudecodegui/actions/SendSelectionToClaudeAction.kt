@@ -229,7 +229,9 @@ class SendSelectionToClaudeAction : AnAction() {
             if (!authToken.isNullOrEmpty()) conn.setRequestProperty("x-ccg-token", authToken)
             conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
-            logger.info("POST $path returned HTTP $code")
+            // A refused request is why nothing happened, so only a success is a trace.
+            if (code in 200..299) logger.debug("POST $path returned HTTP $code")
+            else logger.info("POST $path returned HTTP $code")
             // Return the JSON body on success so the caller can act on revealTarget.
             return if (code in 200..299) conn.inputStream.bufferedReader().use { it.readText() } else null
         } finally {

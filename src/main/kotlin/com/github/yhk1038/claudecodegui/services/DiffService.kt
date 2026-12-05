@@ -215,7 +215,7 @@ class DiffService(private val project: Project) {
                     pendingReviews[toolUseId] = OpenReview(filePath, onResolve, sessionAllowHolds)
                 }
 
-                logger.info("Opened diff viewer for: $filePath (toolUseId=$toolUseId)")
+                logger.debug("Opened diff viewer for: $filePath (toolUseId=$toolUseId)")
             } catch (e: Exception) {
                 logger.error("Failed to open diff viewer for: $filePath", e)
             }
@@ -236,7 +236,7 @@ class DiffService(private val project: Project) {
         ApplicationManager.getApplication().invokeLater {
             try {
                 FileEditorManager.getInstance(project).closeFile(file)
-                logger.info("Closed diff viewer for toolUseId=$toolUseId")
+                logger.debug("Closed diff viewer for toolUseId=$toolUseId")
             } catch (e: Exception) {
                 logger.warn("Failed to close diff viewer for toolUseId=$toolUseId", e)
             }
@@ -379,7 +379,7 @@ class DiffService(private val project: Project) {
             VfsUtil.markDirtyAndRefresh(true, false, true, *newFileParents.toTypedArray())
         }
 
-        logger.info("Requested VFS refresh for ${paths.size} path(s)")
+        logger.debug("Requested VFS refresh for ${paths.size} path(s)")
     }
 
     /**

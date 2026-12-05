@@ -954,7 +954,7 @@ class NodeBackendService : Disposable {
         val inst = backends[projectBasePath] ?: return
         inst.handlers.release(panelId, rpcHandler)
         progressListener?.let { inst.removeProgressListener(panelId, it) }
-        logger.info("Panel released: $projectBasePath::$panelId (remaining handlers: ${inst.handlers.size})")
+        logger.debug("Panel released: $projectBasePath::$panelId (remaining handlers: ${inst.handlers.size})")
     }
 
     override fun dispose() {

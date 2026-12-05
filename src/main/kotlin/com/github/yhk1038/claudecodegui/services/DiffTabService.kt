@@ -58,7 +58,7 @@ class DiffTabService(private val project: Project) {
                 initialTitle = REVIEW_TAB_TITLE,
             )
             EditorOpener.requestOpenFile(FileEditorManager.getInstance(project), file)
-            logger.info("Opened diff review tab (toolUseId=$toolUseId)")
+            logger.debug("Opened diff review tab (toolUseId=$toolUseId)")
         }
     }
 
@@ -79,7 +79,7 @@ class DiffTabService(private val project: Project) {
             // so a later request with the same id starts clean rather than
             // reusing a tab the user has already seen closed.
             ClaudeCodeVirtualFile.removeTab(project, tabId)
-            logger.info("Closed diff review tab (toolUseId=$toolUseId)")
+            logger.debug("Closed diff review tab (toolUseId=$toolUseId)")
         }
     }
 

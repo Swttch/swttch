@@ -240,7 +240,7 @@ class GenerateCommitMessageAction : AnAction() {
                 notifyNoEligibleSelection(project)
                 return
             }
-        logger.info(
+        logger.debug(
             "Generate commit message accepted; selectedPathCount=${selectedPaths.size}, " +
                 "workingDir=$workingDir, backendProjectRoot=$backendProjectRoot",
         )
