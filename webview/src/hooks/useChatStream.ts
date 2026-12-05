@@ -1888,7 +1888,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
       }
 
       // ── 미지원 타입 — crash 방지 ──
-      console.log('[useChatStream] Unhandled CLI_EVENT type:', eventType, cliEvent);
+      console.warn('[useChatStream] Unhandled CLI_EVENT type:', eventType);
     });
 
     // SERVICE_ERROR handler — 프로세스 spawn/close 에러 (CLI 이벤트가 아닌 백엔드 자체 이벤트)
