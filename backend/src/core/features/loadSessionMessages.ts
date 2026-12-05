@@ -1,5 +1,6 @@
 import { join } from 'path';
 import { getProjectSessionsPath } from './getProjectSessionsPath';
+import { logDebug } from '../../logging/log-level';
 import {
   getSessionIndex,
   readIndexedEntries,
@@ -171,6 +172,11 @@ export async function loadPromptChain(
     const sessionFile = join(sessionsPath, `${targetSessionId}.jsonl`);
     return (await getSessionIndex(sessionFile, sessionsPath, targetSessionId)).promptChain;
   } catch (err) {
+    // A session that has not been written yet is a new one, not a failure.
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      logDebug('[node-backend]', `No transcript yet for session ${targetSessionId}`);
+      return [];
+    }
     console.error('[node-backend]', 'Error loading prompt chain:', err);
     return [];
   }
