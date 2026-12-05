@@ -1152,7 +1152,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
   // CLI가 현재 턴을 중단하고, 큐잉된 메시지가 있으면 그것을 이어서 처리한다.
   // 로컬 상태(streaming, sessionState)는 CLI의 스트림 이벤트에 의해 자연스럽게 갱신된다.
   const stop = useCallback(() => {
-    console.log('[ChatStreamContext] Sending interrupt to backend');
+    console.debug('[ChatStreamContext] Sending interrupt to backend');
 
     // Send interrupt signal to backend (stdin control_request)
     bridge.send(MessageType.STOP_SESSION, {}).catch((error) => {

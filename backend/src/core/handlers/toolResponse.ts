@@ -9,6 +9,7 @@ import { buildControlResponse } from '../control-response';
 import { forwardToHolder } from '../forward-to-holder';
 import { takePreview, peekPreview } from '../features/diffPreview';
 import { holdApprovalIfBaseMoved } from '../features/reviewBase';
+import { logDebug } from '../../logging/log-level';
 
 /** WebView -> Backend TOOL_RESPONSE payload */
 interface ToolResponsePayload {
@@ -113,7 +114,7 @@ export async function toolResponseHandler(
     // says so itself the moment its prompt comes down — and having two places
     // answer one question is what let the list and the transcript disagree
     // (issue #456). See REPORT_SESSION_ACTIVITY.
-    console.error('[node-backend]', `CONTROL_RESPONSE sent for request ${controlRequestId} (approved: ${approved})`);
+    logDebug('[node-backend]', `CONTROL_RESPONSE sent for request ${controlRequestId} (approved: ${approved})`);
   } else {
     // Legacy tool_result path (kept for completeness; permission prompts use the
     // control_response branch above). Same marker rule so a denial reads as a

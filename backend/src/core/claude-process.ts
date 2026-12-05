@@ -1006,7 +1006,7 @@ export async function ensureClaudeProcess(
       connections.isSafeToRestart(targetSessionId) &&
       !peekWorkflowTracker()?.hasRunning(targetSessionId);
     if (!modeChanged && !effortChanged && !thinkingDisplayChanged && !promptSuggestionChanged) {
-      console.error(
+      logDebug(
         '[node-backend]',
         `Reusing existing process for session ${targetSessionId} (PID: ${existingSession.process.pid})`,
       );
