@@ -30,7 +30,7 @@ export function TodoWriteRenderer(props: RendererProps) {
     // const output = toolResult?.message?.content[0].content ?? '' as string;
 
     return (
-        <ToolWrapper message={props.message} onClick={() => console.log(props.toolUse, todos)}>
+        <ToolWrapper message={props.message} onClick={() => console.debug(props.toolUse, todos)}>
             <ToolHeader name={t('todoWrite.title')} className="mb-[12px]" />
 
             <div className="text-[0.9230rem] font-mono flex flex-col gap-[8px]">

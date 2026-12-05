@@ -100,7 +100,7 @@ export function SubagentRunView(props: Props) {
         task={task}
         onClose={onClose}
         surface={surface}
-        onTitleClick={() => console.log(task)}
+        onTitleClick={() => console.debug(task)}
         onBack={onBack}
         backLabel={backLabel}
         // In the panel the stop button leaves the title for the left end of the buttons on the right.

@@ -60,7 +60,7 @@ export const ToolRenderer: React.FC<ToolRendererProps> = ({toolUse, message}) =>
     } else {
         // Truly non-MCP unknown — bare header; its console.log is the fast-report hook.
         body = (
-            <ToolWrapper message={message} onClick={() => console.log(toolUse)}>
+            <ToolWrapper message={message} onClick={() => console.debug(toolUse)}>
                 <ToolHeader name={toolUse.name} description={t('message.unknownTool')} />
             </ToolWrapper>
         );

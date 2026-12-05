@@ -257,7 +257,7 @@ export const TranscriptBody = memo(function TranscriptBody({ body, mergedMessage
           onClick={() => {
             const entry = entryOf(segment);
             const mergedMessages = mergedMessagesRef.current ?? [];
-            console.log(entry, mergedMessages.indexOf(entry), mergedMessages); // NEVER REMOVE THIS LINE
+            console.debug(entry, mergedMessages.indexOf(entry), mergedMessages); // NEVER REMOVE THIS LINE
           }}
         >
           <SegmentView segment={segment} endsTurn={turnEnds.has(segment.key)} onRetry={onRetry} summary={<TranscriptFileChanges body={body} sectionKey={sectionKey} hidden={turnRunning} />} summaryShown={hasFileSummary} liveTail={turnRunning && segmentIndex === segments.length - 1} />

@@ -147,7 +147,7 @@ const TranscriptSection = memo(function TranscriptSection({
               {...entryMarker(section.head.uuid)}
               onClick={() => {
                 const mergedMessages = mergedMessagesRef.current ?? [];
-                console.log(section.head, mergedMessages.indexOf(section.head!), mergedMessages); // NEVER REMOVE THIS LINE
+                console.debug(section.head, mergedMessages.indexOf(section.head!), mergedMessages); // NEVER REMOVE THIS LINE
               }}
             >
               <TranscriptUserMessage message={section.head} sectionKey={section.key} />
