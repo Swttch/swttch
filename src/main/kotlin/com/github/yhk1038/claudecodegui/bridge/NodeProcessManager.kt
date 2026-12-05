@@ -728,8 +728,13 @@ class NodeProcessManager(
                         return
                     }
                 } else {
-                    // Not a PORT line — might be debug output before PORT
-                    logger.info("[Node.js pre-PORT] $line")
+                    // Not a PORT line. A boot that never reaches PORT is diagnosed from these,
+                    // so they are INFO, except what the backend marked as a debug line (#723).
+                    if (line.startsWith("DEBUG:")) {
+                        logger.debug("[Node.js pre-PORT] ${line.removePrefix("DEBUG:")}")
+                    } else {
+                        logger.info("[Node.js pre-PORT] $line")
+                    }
                     // A backend names what it is waiting on before it opens its port, so the
                     // placeholder can say so instead of sitting on "waiting for the backend".
                     LoadingPhase.fromBackendLine(line)?.let { onProgress?.invoke(it) }

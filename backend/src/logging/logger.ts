@@ -1,3 +1,4 @@
+import { format } from 'util';
 import { FileLogger } from './file-logger';
 import { LogWebSocketServer, LogEntry } from './log-ws';
 import { isLevelEnabled } from './log-level';
@@ -34,6 +35,19 @@ export class Logger {
     this.logWs = logWs;
   }
 
+  private markingDebugLines = false;
+
+  /**
+   * Mark what `console.debug` prints, for the part of boot before `PORT:` is written.
+   *
+   * The plugin records an unmarked stdout line at INFO until it has read the port,
+   * because a boot that never gets there is diagnosed from those lines. A debug line
+   * printed then carries `DEBUG:` so the plugin records it at debug level (#723).
+   */
+  markDebugLines(on: boolean): void {
+    this.markingDebugLines = on;
+  }
+
   interceptConsole(): void {
     for (const method of CONSOLE_METHODS) {
       const original = console[method].bind(console);
@@ -41,7 +55,11 @@ export class Logger {
 
       console[method] = (...args: unknown[]) => {
         // 원본 함수 먼저 호출 — JetBrains Kotlin이 stderr를 읽으므로 반드시 유지
-        original(...args);
+        if (method === 'debug' && this.markingDebugLines) {
+          original(format(...args).split('\n').map((line) => `DEBUG:${line}`).join('\n'));
+        } else {
+          original(...args);
+        }
 
         // 재진입 방지 — FileLogger.write() 내부에서 console.error가 호출될 수 있음
         if (this.isIntercepting) {

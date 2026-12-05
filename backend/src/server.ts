@@ -255,6 +255,7 @@ async function main() {
   const logger = initLogger();
   await logger.init();
   logger.interceptConsole();
+  if (isJetBrainsMode) logger.markDebugLines(true);
 
   // Lifecycle journal: opened here so a start is recorded even if the boot below throws.
   // The pid is resolved now rather than at watchdog-arm time so the start line names the
@@ -687,6 +688,7 @@ async function main() {
   // 런처)가 이를 읽고 후속 연결을 시작한다. 사용자가 직접 `node backend.mjs`로
   // 실행하더라도 한 줄 noise일 뿐 부작용 없음.
   process.stdout.write(`PORT:${port}\n`);
+  logger.markDebugLines(false);
 
   console.error(
     '[node-backend]',
