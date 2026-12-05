@@ -511,6 +511,15 @@
     "loadingModels": "جارٍ تحميل النماذج…",
     "setModelTo": "تعيين النموذج إلى {{model}}"
   },
+  "elicitation": {
+    "title": "يحتاج {{server}} إلى إدخال منك",
+    "submit": "إرسال",
+    "openLink": "فتح الرابط",
+    "decline": "رفض",
+    "cancel": "إلغاء",
+    "required": "هذا الحقل مطلوب.",
+    "invalid": "أدخل قيمة صالحة."
+  },
   "permissionBanner": {
     "card": {
       "question": "هل تسمح لـ Claude بـ{{action}}؟",

@@ -499,6 +499,15 @@
     "loadingModels": "Chargement des modèles…",
     "setModelTo": "Modèle défini sur {{model}}"
   },
+  "elicitation": {
+    "title": "{{server}} a besoin de votre saisie",
+    "submit": "Envoyer",
+    "openLink": "Ouvrir le lien",
+    "decline": "Refuser",
+    "cancel": "Annuler",
+    "required": "Ce champ est obligatoire.",
+    "invalid": "Saisissez une valeur valide."
+  },
   "permissionBanner": {
     "card": {
       "question": "Autoriser Claude à {{action}} ?",

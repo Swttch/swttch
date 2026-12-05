@@ -498,6 +498,15 @@
     "loadingModels": "正在載入模型…",
     "setModelTo": "已將模型設為 {{model}}"
   },
+  "elicitation": {
+    "title": "{{server}} 需要你的輸入",
+    "submit": "提交",
+    "openLink": "開啟連結",
+    "decline": "拒絕",
+    "cancel": "取消",
+    "required": "此欄位為必填。",
+    "invalid": "請輸入有效的值。"
+  },
   "permissionBanner": {
     "card": {
       "question": "允許 Claude {{action}}嗎？",

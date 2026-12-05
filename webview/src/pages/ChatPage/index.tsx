@@ -61,6 +61,8 @@ import { useReportSessionActivity } from '../../hooks/useReportSessionActivity';
 import { useTopBar } from '../../contexts/TopBarContext';
 import { usePendingAskUserQuestion } from '../../hooks/usePendingAskUserQuestion';
 import { usePendingPermissions } from '../../hooks/usePendingPermissions';
+import { usePendingElicitation } from '@/hooks/usePendingElicitation';
+import { ElicitationCard } from './ElicitationCard';
 import { usePendingPlanApproval } from '../../hooks/usePendingPlanApproval';
 import { useChatAutoScroll } from './useChatAutoScroll';
 import { useApi } from '../../contexts/ApiContext';
@@ -221,11 +223,22 @@ function ChatPageContent() {
    * (issue #456) — `isStreaming` stays true through a prompt, because the turn
    * really has not ended, so it cannot answer this question on its own.
    */
-  const isAwaitingUser = Boolean(pendingUserAnswer || pendingPlan || pendingPermission);
+  // An MCP server's input request (#810). It is shown once nothing else is asking.
+  const { pending: pendingElicitation, respond: respondElicitation } = usePendingElicitation();
+  const isAwaitingUser = Boolean(pendingUserAnswer || pendingPlan || pendingPermission || pendingElicitation);
+  const elicitationShown = pendingUserAnswer || pendingPlan || pendingPermission ? null : pendingElicitation;
+  const elicitationCard = elicitationShown && (
+    <ElicitationCard
+      key={elicitationShown.controlRequestId}
+      elicitation={elicitationShown}
+      onRespond={(action, content) => respondElicitation(elicitationShown.controlRequestId, action, content)}
+    />
+  );
   const cardWaiting = Boolean(pendingPermission && usesDesktopPermissionCard(pendingPermission.toolName, transcriptViewMode));
   // A question or a plan waiting for its answer in the views that follow the desktop app says "Input needed" too.
   const answerCard = transcriptViewMode !== null && Boolean(pendingUserAnswer || pendingPlan);
-  const inputNeeded = cardWaiting || answerCard;
+  const elicitationInChat = transcriptViewMode !== null && elicitationShown !== null;
+  const inputNeeded = cardWaiting || answerCard || elicitationInChat;
   // What was written under the card goes out the moment the card is answered.
   // What was written under the card reaches the CLI before the card is answered, so the turn that goes on after
   // the answer already has it and answers it with the rest (the desktop app's order), not in a turn of its own.
@@ -470,7 +483,8 @@ function ChatPageContent() {
   useAwaitingNotifications(currentSession?.title ?? null, {
     pendingPermission: pendingPermission !== null,
     pendingPlanApproval: pendingPlan !== null,
-    pendingUserAnswer: pendingUserAnswer !== null,
+    // An input request is announced like a question: both are the agent waiting for an answer to be typed.
+    pendingUserAnswer: pendingUserAnswer !== null || pendingElicitation !== null,
   });
 
   // Read at the moment of a request rather than closed over, because a request
@@ -811,7 +825,7 @@ function ChatPageContent() {
           <PendingQuestionContext.Provider value={answerCard && pendingUserAnswer ? { toolUse: pendingUserAnswer.toolUse, controlRequestId: pendingUserAnswer.controlRequestId, onDismiss: () => dismiss(pendingUserAnswer.toolUse.id) } : null}>
           <TranscriptArea
             isStreaming={isStreaming && !isAwaitingUser}
-            awaitingInput={cardWaiting || answerCard}
+            awaitingInput={inputNeeded}
             awaitingInputLine={answerCard ? 'none' : 'before'}
             trailing={
               cardWaiting && pendingPermission ? (
@@ -824,7 +838,7 @@ function ChatPageContent() {
                   onDeny={(reason) => answerAfterHeld(() => denyPermission(pendingPermission.controlRequestId, reason), true)}
                   onOpenDiffOverlay={setDiffOverlayToolUseId}
                 />
-              ) : null
+              ) : elicitationCard
             }
             disconnectCountdown={disconnectCountdown}
             apiRetry={apiRetry}
@@ -952,6 +966,15 @@ function ChatPageContent() {
                     onDeny={(reason) => denyPermission(pendingPermission.controlRequestId, reason)}
                     onOpenDiffOverlay={setDiffOverlayToolUseId}
                 />
+              )
+          ) : elicitationShown ? (
+              elicitationInChat ? (
+                /* Drawn after the last message, as a permission card is; the composer stays. */
+                <div>
+                  <Composer cardWaiting />
+                </div>
+              ) : (
+                elicitationCard
               )
           ) : folderGone ? (
               <MissingFolderBar />

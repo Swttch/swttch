@@ -499,6 +499,15 @@
     "loadingModels": "Modelle werden geladen…",
     "setModelTo": "Modell auf {{model}} setzen"
   },
+  "elicitation": {
+    "title": "{{server}} benötigt deine Eingabe",
+    "submit": "Absenden",
+    "openLink": "Link öffnen",
+    "decline": "Ablehnen",
+    "cancel": "Abbrechen",
+    "required": "Dieses Feld ist erforderlich.",
+    "invalid": "Gib einen gültigen Wert ein."
+  },
   "permissionBanner": {
     "card": {
       "question": "Darf Claude {{action}}?",
