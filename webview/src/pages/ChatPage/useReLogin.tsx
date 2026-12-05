@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useAuthContext } from '@/contexts';
 import { useNavigateToLogin } from '@/hooks';
 import { useProjectAccount } from '@/hooks/queries/useProjectAccount';
@@ -21,11 +21,13 @@ export function useReLogin(): { reLogin: () => void; dialog: ReactNode } {
     (e) => e.kind === 'subscription' && e.name.toLowerCase() === selected?.toLowerCase(),
   );
 
+  const reLogin = useCallback(() => {
+    if (selected && subscription) setSigningIn(selected);
+    else navigateToLogin();
+  }, [selected, subscription, navigateToLogin]);
+
   return {
-    reLogin: () => {
-      if (selected && subscription) setSigningIn(selected);
-      else navigateToLogin();
-    },
+    reLogin,
     dialog: signingIn && (
       <ProjectAccountDialog
         name={signingIn}

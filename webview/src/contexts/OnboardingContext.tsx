@@ -13,6 +13,8 @@ interface OnboardingContextType {
   allDone: boolean;
   /** Record that the card was closed. What both of its buttons call. */
   dismiss: () => void;
+  /** The project account's sign-in window while open (#766). The card renders it. */
+  signInDialog?: ReactNode;
 }
 
 const OnboardingContext = createContext<OnboardingContextType>({
@@ -31,7 +33,7 @@ const OnboardingContext = createContext<OnboardingContextType>({
  * different things about the same fact.
  */
 export function OnboardingProvider({ children }: { children: ReactNode }) {
-  const { steps, dismissedAt, allDone, dismiss } = useOnboardingChecklist();
+  const { steps, dismissedAt, allDone, dismiss, signInDialog } = useOnboardingChecklist();
   const { messages } = useChatStreamContext();
 
   /**
@@ -52,8 +54,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const visible = dismissedAt === null && messages.length === 0;
 
   const value = useMemo(
-    () => ({ steps, visible, allDone, dismiss }),
-    [steps, visible, allDone, dismiss],
+    () => ({ steps, visible, allDone, dismiss, signInDialog }),
+    [steps, visible, allDone, dismiss, signInDialog],
   );
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
