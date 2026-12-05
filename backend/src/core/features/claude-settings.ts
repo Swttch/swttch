@@ -3,6 +3,7 @@ import { watch } from 'fs';
 import { join } from 'path';
 import { getClaudeConfigDir } from './claudeConfigDir';
 import { readJsonForUpdate, updateJsonFile, type JsonUpdateResult } from './atomic-json';
+import { isDebugEnabled, logDebug } from '../../logging/log-level';
 
 const claudeSettingsFile = () => join(getClaudeConfigDir(), 'settings.json');
 const claudeSettingsLocalFile = () => join(getClaudeConfigDir(), 'settings.local.json');
@@ -402,7 +403,8 @@ export function watchClaudeSettingsFile(onFileChange: (settings: Record<string, 
       debounceTimer = setTimeout(async () => {
         try {
           const settings = await readClaudeSettings();
-          console.log('[node-backend]', 'Claude settings file changed, broadcasting:', settings);
+          console.log('[node-backend]', 'Claude settings file changed, broadcasting');
+          if (isDebugEnabled()) logDebug('[node-backend]', `Claude settings: ${JSON.stringify(settings)}`);
           onFileChange(settings);
         } catch (err) {
           console.error('[node-backend]', 'Error reading Claude settings after file change:', err);
