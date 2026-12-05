@@ -1162,7 +1162,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
 
   // continue: send auto-continue message via --resume
   const continueGeneration = useCallback(() => {
-    console.log('[ChatStreamContext] Continuing generation via sendMessage');
+    console.debug('[ChatStreamContext] Continuing generation via sendMessage');
 
     // Auto-send continue message — triggers ensureClaudeProcess(--resume) in backend
     sendMessage('Please continue from where you left off.', sessionRef.current.inputMode);
@@ -1171,7 +1171,7 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
   // retry: delegate to chatStream
   const retry = useCallback(
     (messageId: string) => {
-      console.log('[ChatStreamContext] Retrying message:', messageId);
+      console.debug('[ChatStreamContext] Retrying message:', messageId);
       chatStreamRetry(messageId);
     },
     [chatStreamRetry]

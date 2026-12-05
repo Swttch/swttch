@@ -431,7 +431,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
   // loadSessions - using new API
   const loadSessions = useCallback(async () => {
     if (!isConnected) {
-      console.log('[SessionContext] Not connected, cannot load sessions');
+      console.debug('[SessionContext] Not connected, cannot load sessions');
       return;
     }
 
@@ -440,7 +440,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
     // session is opened, at which point the list must keep showing the wider
     // scope instead of narrowing to the session that was just opened.
     if (!rootDir) {
-      console.log('[SessionContext] No root directory set, cannot load sessions');
+      console.debug('[SessionContext] No root directory set, cannot load sessions');
       return;
     }
 

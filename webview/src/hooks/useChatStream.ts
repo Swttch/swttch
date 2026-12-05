@@ -900,7 +900,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
 
     // Dev mode fallback
     if (!bridge.isConnected) {
-      console.log('[useChatStream] Dev mode: simulating mock response');
+      console.debug('[useChatStream] Dev mode: simulating mock response');
       const mockResponse = 'This is a mock response from dev mode. Bridge not connected.';
 
       devModeTimeoutRef.current = setTimeout(() => {
