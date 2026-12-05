@@ -730,8 +730,9 @@ class NodeProcessManager(
                 } else {
                     // Not a PORT line. A boot that never reaches PORT is diagnosed from these,
                     // so they are INFO, except what the backend marked as a debug line (#723).
-                    if (line.startsWith("DEBUG:")) {
-                        logger.debug("[Node.js pre-PORT] ${line.removePrefix("DEBUG:")}")
+                    val debugText = prePortDebugText(line)
+                    if (debugText != null) {
+                        logger.debug("[Node.js pre-PORT] $debugText")
                     } else {
                         logger.info("[Node.js pre-PORT] $line")
                     }
@@ -1076,3 +1077,7 @@ class NodeProcessManager(
             exitCode == 0 && !disposed
     }
 }
+
+/** The text of a line the backend marked as a debug line before `PORT:`, or null for any other line. */
+internal fun prePortDebugText(line: String): String? =
+    if (line.startsWith("DEBUG:")) line.removePrefix("DEBUG:") else null
