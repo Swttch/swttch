@@ -57,3 +57,5 @@ NNN-짧은-주제.md      NNN = 이슈 또는 PR 번호
   답변을 소리로 읽을 때 미문서화 음성 합성 엔드포인트 `wss://api.anthropic.com/api/ws/text_to_speech/text_stream`을 확장킷(`swttch-ext tts`)으로 부른다. 토큰은 확장킷 안에서만 쓰이고 플러그인은 소리만 받는다
 - [697-cancel-async-message.md](./697-cancel-async-message.md) —
   아직 CLI가 읽지 않은 메시지의 「취소」에 `control_request{subtype:"cancel_async_message", message_uuid}`를 쓴다. 이미 CLI의 대기열에 있는 메시지를 뺄 공식 방법이 없어 폴백이 없고, CLI가 모르면 취소 아이콘만 거둔다
+- [810-mcp-elicitation.md](./810-mcp-elicitation.md) —
+  MCP 서버의 입력 요청에 `control_request{subtype:"elicitation"}`로 답한다

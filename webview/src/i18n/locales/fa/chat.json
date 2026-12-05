@@ -499,6 +499,15 @@
     "loadingModels": "در حال بارگذاری مدل‌ها…",
     "setModelTo": "مدل روی {{model}} تنظیم شد"
   },
+  "elicitation": {
+    "title": "{{server}} به ورودی شما نیاز دارد",
+    "submit": "ارسال",
+    "openLink": "باز کردن پیوند",
+    "decline": "رد کردن",
+    "cancel": "لغو",
+    "required": "این فیلد الزامی است.",
+    "invalid": "مقدار معتبری وارد کنید."
+  },
   "permissionBanner": {
     "card": {
       "question": "به Claude اجازه می‌دهید {{action}}؟",

@@ -498,6 +498,15 @@
     "loadingModels": "モデルを読み込み中…",
     "setModelTo": "モデルを {{model}} に設定"
   },
+  "elicitation": {
+    "title": "{{server}} が入力を求めています",
+    "submit": "送信",
+    "openLink": "リンクを開く",
+    "decline": "拒否",
+    "cancel": "キャンセル",
+    "required": "この項目は必須です。",
+    "invalid": "有効な値を入力してください。"
+  },
   "permissionBanner": {
     "card": {
       "question": "Claude が{{action}}ことを許可しますか？",

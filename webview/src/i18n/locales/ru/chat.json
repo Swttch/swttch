@@ -505,6 +505,15 @@
     "loadingModels": "Загрузка моделей…",
     "setModelTo": "Модель изменена на {{model}}"
   },
+  "elicitation": {
+    "title": "{{server}} запрашивает ваш ввод",
+    "submit": "Отправить",
+    "openLink": "Открыть ссылку",
+    "decline": "Отклонить",
+    "cancel": "Отмена",
+    "required": "Это обязательное поле.",
+    "invalid": "Введите корректное значение."
+  },
   "permissionBanner": {
     "card": {
       "question": "Разрешить Claude {{action}}?",

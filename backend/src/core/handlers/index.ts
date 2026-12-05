@@ -21,6 +21,7 @@ import { startSessionHandler } from './startSession';
 import { sessionChangeHandler } from './sessionChange';
 import { sessionStartedHandler } from './sessionStarted';
 import { toolResponseHandler } from './toolResponse';
+import { elicitationResponseHandler } from './elicitationResponse';
 import { getSessionsHandler } from './getSessions';
 import { loadSessionHandler } from './loadSession';
 import { loadPromptHistoryHandler } from './loadPromptHistory';
@@ -291,6 +292,9 @@ export async function handleMessage(
       break;
     case MessageType.TOOL_RESPONSE:
       await toolResponseHandler(connectionId, message, connections, bridge);
+      break;
+    case MessageType.ELICITATION_RESPONSE:
+      elicitationResponseHandler(connectionId, message, connections);
       break;
     case MessageType.SEND_CONTROL_REQUEST:
       await sendControlRequestHandler(connectionId, message, connections, bridge);

@@ -448,6 +448,11 @@ export enum MessageType {
    */
   PERMISSION_RESOLVED = 'PERMISSION_RESOLVED',
   /**
+   * inbound webview→backend: the person's answer to an MCP server's input request, as
+   * {controlRequestId, action, content?}. `action` is an ElicitationAction; `content` goes with `accept` of a form (#810).
+   */
+  ELICITATION_RESPONSE = 'ELICITATION_RESPONSE',
+  /**
    * Kotlin→Node: a file was saved in the IDE. Sent for every save; the backend
    * decides whether it matters by checking it against the files currently under
    * review.

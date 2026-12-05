@@ -503,6 +503,15 @@
     "loadingModels": "Loading models…",
     "setModelTo": "Set model to {{model}}"
   },
+  "elicitation": {
+    "title": "{{server}} needs your input",
+    "submit": "Submit",
+    "openLink": "Open link",
+    "decline": "Decline",
+    "cancel": "Cancel",
+    "required": "This field is required.",
+    "invalid": "Enter a valid value."
+  },
   "permissionBanner": {
     "card": {
       "question": "Allow Claude to {{action}}?",

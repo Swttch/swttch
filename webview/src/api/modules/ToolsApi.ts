@@ -1,6 +1,6 @@
 import { BridgeClient } from '../bridge/BridgeClient';
 import { PermissionType, RiskLevel, FileOperation } from '../../dto/common';
-import { MessageType, buildSessionPermissionUpdate, type Hunk, type AcceptedRange, type AnyPermissionUpdate } from '@/shared';
+import { MessageType, buildSessionPermissionUpdate, type Hunk, type AcceptedRange, type AnyPermissionUpdate, type ElicitationAction } from '@/shared';
 
 interface DiffAvailablePayload {
   toolUseId: string;
@@ -46,6 +46,19 @@ export type { AcceptedRange };
  */
 export class ToolsApi {
   constructor(private bridge: BridgeClient) {}
+
+  /** Answer an MCP server's input request. `content` is what was typed into a form, sent only with `accept`. */
+  async respondElicitation(
+    controlRequestId: string,
+    action: ElicitationAction,
+    content?: Record<string, unknown>,
+  ): Promise<void> {
+    await this.bridge.request(MessageType.ELICITATION_RESPONSE, {
+      controlRequestId,
+      action,
+      ...(content && { content }),
+    });
+  }
 
   /**
    * Approve a tool use request
