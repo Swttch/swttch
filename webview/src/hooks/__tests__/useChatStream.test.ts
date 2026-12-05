@@ -2589,6 +2589,30 @@ describe('peer 세션 메시지의 라이브 표시 (issue #423)', () => {
       expect(result.current.messages[0]).toMatchObject({ type: 'system', subtype: 'informational', uuid: 'n-1' });
     });
 
+    it("puts a SessionStart hook's message in front of the send that started the session (#808)", () => {
+      const { bridge, emit } = createMockBridge();
+      const { result } = renderHook(() => useChatStream({ bridge }));
+      const response = {
+        type: 'system', subtype: 'hook_response', hook_event: 'SessionStart', hook_name: 'SessionStart:startup', uuid: 'h-1',
+        stdout: JSON.stringify({ systemMessage: 'plans are waiting' }),
+      };
+
+      act(() => {
+        emit(MessageType.CLI_EVENT, { type: 'user', uuid: 'q', message: { role: 'user', content: 'question' } });
+        emit(MessageType.CLI_EVENT, response);
+        emit(MessageType.CLI_EVENT, response);
+        // Plain text for the model, and a hook of another event: neither is a notice.
+        emit(MessageType.CLI_EVENT, { ...response, uuid: 'h-2', stdout: 'context for the model' });
+        emit(MessageType.CLI_EVENT, { ...response, uuid: 'h-3', hook_event: 'Stop' });
+      });
+
+      expect(result.current.messages.map((m) => m.uuid)).toEqual(['h-1', 'q']);
+      expect(result.current.messages[0]).toMatchObject({
+        type: 'attachment',
+        attachment: { type: 'hook_system_message', content: 'plans are waiting', hookName: 'SessionStart:startup' },
+      });
+    });
+
     it('puts the summary right after the boundary even when the CLI stamped it hours earlier', () => {
       const { bridge, emit } = createMockBridge();
       const { result } = renderHook(() => useChatStream({ bridge }));

@@ -10,6 +10,7 @@ import { MessageType } from '@/shared';
 import { i18n } from '@/i18n';
 import { WorkingDirMissingError } from './WorkingDirMissingError';
 import { parseControlRequestResult } from './controlRequestResult';
+import { placeSessionStartNotice, sessionStartNotice } from './sessionStartNotice';
 import { SIDE_QUESTION_SUBTYPE } from '../contexts/SideQuestionContext';
 import { isCompactBoundary } from '../pages/ChatPage/transcript/compact';
 import {
@@ -1257,6 +1258,8 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
             timestamp: typeof cliEvent.timestamp === 'string' ? cliEvent.timestamp : undefined,
           } as LoadedMessageDto);
         }
+        const hookNotice = sessionStartNotice(cliEvent as Record<string, unknown>);
+        if (hookNotice) setMessages((prev) => placeSessionStartNotice(prev, hookNotice));
         onSystemMessageRef.current?.(cliEvent as Record<string, unknown>);
         return;
       }
