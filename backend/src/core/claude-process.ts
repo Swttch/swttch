@@ -1405,12 +1405,10 @@ export function sendMessageToProcess(
       ...(messageUuid ? { uuid: messageUuid } : {}),
     }) + '\n';
 
-  // The size is the part worth keeping by default: it says a turn started and how
-  // big it was, without putting what the user typed on disk. The 200-character cap
-  // below already kept base64 from flooding the file, but a prompt's opening 200
-  // characters are still the prompt — issue #477 asked us to stop writing those in
-  // plaintext, so the preview moved behind CCG_LOG_LEVEL=debug.
-  console.error('[node-backend]', `Sending to stdin: ${stdinMessage.length} bytes`);
+  // Both lines are DEBUG. The size says a turn started and how big it was; the
+  // preview is the opening of what the user typed, which issue #477 asked us to
+  // stop writing in plaintext by default.
+  logDebug('[node-backend]', `Sending to stdin: ${stdinMessage.length} bytes`);
   if (isDebugEnabled()) {
     const logPreview = stdinMessage.length > 200
       ? stdinMessage.substring(0, 200) + `... (${stdinMessage.length} bytes total)`
@@ -1455,7 +1453,7 @@ export function sendInterruptToProcess(
       request: { subtype: 'interrupt' },
     }) + '\n';
 
-  console.error('[node-backend]', `Sending interrupt to stdin: ${stdinMessage.trimEnd()}`);
+  logDebug('[node-backend]', `Sending interrupt to stdin: ${stdinMessage.trimEnd()}`);
   session.process.stdin.write(stdinMessage);
   return true;
 }
@@ -1484,7 +1482,7 @@ export function sendToolResultToProcess(
   const logPreview = stdinMessage.length > 200
     ? stdinMessage.substring(0, 200) + `... (${stdinMessage.length} bytes total)`
     : stdinMessage.trimEnd();
-  console.error('[node-backend]', `Sending tool_result to stdin: ${logPreview}`);
+  logDebug('[node-backend]', `Sending tool_result to stdin: ${logPreview}`);
   session.process.stdin.write(stdinMessage);
   return true;
 }
@@ -1511,7 +1509,7 @@ export function sendSetModelToProcess(
       request: { subtype: 'set_model', model },
     }) + '\n';
 
-  console.error('[node-backend]', `Sending set_model "${model}" to stdin`);
+  logDebug('[node-backend]', `Sending set_model "${model}" to stdin`);
   session.process.stdin.write(stdinMessage);
   return true;
 }
@@ -1574,7 +1572,7 @@ export function sendSetPermissionModeToProcess(
       request: { subtype: 'set_permission_mode', mode: cliFlag },
     }) + '\n';
 
-  console.error('[node-backend]', `Sending set_permission_mode "${cliFlag}" to stdin`);
+  logDebug('[node-backend]', `Sending set_permission_mode "${cliFlag}" to stdin`);
   session.process.stdin.write(stdinMessage);
   return true;
 }
@@ -1642,7 +1640,7 @@ export function sendControlResponseToProcess(
   const logPreview = stdinMessage.length > 200
     ? stdinMessage.substring(0, 200) + `... (${stdinMessage.length} bytes total)`
     : stdinMessage.trimEnd();
-  console.error('[node-backend]', `Sending control_response to stdin: ${logPreview}`);
+  logDebug('[node-backend]', `Sending control_response to stdin: ${logPreview}`);
   session.process.stdin.write(stdinMessage);
   connections.forgetOpenRequest(sessionId, response.request_id);
   recordSessionGrants(sessionId, response);

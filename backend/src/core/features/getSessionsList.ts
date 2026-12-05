@@ -8,6 +8,7 @@ import { includeLastPromptInTitles } from './sessionTitleSettings';
 import { readSessionMarksToShow, type SessionMark } from './sessionMarks';
 import { orderByFamily } from './sessionFamilyOrder';
 import { findWorktreeOriginTranscripts } from './worktreeSessions';
+import { logDebug } from '../../logging/log-level';
 
 /**
  * [sessionDir] is the working directory the session was recorded under. It is
@@ -134,13 +135,13 @@ export async function collectSortKeys(
   sessionDir = workingDir,
 ): Promise<SessionSortKey[]> {
   const sessionsPath = await getProjectSessionsPath(workingDir);
-  console.error('[getSessionsList]', 'looking in:', sessionsPath);
+  logDebug('[getSessionsList]', `looking in: ${sessionsPath}`);
 
   let jsonlFiles: string[] = [];
   if (existsSync(sessionsPath)) {
     const files = await readdir(sessionsPath);
     jsonlFiles = files.filter((f) => f.endsWith('.jsonl'));
-    console.error('[node-backend]', 'Found .jsonl files:', jsonlFiles.length);
+    logDebug('[node-backend]', `Found .jsonl files: ${jsonlFiles.length}`);
   } else {
     console.error('[node-backend]', 'Sessions dir not found:', sessionsPath);
   }
@@ -321,20 +322,14 @@ export async function getSessionsList(
   workingDir: string,
   options: SessionListOptions = {},
 ): Promise<SessionListPage> {
-  console.error('[node-backend]', 'getSessionsList workingDir:', workingDir);
+  logDebug('[node-backend]', `getSessionsList workingDir: ${workingDir}`);
 
   try {
     const keys = await collectSortKeys(workingDir);
     keys.sort((a, b) => b.sortedAt - a.sortedAt);
 
     const page = await resolvePage(keys, options);
-    console.error(
-      '[node-backend]',
-      'Returning sessions count:',
-      page.sessions.length,
-      'of',
-      page.total,
-    );
+    logDebug('[node-backend]', `Returning sessions count: ${page.sessions.length} of ${page.total}`);
     return page;
   } catch (err) {
     console.error('[node-backend]', 'Error reading sessions:', err);

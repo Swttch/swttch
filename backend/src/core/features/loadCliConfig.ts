@@ -3,6 +3,7 @@ import { Claude } from '../claude';
 import { buildArtifactEnv } from '../claude-process';
 import { readMergedClaudeSettings } from './claude-settings';
 import { inlineSettingsArg } from './inlineSettingsArg';
+import { logDebug } from '../../logging/log-level';
 
 export interface SlashCommandInfo {
   name: string;
@@ -166,12 +167,12 @@ export async function loadCliConfig(
   }
   const cached = cacheByWorkingDir.get(workingDir);
   if (cached) {
-    console.error('[loadCliConfig] returning cached config for', workingDir);
+    logDebug('[loadCliConfig]', `returning cached config for ${workingDir}`);
     return cached;
   }
   const pending = pendingByWorkingDir.get(workingDir);
   if (pending) {
-    console.error('[loadCliConfig] dedup — waiting for pending request for', workingDir);
+    logDebug('[loadCliConfig]', `dedup — waiting for pending request for ${workingDir}`);
     return pending;
   }
   const promise = loadCliConfigInternal(workingDir);
@@ -258,7 +259,7 @@ async function loadCliConfigInternal(workingDir: string): Promise<CliConfigContr
       const config = parser.push(data);
       if (!config) return;
 
-      console.error('[loadCliConfig] resolved from stdout');
+      logDebug('[loadCliConfig]', 'resolved from stdout');
       Claude.killTree(proc);
       safeResolve(config);
     });
@@ -283,9 +284,9 @@ async function loadCliConfigInternal(workingDir: string): Promise<CliConfigContr
     });
 
     proc.on('close', (code) => {
-      console.error('[loadCliConfig] process closed with code:', code, 'stdout length:', stdoutBytes);
+      logDebug('[loadCliConfig]', `process closed with code: ${code} stdout length: ${stdoutBytes}`);
       const config = parser.end();
-      console.error('[loadCliConfig] close fallback:', config ? 'found' : 'null');
+      logDebug('[loadCliConfig]', `close fallback: ${config ? 'found' : 'null'}`);
       safeResolve(config);
     });
 

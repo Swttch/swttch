@@ -3,6 +3,7 @@ import type { ConnectionManager } from '../../ws/connection-manager';
 import type { Bridge } from '../../bridge/bridge-interface';
 import type { IPCMessage } from '../types';
 import { MessageType, SessionActivity } from '../../shared';
+import { logDebug } from '../../logging/log-level';
 
 /**
  * GET_SESSION_ACTIVITY — what every non-idle session is doing, and which
@@ -72,7 +73,7 @@ export function reportPanelVisibilityHandler(
 ): void {
   const visible = (message.payload as { visible?: unknown } | undefined)?.visible;
   if (typeof visible === 'boolean') {
-    console.error('[node-backend]', `${connectionId} reported its screen ${visible ? 'showing' : 'hidden'}`);
+    logDebug('[node-backend]', `${connectionId} reported its screen ${visible ? 'showing' : 'hidden'}`);
     connections.setPanelVisibility(connectionId, visible);
   }
   connections.sendTo(connectionId, MessageType.ACK, {
