@@ -7,6 +7,8 @@ import {
   SummaryMessageRenderer,
   NotificationMessageRenderer,
 } from './message-renderers';
+import { CliNotice } from './transcript/CompactNotices';
+import { isHookNotice } from './transcript/compact';
 
 interface MessageBubbleProps {
   message: LoadedMessageDto;
@@ -18,6 +20,8 @@ interface MessageBubbleProps {
 // in-place mutation defeats this bailout.
 export const MessageBubble = memo(function MessageBubble(props: MessageBubbleProps) {
   const { message, onRetry } = props;
+  // What a hook said to the user, drawn the same line in the classic chat as in the Transcript view (#808).
+  if (isHookNotice(message)) return <CliNotice message={message} />;
   switch (message.type) {
     case 'user':
       return <UserMessageRenderer message={message} />;

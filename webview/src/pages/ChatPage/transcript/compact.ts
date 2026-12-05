@@ -97,3 +97,15 @@ export function hideCompactOutput(messages: LoadedMessageDto[]): LoadedMessageDt
   const shown = messages.filter((_, index) => !isCompactOutput(messages, index));
   return shown.length === messages.length ? messages : shown;
 }
+
+/** The events a hook runs for, as a notice's wording begins ("Stop says: …", "PreToolUse:Bash says: …"). */
+const HOOK_SAYS = /^(SessionStart|UserPromptSubmit|PreToolUse|PostToolUse|Stop|SubagentStart|SubagentStop|PreCompact|PostCompact|Notification|SessionEnd|PermissionRequest)(:\S+)? says: /;
+
+/**
+ * A notice that carries what one of the user's hooks said, saved or live. The classic chat draws these and no other
+ * notice of the CLI (#808).
+ */
+export function isHookNotice(message: LoadedMessageDto): boolean {
+  const text = cliNoticeText(message);
+  return text !== null && ((message.type as string) === 'attachment' || HOOK_SAYS.test(text));
+}
