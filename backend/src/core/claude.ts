@@ -21,6 +21,7 @@ import { consoleSafeExecOptions } from './console-safe';
 import { pickWin32Launcher } from './which-launcher';
 import { spawnWin32JobCli, utf8BashEnv } from './win-job';
 import { decodeConsoleOutput } from './console-encoding';
+import { logDebug } from '../logging/log-level';
 
 /** `exec` options: node's own, plus a flag for one-shot callers that feed the CLI no input. */
 type ExecOptions = ExecFileOptions & { closeStdin?: boolean };
@@ -176,7 +177,7 @@ export class Claude {
   static async authStripEnv(workingDir?: string): Promise<Record<string, undefined>> {
     const keys = await getStrippableAuthEnvKeys(workingDir);
     if (keys.length > 0) {
-      console.error('[node-backend]', `Stripping inherited auth env from CLI: ${keys.join(', ')}`);
+      logDebug('[node-backend]', `Stripping inherited auth env from CLI: ${keys.join(', ')}`);
     }
     return Object.fromEntries(keys.map((k) => [k, undefined]));
   }
