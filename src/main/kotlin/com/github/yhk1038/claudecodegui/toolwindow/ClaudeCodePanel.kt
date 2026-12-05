@@ -2885,7 +2885,7 @@ class ClaudeCodePanel(
 
             override suspend fun refreshFiles(paths: List<String>) {
                 diffService.refreshFiles(paths)
-                logger.info("Requested IDE refresh for ${paths.size} file(s)")
+                logger.debug("Requested IDE refresh for ${paths.size} file(s)")
             }
 
             /**
@@ -2929,7 +2929,7 @@ class ClaudeCodePanel(
                         },
                     )
                 }
-                logger.info("Review base changed for $toolUseId ($reason)")
+                logger.debug("Review base changed for $toolUseId ($reason)")
             }
 
             override suspend fun redrawReview(
@@ -2983,7 +2983,7 @@ class ClaudeCodePanel(
                         ?: ClaudeCodeVirtualFile.DEFAULT_DISPLAY_NAME
                     ClaudeCodeVirtualFile.findExisting(panelId)?.setDisplayName(resolved)
                     ToolWindowHost.relabelTab(project, panelId, resolved)
-                    logger.info("Tab named (panelId=$panelId, name='$name')")
+                    logger.debug("Tab named (panelId=$panelId, name='$name')")
                 }
             }
 
@@ -3218,7 +3218,7 @@ class ClaudeCodePanel(
                     // outcome because it describes this IDE, not this one notification.
                     val activateBundleId = HostAppBundleId.get()
                     if (viewing) {
-                        logger.info("Skipping notification (user viewing this session): $title")
+                        logger.debug("Skipping notification (user viewing this session): $title")
                         result.complete(
                             NotificationOutcome(
                                 shown = false,
