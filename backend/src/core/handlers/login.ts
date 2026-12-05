@@ -4,6 +4,7 @@ import type { Bridge } from '../../bridge/bridge-interface';
 import type { IPCMessage } from '../types';
 import { Claude } from '../claude';
 import { MessageType } from '../../shared';
+import { logDebug } from '../../logging/log-level';
 
 // In-flight `claude auth login` processes, keyed by the webview connection that
 // started them. Kept so a later SUBMIT_LOGIN_CODE message can write the pasted
@@ -91,7 +92,7 @@ export async function loginHandler(
         const url = extractOAuthUrl(buf);
         if (url) {
           urlForwarded = true;
-          console.error('[login] OAuth URL available, forwarding to webview:', url);
+          logDebug('[login]', `OAuth URL available, forwarding to webview: ${url}`);
           connections.sendTo(connectionId, MessageType.LOGIN_URL_AVAILABLE, {
             requestId: message.requestId,
             url,

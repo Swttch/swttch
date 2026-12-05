@@ -6,6 +6,7 @@ import { forwardToHolder } from '../forward-to-holder';
 import { clearAccountPoolRecovery } from '../features/account-pool-recovery-store';
 import { Claude } from '../claude';
 import { MessageType } from '../../shared';
+import { logDebug } from '../../logging/log-level';
 
 /**
  * Interrupt the current turn, leaving background tasks alone.
@@ -25,7 +26,7 @@ export function stopGenerationHandler(
     void clearAccountPoolRecovery(sessionId).catch(error => console.error('[account-pool] Failed to clear recovery', error));
     const session = connections.getSession(sessionId);
     if (session?.process) {
-      console.error('[node-backend]', `Interrupting generation for session ${sessionId} via stdin control_request`);
+      logDebug('[node-backend]', `Interrupting generation for session ${sessionId} via stdin control_request`);
       const sent = sendInterruptToProcess(connections, sessionId);
       if (!sent) {
         console.error('[node-backend]', `Interrupt failed, falling back to SIGTERM for ${sessionId}`);

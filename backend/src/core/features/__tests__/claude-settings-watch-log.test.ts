@@ -1,4 +1,4 @@
-/** The settings watcher says the file changed; the settings themselves are a DEBUG line (#723). */
+/** Both the settings watcher's note of a change and the settings themselves are DEBUG lines (#723). */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
@@ -46,13 +46,14 @@ describe('the log of a Claude settings change', () => {
   it('leaves the settings out while debug logging is off', async () => {
     const lines = await changeOnce('log');
 
-    expect(lines.log).toContain('Claude settings file changed, broadcasting');
+    expect(lines.log).not.toContain('Claude settings file changed');
     expect(lines.log + lines.debug).not.toContain('value-in-settings');
   });
 
   it('records the settings while debug logging is on', async () => {
     const lines = await changeOnce('debug');
 
+    expect(lines.debug).toContain('Claude settings file changed, broadcasting');
     expect(lines.debug).toContain('value-in-settings');
   });
 });

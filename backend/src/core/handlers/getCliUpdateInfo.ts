@@ -13,6 +13,7 @@ import {
   CLAUDE_NPM_PACKAGE,
 } from '../cli-update';
 import { MessageType, PackageManager, UpdateMode, type CliUpdateInfo } from '../../shared';
+import { logDebug } from '../../logging/log-level';
 
 /**
  * Query npm's registry for the available dist-tag versions. The backend runs on
@@ -99,7 +100,7 @@ export async function getCliUpdateInfoHandler(
       updatable: isCliUpdatable(updateMode, cliVersion, tags.latest),
     };
 
-    console.log('claude update info\n', JSON.stringify({ ...info, paths }), '\n');
+    logDebug('[node-backend]', `claude update info: ${JSON.stringify({ ...info, paths })}`);
 
     connections.sendTo(connectionId, MessageType.ACK, {
       requestId: message.requestId,

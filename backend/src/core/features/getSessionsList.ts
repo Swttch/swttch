@@ -143,7 +143,7 @@ export async function collectSortKeys(
     jsonlFiles = files.filter((f) => f.endsWith('.jsonl'));
     logDebug('[node-backend]', `Found .jsonl files: ${jsonlFiles.length}`);
   } else {
-    console.error('[node-backend]', 'Sessions dir not found:', sessionsPath);
+    logDebug('[node-backend]', `Sessions dir not found: ${sessionsPath}`);
   }
 
   const own = await mapWithLimit(jsonlFiles, READ_CONCURRENCY, (file) =>

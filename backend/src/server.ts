@@ -49,6 +49,7 @@ import type { NativeDropEntry } from './core/types';
 import { drainMcpContainerReclaims, reclaimLiveMcpContainers } from './core/mcp-container-reclaimer';
 import { removeOwnSessionMcpConfigs, sweepStaleSessionMcpConfigs } from './core/claude-process';
 import { sweepStaleSessionGrantSettings } from './core/features/sessionGrants';
+import { logDebug } from './logging/log-level';
 
 /**
  * JetBrains 모드: JETBRAINS_MODE=true 환경변수로 감지
@@ -572,7 +573,7 @@ async function main() {
     // Logged like the webview's own handler does. Without it the two answering
     // paths are indistinguishable in the log, and "the IDE never sent it" reads
     // the same as "the backend dropped it".
-    console.error(
+    logDebug(
       '[node-backend]',
       `Received: RESOLVE_DIFF from the IDE (session=${parsed.sessionId}, edited=${parsed.editedContent !== undefined})`,
     );
@@ -607,7 +608,7 @@ async function main() {
     const proposalBeforeRefresh = peekPreview(toolUseId)?.newContent;
     void refreshReviewAgainstDisk(toolUseId)
       .then((outcome) => {
-        console.error('[node-backend]', `IDE refresh for ${toolUseId}: ${outcome.status}`);
+        logDebug('[node-backend]', `IDE refresh for ${toolUseId}: ${outcome.status}`);
         /*
          * Carry the reviewer's typing across, the same way the built-in surface
          * does (#359).
@@ -744,7 +745,7 @@ async function main() {
 
   // Start watching all settings files for external changes
   const settingsWatcher = initSettingsWatcher((event, data) => {
-    console.error('[node-backend]', `Broadcasting ${event} event`);
+    logDebug('[node-backend]', `Broadcasting ${event} event`);
     connections.broadcastToAll(event, data);
     // A settings file edited by hand changes a default as much as the settings screen does (#777).
     if (event === MessageType.SETTINGS_CHANGED) void applyDefaultViewChange(connections);

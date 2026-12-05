@@ -19,6 +19,7 @@ import type { Bridge } from '../../bridge/bridge-interface';
 import { MessageType } from '../../shared';
 import { peekPreview, onPreviewConsumed } from './diffPreview';
 import { compareReviewBase } from './reviewBase';
+import { logDebug } from '../../logging/log-level';
 
 /** Stop-watching callbacks for reviews still awaiting an answer, by tool_use_id. */
 const watching = new Map<string, () => void>();
@@ -129,7 +130,7 @@ async function reportIfBaseMoved(
         console.error('[node-backend]', 'Could not warn the host its review base moved:', err);
       });
 
-    console.error(
+    logDebug(
       '[node-backend]',
       `Review base changed for ${toolUseId} (${preview.filePath}); told the review surface`,
     );

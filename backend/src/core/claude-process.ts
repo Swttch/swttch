@@ -1558,7 +1558,7 @@ export function sendSetPermissionModeToProcess(
   if (!session?.process?.stdin?.writable) {
     // Not an error: with no live CLI there is nothing to switch, and the mode
     // the webview holds will be passed as `--permission-mode` on the next spawn.
-    console.error(
+    logDebug(
       '[node-backend]',
       `No live CLI for session ${sessionId}; "${inputMode}" applies at next spawn`,
     );
@@ -1839,7 +1839,7 @@ function handleStreamEvent(
   // actually out of plan — the "Plan Mode turns itself off" report (#172).
   const reportedMode = readReportedMode(event);
   if (reportedMode && reportedMode !== connections.getInputMode(targetSessionId)) {
-    console.error(
+    logDebug(
       '[node-backend]',
       `CLI reports permission mode "${reportedMode}" for session ${targetSessionId} ` +
         `(was "${connections.getInputMode(targetSessionId)}")`,

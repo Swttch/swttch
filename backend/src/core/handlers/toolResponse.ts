@@ -131,10 +131,10 @@ export async function toolResponseHandler(
     };
     const delivered = sendToolResultToProcess(connections, sessionId, toolResult);
     if (!delivered) await handOverAnswerOrReport(connectionId, sessionId, connections, toolUseId, payload);
-    console.error(
-      '[node-backend]',
-      `TOOL_RESPONSE ${delivered ? 'sent' : 'NOT delivered'} for tool ${toolUseId} (approved: ${approved})`,
-    );
+    // A delivered answer is a trace; one that did not arrive stays an error.
+    const outcome = `for tool ${toolUseId} (approved: ${approved})`;
+    if (delivered) logDebug('[node-backend]', `TOOL_RESPONSE sent ${outcome}`);
+    else console.error('[node-backend]', `TOOL_RESPONSE NOT delivered ${outcome}`);
   }
 
   connections.sendTo(connectionId, MessageType.ACK, { requestId: message.requestId });

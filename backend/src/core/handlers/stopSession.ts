@@ -6,6 +6,7 @@ import { forwardToHolder } from '../forward-to-holder';
 import { clearAccountPoolRecovery } from '../features/account-pool-recovery-store';
 import { Claude } from '../claude';
 import { MessageType } from '../../shared';
+import { logDebug } from '../../logging/log-level';
 
 /**
  * Interrupt the current turn, leaving background tasks alone.
@@ -32,7 +33,7 @@ export function stopSessionHandler(
     void clearAccountPoolRecovery(sessionId).catch(error => console.error('[account-pool] Failed to clear recovery', error));
     const session = connections.getSession(sessionId);
     if (session?.process) {
-      console.error('[node-backend]', `Interrupting session ${sessionId} via stdin control_request`);
+      logDebug('[node-backend]', `Interrupting session ${sessionId} via stdin control_request`);
       // SIGTERM 대신 stdin으로 interrupt를 보내서 graceful하게 중단.
       // CLI는 현재 턴을 중단하되, stdin 버퍼에 대기 중인 메시지는 계속 처리한다.
       const sent = sendInterruptToProcess(connections, sessionId);

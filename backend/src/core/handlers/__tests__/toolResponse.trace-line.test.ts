@@ -14,6 +14,24 @@ describe('a delivered permission answer while debug logging is off', () => {
     vi.restoreAllMocks();
   });
 
+  it('prints nothing for a delivered tool_result either', async () => {
+    vi.stubEnv('CCG_LOG_LEVEL', 'log');
+    const printed = (['log', 'info', 'error', 'debug'] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => {}),
+    );
+    const connections = { getClient: () => ({ subscribedSessionId: 's1' }), sendTo: vi.fn() } as any;
+    const bridge = { closeDiff: async () => {}, closeDiffTab: async () => {} } as any;
+
+    await toolResponseHandler(
+      'c1',
+      { requestId: 'r1', payload: { toolUseId: 't1', approved: true } } as any,
+      connections,
+      bridge,
+    );
+
+    expect(printed.flatMap((spy) => spy.mock.calls)).toEqual([]);
+  });
+
   it('prints nothing', async () => {
     vi.stubEnv('CCG_LOG_LEVEL', 'log');
     const printed = (['log', 'info', 'error', 'debug'] as const).map((m) =>

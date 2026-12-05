@@ -3,6 +3,7 @@ import type { Bridge } from '../../bridge/bridge-interface';
 import type { IPCMessage } from '../types';
 import { sendSetModelToProcess } from '../claude-process';
 import { MessageType } from '../../shared';
+import { logDebug } from '../../logging/log-level';
 
 export function setModelHandler(
   connectionId: string,
@@ -23,7 +24,7 @@ export function setModelHandler(
   }
 
   const sessionId = client.subscribedSessionId;
-  console.error('[node-backend]', `Setting model to "${model}" for session ${sessionId}`);
+  logDebug('[node-backend]', `Setting model to "${model}" for session ${sessionId}`);
   const sent = sendSetModelToProcess(connections, sessionId, model);
 
   connections.sendTo(connectionId, MessageType.ACK, {

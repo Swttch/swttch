@@ -52,9 +52,9 @@ describe('routine requests while debug logging is off', () => {
     expect(lines()).toEqual([]);
   });
 
-  it('keeps only the missing-directory line for a session list request', async () => {
+  it('prints nothing for a session list request of a project with no sessions', async () => {
     await getSessionsList(join(dir, 'project'));
 
-    expect(lines().filter((line) => !line.includes('Sessions dir not found'))).toEqual([]);
+    expect(lines()).toEqual([]);
   });
 });

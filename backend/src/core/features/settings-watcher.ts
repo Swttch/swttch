@@ -5,6 +5,7 @@ import { readMergedClaudeSettings } from './claude-settings';
 import { getClaudeConfigDir } from './claudeConfigDir';
 import { MessageType } from '../../shared';
 import { ideSharedDir } from '../../config/ccg-home';
+import { logDebug } from '../../logging/log-level';
 
 const DEBOUNCE_MS = 300;
 
@@ -108,14 +109,14 @@ export class SettingsFileWatcher {
     }
     this.watchers.clear();
     this.projectRefCounts.clear();
-    console.log('[node-backend]', 'All settings file watchers stopped');
+    logDebug('[node-backend]', 'All settings file watchers stopped');
   }
 
   private watchDir(dirPath: string, targetFile: string, onChange: () => Promise<void>): void {
     const watchKey = `${dirPath}::${targetFile}`;
     if (this.watchers.has(watchKey)) return;
     if (!existsSync(dirPath)) {
-      console.log('[node-backend]', `Directory does not exist, skipping watch: ${dirPath}`);
+      logDebug('[node-backend]', `Directory does not exist, skipping watch: ${dirPath}`);
       return;
     }
 
@@ -135,7 +136,7 @@ export class SettingsFileWatcher {
       });
 
       this.watchers.set(watchKey, { watcher, debounceTimer: null });
-      console.log('[node-backend]', `Watching ${join(dirPath, targetFile)} for changes`);
+      logDebug('[node-backend]', `Watching ${join(dirPath, targetFile)} for changes`);
     } catch (err) {
       console.error('[node-backend]', `Failed to watch ${dirPath}:`, err);
     }
@@ -148,7 +149,7 @@ export class SettingsFileWatcher {
         if (entry.debounceTimer) clearTimeout(entry.debounceTimer);
         entry.watcher.close();
         this.watchers.delete(key);
-        console.log('[node-backend]', `Stopped watching ${key}`);
+        logDebug('[node-backend]', `Stopped watching ${key}`);
       }
     }
   }
