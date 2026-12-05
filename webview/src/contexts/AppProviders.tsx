@@ -95,7 +95,7 @@ export function SessionLoader({ children }: { children: ReactNode }) {
   // 1. Load session list on connect
   useEffect(() => {
     if (isConnected) {
-      console.log('[SessionLoader] Bridge connected, loading sessions...');
+      console.debug('[SessionLoader] Bridge connected, loading sessions...');
       loadSessions();
     }
   }, [isConnected, loadSessions]);
@@ -117,7 +117,7 @@ export function SessionLoader({ children }: { children: ReactNode }) {
     // Nothing to do if nothing relevant changed
     if (!sessionChanged && !reconnected) return;
 
-    console.log('[SessionLoader] Session reaction:', {
+    console.debug('[SessionLoader] Session reaction:', {
       currentSessionId,
       sessionChanged,
       reconnected,
@@ -190,7 +190,7 @@ export function SessionLoader({ children }: { children: ReactNode }) {
 
         // Guard: ignore stale responses from previously requested sessions
         if (sid && sid !== currentSessionIdRef.current) {
-          console.log('[SessionLoader] Ignoring stale SESSION_LOADED for:', sid, '(current:', currentSessionIdRef.current, ')');
+          console.debug('[SessionLoader] Ignoring stale SESSION_LOADED for:', sid, '(current:', currentSessionIdRef.current, ')');
           return;
         }
 
@@ -218,14 +218,14 @@ export function SessionLoader({ children }: { children: ReactNode }) {
         // Skip empty loads for newly created sessions — their first user message
         // hasn't been written to JSONL yet, so loading would wipe local state.
         if (sid && isNewlyCreatedSession(sid) && rawMessages.length === 0) {
-          console.log('[SessionLoader] Skipping empty SESSION_LOADED for newly created session:', sid);
+          console.debug('[SessionLoader] Skipping empty SESSION_LOADED for newly created session:', sid);
           return;
         }
 
         // The newest page replaces what is held. Anything else is a page of the same
         // transcript, joined to what is held where the window says it belongs.
         const isNewestPage = reset === true || (!prepend && !append && !around);
-        console.log('[SessionLoader] Session loaded:', rawMessages.length, 'messages, prepend:', !!prepend, 'append:', !!append, 'around:', !!around, 'reset:', !!reset, 'hasMore:', !!hasMore);
+        console.debug('[SessionLoader] Session loaded:', rawMessages.length, 'messages, prepend:', !!prepend, 'append:', !!append, 'around:', !!around, 'reset:', !!reset, 'hasMore:', !!hasMore);
         if (isNewestPage && sid && externalRefreshFor.current === sid) {
           externalRefreshFor.current = null;
           refreshMessages(rawMessages, !!hasMore);

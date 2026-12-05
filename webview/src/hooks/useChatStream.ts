@@ -951,7 +951,7 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
     setStore(storeFrom(loadInitial(convertedMessages, hasOlder)));
     setError(null);
     setAuthDiagnosis(null);
-    console.log('[useChatStream] Loaded messages:', convertedMessages.length);
+    console.debug('[useChatStream] Loaded messages:', convertedMessages.length);
 
     // 마지막 assistant 메시지에서 usage 복원. 합계가 0인 항목은 건너뛴다 — 아직 오지 않은
     // 보고일 뿐 컨텍스트가 비었다는 뜻이 아니다(#585).

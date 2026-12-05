@@ -21,7 +21,7 @@ export class JetBrainsAdapter implements IdeAdapter {
 
   async newTab(path?: string): Promise<void> {
     await getBridge().request(MessageType.NEW_TAB, path ? { path } : {});
-    console.log('[JetBrainsAdapter] Sent NEW_TAB via WebSocket bridge:', path ?? '(new conversation)');
+    console.debug('[JetBrainsAdapter] Sent NEW_TAB via WebSocket bridge:', path ?? '(new conversation)');
   }
 
   async openTab(path: string, workingDir?: string): Promise<void> {
@@ -32,7 +32,7 @@ export class JetBrainsAdapter implements IdeAdapter {
     // under whichever directory the tab happens to start in and falls back to a
     // new conversation.
     await getBridge().request(MessageType.OPEN_TAB, { path: withWorkingDir(path, workingDir), workingDir });
-    console.log('[JetBrainsAdapter] Sent OPEN_TAB via WebSocket bridge:', path);
+    console.debug('[JetBrainsAdapter] Sent OPEN_TAB via WebSocket bridge:', path);
   }
 
   // An editor tab can only be opened by the IDE side, so this does not go
@@ -55,12 +55,12 @@ export class JetBrainsAdapter implements IdeAdapter {
       workingDir,
     });
     assertFileOpened(res, filePath);
-    console.log('[JetBrainsAdapter] Sent OPEN_FILE via WebSocket bridge:', filePath, line ?? '');
+    console.debug('[JetBrainsAdapter] Sent OPEN_FILE via WebSocket bridge:', filePath, line ?? '');
   }
 
   async openTerminal(workingDir: string): Promise<void> {
     await getBridge().request(MessageType.OPEN_TERMINAL, { workingDir });
-    console.log('[JetBrainsAdapter] Sent OPEN_TERMINAL via WebSocket bridge:', workingDir);
+    console.debug('[JetBrainsAdapter] Sent OPEN_TERMINAL via WebSocket bridge:', workingDir);
   }
 
   async openFileWithSystemApp(filePath: string): Promise<void> {
@@ -75,16 +75,16 @@ export class JetBrainsAdapter implements IdeAdapter {
 
   async openDevTools(): Promise<void> {
     await getBridge().request(MessageType.OPEN_DEV_TOOLS, { workingDir: readWorkingDirFromUrl() });
-    console.log('[JetBrainsAdapter] Sent OPEN_DEV_TOOLS via WebSocket bridge');
+    console.debug('[JetBrainsAdapter] Sent OPEN_DEV_TOOLS via WebSocket bridge');
   }
 
   async openUrl(url: string): Promise<void> {
     await getBridge().request(MessageType.OPEN_URL, { url });
-    console.log('[JetBrainsAdapter] Sent OPEN_URL via WebSocket bridge:', url);
+    console.debug('[JetBrainsAdapter] Sent OPEN_URL via WebSocket bridge:', url);
   }
 
   async restartBackend(): Promise<void> {
     await getBridge().request(MessageType.RESTART_BACKEND);
-    console.log('[JetBrainsAdapter] Sent RESTART_BACKEND via WebSocket bridge');
+    console.debug('[JetBrainsAdapter] Sent RESTART_BACKEND via WebSocket bridge');
   }
 }

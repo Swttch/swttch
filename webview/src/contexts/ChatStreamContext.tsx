@@ -364,11 +364,11 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
       subscribe: bridge.subscribe,
     },
     onStreamStart: (messageId: string) => {
-      console.log('[ChatStreamContext] Stream started:', messageId);
+      console.debug('[ChatStreamContext] Stream started:', messageId);
       session.setSessionState(SessionState.Streaming);
     },
     onStreamEnd: (messageId: string) => {
-      console.log('[ChatStreamContext] Stream ended:', messageId);
+      console.debug('[ChatStreamContext] Stream ended:', messageId);
       session.setSessionState(SessionState.Idle);
     },
     // The CLI reads what was sent mid-turn right after a tool call finishes, so that is where its bubble goes (#693).
@@ -532,13 +532,13 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
     if (!bridge.isConnected) return;
 
     const unsubscribeToolUse = bridge.subscribe(MessageType.TOOL_USE, (message: IPCMessage) => {
-      console.log('[ChatStreamContext] TOOL_USE received:', message.payload);
+      console.debug('[ChatStreamContext] TOOL_USE received:', message.payload);
       toolsRef.current.addToolUse(message.payload as any);
       sessionRef.current.setSessionState(SessionState.WaitingPermission);
     });
 
     const unsubscribeDiff = bridge.subscribe(MessageType.DIFF_PROPOSED, (message: IPCMessage) => {
-      console.log('[ChatStreamContext] DIFF_PROPOSED received:', message.payload);
+      console.debug('[ChatStreamContext] DIFF_PROPOSED received:', message.payload);
       diffsRef.current.addDiff(message.payload as any);
       sessionRef.current.setSessionState(SessionState.HasDiff);
     });
