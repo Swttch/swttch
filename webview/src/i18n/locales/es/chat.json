@@ -279,33 +279,31 @@
         "justNow": "justo ahora"
       },
       "projectAccount": {
-        "disconnected": "Este proyecto ahora usa el inicio de sesión global",
-        "connected": "{{name}} es ahora la cuenta predeterminada de este proyecto",
+        "connected": "Este proyecto ahora usa {{name}}",
+        "pin": "Añadir a este proyecto y usar",
+        "unpin": "Quitar de este proyecto",
         "dialog": {
-          "manualIntro": "Este equipo no puede iniciar la pantalla de inicio de sesión desde aquí. Ejecuta `claude setup-token` una vez en un terminal y pega el token abajo.",
+          "intro": "Inicia sesión una sola vez. Todos los proyectos con esta cuenta comparten la sesión; la sesión global no cambia.",
           "start": "Iniciar sesión",
-          "tokenLabel": "Token",
-          "saveToken": "Guardar",
-          "invalidToken": "Eso no parece un token de Claude.",
-          "failed": "No se pudo conectar la cuenta.",
-          "unknownAccount": "Esa cuenta ya no está guardada.",
-          "connectionLost": "Se perdió la conexión. Inténtalo de nuevo.",
-          "waitingVerify": "Esperando que inicies sesión",
-          "mismatch": "El navegador inició sesión como {{signedIn}}, no como {{account}}. Cierra la sesión de {{signedIn}} en claude.ai o cambia a {{account}} e inténtalo de nuevo.",
-          "verifyFailed": "No se pudo saber con qué cuenta inició sesión el navegador. Inténtalo de nuevo.",
-          "verifyIntro1": "Se necesita autenticación para comprobar la cuenta. Inicia sesión con esta cuenta.",
-          "verifyIntro2": "Si inicias sesión con otra cuenta, se rechaza y no cambia nada.",
-          "approveTitle": "Cuenta comprobada. Se necesita un permiso.",
-          "approveBody": "¿Aprobar el uso automático de la cuenta en este proyecto?",
-          "approveButton": "Aprobar en claude.ai",
-          "entryLink": "¿Tienes un código o un token? Introdúcelo",
-          "entryLabel": "Código o token",
-          "timedOut": "El inicio de sesión tardó demasiado y se detuvo. Pulsa «Iniciar sesión» para intentarlo de nuevo.",
-          "remaining": "Tiempo restante {{time}}"
+          "waiting": "Esperando que inicies sesión",
+          "mismatch": "El navegador inició sesión como {{signedIn}}, no como {{account}}. Cambia de cuenta en claude.ai e inténtalo de nuevo.",
+          "failed": "No se pudo iniciar sesión.",
+          "connectionLost": "Se perdió la conexión. Inténtalo de nuevo."
         },
-        "pin": "Usar solo para este proyecto",
-        "unpin": "Dejar de usar solo para este proyecto",
-        "switchDisabled": "Este proyecto usa su cuenta fijada. Cambiar aquí el inicio de sesión lo cambiaría para todos los demás proyectos, así que el cambio está desactivado."
+        "sectionProject": "Este proyecto",
+        "sectionOthers": "Otras cuentas",
+        "badgeApiKey": "Clave de API",
+        "needsLogin": "Requiere inicio de sesión",
+        "legacy": "El funcionamiento de las cuentas de proyecto ha cambiado. Vuelve a añadir la cuenta a este proyecto para iniciar sesión.",
+        "apiKey": {
+          "name": "Nombre",
+          "key": "Clave de API",
+          "save": "Guardar",
+          "nameTaken": "Ese nombre ya es una cuenta de suscripción. Usa otro.",
+          "invalidKey": "Eso no parece una clave de API de Anthropic.",
+          "invalidName": "Ese nombre no se puede usar.",
+          "missing": "Falta la clave"
+        }
       }
     },
     "sessionDropdown": {
@@ -635,6 +633,10 @@
         "claudeSettings": "configuración de Claude",
         "pluginSettings": "configuración del plugin"
       }
+    },
+    "registeredKey": {
+      "title": "El servidor rechazó la clave API de la cuenta \"{{name}}\"",
+      "advice": "Revisa la clave y vuelve a añadirla con el mismo nombre, o cambia a otra cuenta."
     }
   },
   "diffCard": {

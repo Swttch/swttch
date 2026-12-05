@@ -133,6 +133,8 @@ vi.mock('@/contexts/ScheduledMessagesContext', () => ({
     stopEdit: vi.fn(),
   }),
 }));
+const noProjectList = { accounts: { entries: [], selected: null }, workingDirectory: '/work' };
+vi.mock('@/hooks/queries/useProjectAccount', () => ({ useProjectAccount: () => noProjectList }));
 vi.mock('@/hooks/queries/useAccounts', () => ({
   useAccounts: () => ({
     accounts: ctx.accounts,
@@ -354,7 +356,7 @@ describe('useAutoResume', () => {
     expect(result.current.action).toBeNull();
     await act(async () => {});
     expect(sendMock).toHaveBeenCalledWith(MessageType.PREPARE_ACCOUNT_POOL_RECOVERY, {
-      sessionId: 'sess-a', sourceMessageUuid: 'lim1', model: undefined,
+      sessionId: 'sess-a', sourceMessageUuid: 'lim1', model: undefined, workingDir: '/work',
     }, { timeout: 30_000 });
     expect(sendMessageMock).toHaveBeenCalledTimes(1);
     expect(sendMessageMock).toHaveBeenCalledWith(expect.stringMatching(/^<system-reminder>/), 'ask_before_edit', undefined, undefined, 'acc-2');

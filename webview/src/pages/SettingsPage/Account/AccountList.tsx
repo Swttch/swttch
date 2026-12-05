@@ -123,6 +123,8 @@ export function AccountList() {
     if (confirmed) void run(() => remove(account.id));
   };
 
+  const handleSwitch = (id: string) => void run(() => switchTo(id));
+
   const handleSavePools = (nextPools: AccountPool[]) => {
     void run(() => savePools(nextPools));
   };
@@ -281,7 +283,7 @@ export function AccountList() {
                         poolId={pool.id}
                         busy={busy}
                         isNext={nextId === account.id}
-                        onSwitch={(id) => void run(() => switchTo(id))}
+                        onSwitch={handleSwitch}
                         onDelete={handleDelete}
                         onRemoveFromPool={(targetPoolId, accountId) =>
                           handleSavePools(removeAccountFromPool(accountPools, targetPoolId, accountId, Date.now()))
@@ -301,7 +303,7 @@ export function AccountList() {
                   poolId={null}
                   busy={busy}
                   isNext={false}
-                  onSwitch={(id) => void run(() => switchTo(id))}
+                  onSwitch={handleSwitch}
                   onDelete={handleDelete}
                   onRemoveFromPool={() => undefined}
                   onSpringLoadChange={handleSpringLoadChange}

@@ -9,6 +9,7 @@ import { runCcbUsage, classifyError } from './getUsage';
 import { readProxySummary } from '../features/proxy-summary';
 import { resolveEnv } from '../features/settings-env';
 import type { AccountUsage, AccountUsageData } from '../../shared';
+import { readGlobalApiKeyName } from '../features/project-account-store';
 
 interface CacheEntry {
   data: AccountUsage;
@@ -49,9 +50,9 @@ export async function getAllUsageHandler(
     // Resolve active email
     let liveEmail: string | null = null;
     try {
-      // execAuthed so the resolved active account matches the chat spawn's credentials
+      // execGlobal so the resolved active account matches the chat spawn's credentials
       // (inherited OAuth tokens stripped identically); env-provided API keys are kept.
-      const { stdout } = await Claude.execAuthed(['auth', 'status', '--json'], workingDir, { timeout: 8000 });
+      const { stdout } = await Claude.execGlobal(['auth', 'status', '--json'], workingDir, { timeout: 8000 });
       // Extract the JSON object to guard against shell banner noise on Windows/Linux
       // that can prefix or suffix the actual JSON output.
       const match = stdout.match(/\{[\s\S]*\}/);
@@ -62,6 +63,9 @@ export async function getAllUsageHandler(
     } catch {
       // ignore
     }
+
+    // A chosen API key account is what runs, whatever the CLI is logged in as.
+    liveEmail = readGlobalApiKeyName() ?? liveEmail;
 
     // Synthesize if active account is not in the registry
     const activeInRegistry = savedAccounts.some((a) => a.emailAddress === liveEmail);
@@ -98,7 +102,10 @@ export async function getAllUsageHandler(
       let error: string | null = null;
       let errorKind: string | null = null;
 
-      if (active) {
+      if (account.apiKey) {
+        error = 'An API key has no subscription usage.';
+        errorKind = 'unknown';
+      } else if (active) {
         try {
           const rawUsage = await runCcbUsage(workingDir);
           usage = {

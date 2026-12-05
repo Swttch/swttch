@@ -12,6 +12,8 @@ import {
   LIVE_ACCOUNT_ID, armCooldown, clearCooldown, readCooldownUntil, readUsageSnapshot,
   writeUsageSnapshot, resetUsageStore,
 } from '../features/usage-cache';
+import { readSelectedAccount } from '../features/project-account-store';
+import { readAccountUsage } from '../features/project-account-usage';
 
 interface UsageBucket {
   utilization: number;
@@ -373,6 +375,14 @@ function streamWindowToBucket(window: StreamWindow | undefined): UsageBucket | n
  * full statement of everything known, so a window it omits keeps whatever the last read
  * established rather than being blanked.
  */
+/** The windows a `rate_limit_event` carries, in the shape a usage answer has them. */
+export function streamUsageWindows(unifiedWindows: unknown): Record<string, unknown> {
+  const windows = (unifiedWindows ?? {}) as Record<string, StreamWindow | undefined>;
+  const fiveHour = streamWindowToBucket(windows.five_hour);
+  const sevenDay = streamWindowToBucket(windows.seven_day);
+  return { ...(fiveHour && { five_hour: fiveHour }), ...(sevenDay && { seven_day: sevenDay }) };
+}
+
 export async function ingestRateLimitWindows(unifiedWindows: unknown): Promise<void> {
   if (!unifiedWindows || typeof unifiedWindows !== 'object') return;
   const windows = unifiedWindows as Record<string, StreamWindow | undefined>;
@@ -491,6 +501,27 @@ export async function getUsageHandler(
   // proxy there would send someone to check an internet connection that works fine.
   const env = await resolveEnv(workingDir);
   const proxy = readProxySummary(env);
+
+  // A project with an account of its own is answered per account, never from the caches below (#766).
+  const account = readSelectedAccount(workingDir);
+  if (account) {
+    const read = account.kind === 'subscription' && account.ready ? await readAccountUsage(account.name, workingDir) : null;
+    connections.sendTo(connectionId, MessageType.ACK, {
+      requestId: message.requestId,
+      proxy,
+      ...(read?.usage
+        ? { status: 'ok', usage: read.usage, cached_at: new Date(read.fetchedAt ?? Date.now()).toISOString() }
+        : {
+            status: 'error',
+            usage: null,
+            error_kind: account.kind === 'api_key' ? 'unknown' : account.ready ? 'unknown' : 'auth',
+            error: account.kind === 'api_key'
+              ? 'An API key is in use, which has no subscription usage.'
+              : account.ready ? 'Could not read the usage of this account. Try again in a few minutes.' : 'Sign in to this account.',
+          }),
+    });
+    return;
+  }
 
   if (!force && Date.now() - cachedAt < CACHE_TTL_MS && (cachedUsage !== null || lastErrorInfo !== null)) {
     if (cachedUsage !== null) {

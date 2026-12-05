@@ -1,6 +1,6 @@
 import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 import { useAuthContext } from '@/contexts';
-import { useNavigateToLogin } from '@/hooks';
+import { useReLogin } from './useReLogin';
 import { useTranslation } from '@/i18n';
 
 /**
@@ -14,7 +14,7 @@ import { useTranslation } from '@/i18n';
  */
 export function AuthErrorBanner() {
   const { loggedIn } = useAuthContext();
-  const navigateToLogin = useNavigateToLogin();
+  const { reLogin, dialog } = useReLogin();
   const { t } = useTranslation('chat');
 
   if (loggedIn !== false) return null;
@@ -26,12 +26,13 @@ export function AuthErrorBanner() {
       </span>
       <button
         type="button"
-        onClick={navigateToLogin}
+        onClick={reLogin}
         className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-accent-claude text-white hover:bg-accent-claude-hover transition-colors"
       >
         <ArrowRightOnRectangleIcon className="w-3.5 h-3.5 rtl:-scale-x-100" />
         {t('authError.login')}
       </button>
+      {dialog}
     </div>
   );
 }

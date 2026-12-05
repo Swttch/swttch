@@ -17,6 +17,8 @@ export interface UsageQueryResult {
   errorKind: UsageErrorKind | null;
   /** The proxy the request goes through, or null when it goes out directly. */
   proxy: ProxySummary | null;
+  /** When the numbers were read from the server, if the backend says; they can be older than the request. */
+  cachedAt: Date | null;
 }
 
 export interface RawUsageResponse {
@@ -25,6 +27,7 @@ export interface RawUsageResponse {
   error?: string | null;
   error_kind?: string;
   proxy?: ProxySummary | null;
+  cached_at?: string;
 }
 
 const ERROR_KINDS: ReadonlyArray<UsageErrorKind> = [
@@ -46,6 +49,7 @@ export function normalizeUsage(result: RawUsageResponse): UsageQueryResult {
     // Carried on success too: the panel names the hop whenever it has something to
     // say about a request, not only when one failed.
     proxy: result?.proxy ?? null,
+    cachedAt: result?.cached_at ? new Date(result.cached_at) : null,
   };
 }
 

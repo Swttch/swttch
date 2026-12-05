@@ -2,6 +2,8 @@ import { useAuthContext, useChatStreamContext } from '@/contexts';
 import { LoadedMessageDto, getTextContent } from '../../../types';
 import { LoginCta } from '../LoginCta';
 import { CredentialSourceNotice } from './CredentialSourceNotice';
+import { RegisteredKeyNotice } from './RegisteredKeyNotice';
+import { useProjectAccount } from '@/hooks/queries/useProjectAccount';
 
 interface Props {
   message: LoadedMessageDto;
@@ -21,6 +23,12 @@ export function AuthErrorRenderer(props: Props) {
   const { message } = props;
   const { loggedIn, checkedAt } = useAuthContext();
   const { systemInit } = useChatStreamContext();
+
+  const { accounts } = useProjectAccount();
+  // The API key account the chat runs on, if it is one: then the key the CLI reports as
+  // ANTHROPIC_API_KEY is the one this plugin passed, not one set in a file (#766).
+  const running = accounts.selected ?? accounts.globalApiKey;
+  const registeredKey = running && accounts.apiKeys?.some((n) => n.toLowerCase() === running.toLowerCase()) ? running : null;
 
   const failedAt = message.timestamp ? Date.parse(message.timestamp) : NaN;
   // An unparseable/absent timestamp cannot date the failure, so no auth check can
@@ -45,7 +53,12 @@ export function AuthErrorRenderer(props: Props) {
         <span className="opacity-75 mr-auto">{getTextContent(message)}</span>
         <LoginCta authFailedAt={authFailedAt} />
       </div>
-      {showCredentialSource && <CredentialSourceNotice source={credentialSource} />}
+      {showCredentialSource &&
+        (registeredKey && credentialSource === 'ANTHROPIC_API_KEY' ? (
+          <RegisteredKeyNotice name={registeredKey} />
+        ) : (
+          <CredentialSourceNotice source={credentialSource} />
+        ))}
     </div>
   );
 }

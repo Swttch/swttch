@@ -1,31 +1,58 @@
-import { useCallback } from 'react';
-import { getBridge } from '@/api/bridge/Bridge';
+import { useCallback, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useBridgeContext } from '@/contexts/BridgeContext';
 import { useWorkingDir } from '@/contexts/WorkingDirContext';
-import { MessageType, type ProjectAccountInfo } from '@/shared';
-import { useAccountQuery } from './useAccountQuery';
+import { MessageType, type ProjectAccounts } from '@/shared';
 
-export interface UseProjectAccountResult {
-  /** The account the open project runs with when it has one of its own, else null (it follows the global login). */
-  projectAccount: ProjectAccountInfo | null;
-  /** The open project, or null where none is open (the project selector). */
-  workingDirectory: string | null;
-  /** Take the project's own account away, and refresh what the screen knows about the account. */
-  disconnect: () => Promise<void>;
+interface ProjectAccountsResponse {
+  status?: string;
+  projectAccounts?: ProjectAccounts;
+  error?: string;
 }
 
-/**
- * The open project's own Claude account (#766): what it is, and the way to remove it. Giving the
- * project one is the dialog's job, because that is a flow with a browser in it.
- */
-export function useProjectAccount(): UseProjectAccountResult {
-  const { data, refetch } = useAccountQuery();
+const EMPTY: ProjectAccounts = { entries: [], others: [], selected: null, apiKeys: [], globalApiKey: null, legacy: false };
+
+/** The open project's own accounts (#766): what it lists, which one it runs on, and changing that. */
+export function useProjectAccount() {
+  const { isConnected, send, subscribe } = useBridgeContext();
   const { workingDirectory } = useWorkingDir();
+  const queryClient = useQueryClient();
 
-  const disconnect = useCallback(async () => {
-    if (!workingDirectory) return;
-    await getBridge().request(MessageType.DELETE_PROJECT_ACCOUNT, { workingDir: workingDirectory });
-    await refetch();
-  }, [workingDirectory, refetch]);
+  const query = useQuery<ProjectAccounts, Error>({
+    queryKey: [MessageType.GET_PROJECT_ACCOUNTS, workingDirectory],
+    // With no project open it still answers with the registered keys and the global choice.
+    enabled: isConnected,
+    queryFn: async () => {
+      const result = (await send(MessageType.GET_PROJECT_ACCOUNTS, {
+        workingDir: workingDirectory ?? undefined,
+      })) as ProjectAccountsResponse;
+      if (result?.status === 'ok' && result.projectAccounts) return result.projectAccounts;
+      throw new Error(result?.error ?? 'Failed to load the project accounts');
+    },
+  });
 
-  return { projectAccount: data?.projectAccount ?? null, workingDirectory, disconnect };
+  const refresh = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [MessageType.GET_PROJECT_ACCOUNTS] });
+    void queryClient.invalidateQueries({ queryKey: [MessageType.GET_USAGE] });
+  }, [queryClient]);
+
+  useEffect(() => subscribe(MessageType.ACCOUNTS_CHANGED, refresh), [subscribe, refresh]);
+
+  const run = useCallback(
+    async (type: MessageType, payload: Record<string, unknown>) => {
+      const result = (await send(type, { workingDir: workingDirectory, ...payload })) as ProjectAccountsResponse;
+      if (result?.status !== 'ok') throw new Error(result?.error ?? 'Failed');
+      refresh();
+    },
+    [send, workingDirectory, refresh],
+  );
+
+  const select = useCallback((name: string) => run(MessageType.SELECT_PROJECT_ACCOUNT, { name }), [run]);
+  const remove = useCallback((name: string) => run(MessageType.REMOVE_PROJECT_ACCOUNT, { name }), [run]);
+  const saveApiKey = useCallback(
+    (name: string, key: string) => run(MessageType.SAVE_API_KEY, { name, key }),
+    [run],
+  );
+
+  return { accounts: query.data ?? EMPTY, workingDirectory, select, remove, saveApiKey };
 }

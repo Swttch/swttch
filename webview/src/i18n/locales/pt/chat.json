@@ -279,33 +279,31 @@
         "justNow": "agora mesmo"
       },
       "projectAccount": {
-        "disconnected": "Este projeto agora usa o login global",
-        "connected": "{{name}} agora é a conta padrão deste projeto",
+        "connected": "Este projeto agora usa {{name}}",
+        "pin": "Adicionar a este projeto e usar",
+        "unpin": "Remover deste projeto",
         "dialog": {
-          "manualIntro": "Este computador não consegue iniciar a tela de login a partir daqui. Execute `claude setup-token` uma vez em um terminal e cole o token abaixo.",
+          "intro": "Entre apenas uma vez. Todos os projetos com esta conta compartilham o login; o login global não muda.",
           "start": "Entrar",
-          "tokenLabel": "Token",
-          "saveToken": "Salvar",
-          "invalidToken": "Isso não parece um token do Claude.",
-          "failed": "Não foi possível conectar a conta.",
-          "unknownAccount": "Essa conta não está mais salva.",
-          "connectionLost": "A conexão foi perdida. Tente novamente.",
-          "waitingVerify": "Aguardando você entrar",
-          "mismatch": "O navegador entrou como {{signedIn}}, não como {{account}}. Saia de {{signedIn}} em claude.ai ou troque para {{account}} e tente novamente.",
-          "verifyFailed": "Não foi possível saber com qual conta o navegador entrou. Tente novamente.",
-          "verifyIntro1": "É preciso autenticar para verificar a conta. Entre com esta conta.",
-          "verifyIntro2": "Se entrar com outra conta, a ação é recusada e nada muda.",
-          "approveTitle": "Conta verificada. É necessária uma permissão.",
-          "approveBody": "Aprovar o uso automático da conta neste projeto?",
-          "approveButton": "Aprovar no claude.ai",
-          "entryLink": "Recebeu um código ou token? Informe-o",
-          "entryLabel": "Código ou token",
-          "timedOut": "O login demorou demais e foi interrompido. Toque em Entrar para tentar de novo.",
-          "remaining": "Tempo restante {{time}}"
+          "waiting": "Aguardando você entrar",
+          "mismatch": "O navegador entrou como {{signedIn}}, não como {{account}}. Troque de conta em claude.ai e tente novamente.",
+          "failed": "Não foi possível entrar.",
+          "connectionLost": "A conexão foi perdida. Tente novamente."
         },
-        "pin": "Usar somente neste projeto",
-        "unpin": "Deixar de usar somente neste projeto",
-        "switchDisabled": "Este projeto usa a conta fixada. Trocar o login aqui o mudaria para todos os outros projetos, então a troca está desativada."
+        "sectionProject": "Este projeto",
+        "sectionOthers": "Outras contas",
+        "badgeApiKey": "Chave de API",
+        "needsLogin": "Login necessário",
+        "legacy": "O funcionamento das contas de projeto mudou. Adicione a conta a este projeto novamente para entrar.",
+        "apiKey": {
+          "name": "Nome",
+          "key": "Chave de API",
+          "save": "Salvar",
+          "nameTaken": "Esse nome já é de uma conta com assinatura. Use outro.",
+          "invalidKey": "Isso não parece uma chave de API da Anthropic.",
+          "invalidName": "Esse nome não pode ser usado.",
+          "missing": "Sem chave"
+        }
       }
     },
     "sessionDropdown": {
@@ -635,6 +633,10 @@
         "claudeSettings": "configurações do Claude",
         "pluginSettings": "configurações do plugin"
       }
+    },
+    "registeredKey": {
+      "title": "O servidor rejeitou a chave de API da conta \"{{name}}\"",
+      "advice": "Verifique a chave e adicione-a novamente com o mesmo nome, ou mude para outra conta."
     }
   },
   "diffCard": {

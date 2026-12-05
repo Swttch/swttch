@@ -2,6 +2,7 @@ import { PlusIcon } from '@heroicons/react/24/outline';
 import { useRouter } from '@/router/useRouter';
 import { Route } from '@/router/routes';
 import { useTranslation } from '@/i18n';
+import { useAccounts } from '@/hooks/queries/useAccounts';
 import { AccountList } from './AccountList';
 import { AccountPoolNudge } from './AccountPoolNudge';
 import { ProjectPinProvider } from '@/pages/ChatPage/SessionHeader/AccountSwitcher/ProjectPin';
@@ -9,6 +10,7 @@ import { ProjectPinProvider } from '@/pages/ChatPage/SessionHeader/AccountSwitch
 export function AccountSettings() {
   const { t } = useTranslation('settings');
   const { navigate } = useRouter();
+  const { accounts } = useAccounts();
 
   return (
     <div>
@@ -26,7 +28,7 @@ export function AccountSettings() {
       <AccountPoolNudge />
 
       {/* Each account row ends in a pin that makes the open project run as that account (#766). */}
-      <ProjectPinProvider>
+      <ProjectPinProvider savedAccounts={accounts}>
         <AccountList />
       </ProjectPinProvider>
     </div>

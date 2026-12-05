@@ -9,6 +9,7 @@ import { selectAccountPoolAccount } from '../../features/account-pool-usage';
 import { switchToAccount } from '../../features/account-manager';
 import { accountPoolSelectionRevision, accountPoolRecoveryRevision } from '../../features/account-pool-recovery-store';
 import { restartClaudeSessionProcess } from '../../claude-process';
+import { readProjectList, readSelectedAccount, selectProjectAccount } from '../../features/project-account-store';
 
 const state = vi.hoisted(() => ({ recovery: null as AccountPoolRecovery | null }));
 vi.mock('../../features/account-store', () => ({ readRegistry: vi.fn() }));
@@ -20,6 +21,11 @@ vi.mock('../../features/account-pool-recovery-store', () => ({
   readAccountPoolRecovery: vi.fn(async () => state.recovery),
   writeAccountPoolRecovery: vi.fn(async (_session: string, recovery: AccountPoolRecovery) => { state.recovery = recovery; return true; }),
 }));
+vi.mock('../../features/project-account-store', () => ({
+  readProjectList: vi.fn(() => []), readSelectedAccount: vi.fn(() => null), selectProjectAccount: vi.fn(),
+  hasLogin: vi.fn(() => true), readApiKey: vi.fn(() => null),
+}));
+vi.mock('../../features/project-account-usage', () => ({ readAccountUsage: vi.fn() }));
 vi.mock('../../claude-process', () => ({ restartClaudeSessionProcess: vi.fn() }));
 vi.mock('../getUsage', () => ({ resetUsageCache: vi.fn() }));
 vi.mock('../getAllUsage', () => ({ resetAllUsageCache: vi.fn() }));
@@ -45,6 +51,21 @@ beforeEach(() => {
   vi.spyOn(connections, 'getAccountId').mockReturnValue(null);
 });
 describe('foreground account pool recovery', () => {
+  it('rotates within a project\'s own list and leaves the global login alone', async () => {
+    vi.mocked(readProjectList).mockReturnValueOnce(['a@x.com', 'b@x.com']);
+    vi.mocked(readSelectedAccount).mockReturnValueOnce({ name: 'a@x.com', kind: 'subscription', ready: true });
+    vi.mocked(selectAccountPoolAccount).mockResolvedValueOnce({ accountId: 'b@x.com', resetsAt: null });
+    await prepareAccountPoolRecoveryHandler('tab-a', { type: MessageType.PREPARE_ACCOUNT_POOL_RECOVERY,
+      requestId: 'r', timestamp: 0, payload: { sessionId: 'p', sourceMessageUuid: 'u', workingDir: '/proj' } }, connections, bridge);
+    const [registry, , , limited] = vi.mocked(selectAccountPoolAccount).mock.calls[0];
+    expect(registry.accountPools[0].accountIds).toEqual(['a@x.com', 'b@x.com']);
+    expect(limited).toBe('a@x.com');
+    expect(selectProjectAccount).toHaveBeenCalledWith('/proj', 'b@x.com');
+    expect(switchToAccount).not.toHaveBeenCalled();
+    expect(readRegistry).not.toHaveBeenCalled();
+    expect(restartClaudeSessionProcess).toHaveBeenCalledWith(connections, 'p', process);
+    expect(state.recovery).toMatchObject({ accountId: 'b@x.com', project: true, awaitingLimit: true });
+  });
   it('checks usage before switching and restarting, then grants one continuation', async () => {
     await prepare();
     expect(vi.mocked(selectAccountPoolAccount).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(switchToAccount).mock.invocationCallOrder[0]);

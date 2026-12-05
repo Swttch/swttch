@@ -136,6 +136,8 @@ export async function selectAccountPoolAccount(
   if (ids.length < 2) return null;
   const readings = await Promise.all(ids.map(async accountId => {
     try {
+      // An API key has no subscription windows to run out of.
+      if (registry.accounts[accountId].apiKey) return { accountId, resetsAt: '' };
       return { accountId, resetsAt: accountResetsAt(await fetchUsage(accountId), model) };
     } catch {
       // Auth/network errors are not evidence of exhaustion.

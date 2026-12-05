@@ -19,7 +19,14 @@ vi.mock('../account-store', () => ({
   writeAccountPools: vi.fn(),
   newAccountId: vi.fn(() => 'acc-new'),
 }));
-vi.mock('../../claude', () => ({ Claude: { execAuthed: vi.fn(), applyConfigDir: vi.fn().mockResolvedValue(undefined) } }));
+vi.mock('../project-account-store', () => ({
+  readGlobalApiKeyName: vi.fn(() => null),
+  setGlobalApiKey: vi.fn(),
+  saveApiKey: vi.fn(),
+  readApiKey: vi.fn(() => 'sk-ant-api03-abcdefghijklmnop-WXYZ'),
+  deleteApiKey: vi.fn(),
+}));
+vi.mock('../../claude', () => ({ Claude: { execGlobal: vi.fn(), applyConfigDir: vi.fn().mockResolvedValue(undefined) } }));
 
 import {
   readLiveCredentials,
@@ -37,6 +44,7 @@ import {
   writeAccountPools,
 } from '../account-store';
 import { Claude } from '../../claude';
+import { readGlobalApiKeyName, setGlobalApiKey, deleteApiKey } from '../project-account-store';
 import {
   deleteAccount,
   listAccounts,
@@ -58,7 +66,7 @@ const mockUpsert = vi.mocked(upsertAccount);
 const mockSetCurrent = vi.mocked(setCurrentAccount);
 const mockDeleteFiles = vi.mocked(deleteAccountFiles);
 const mockWritePools = vi.mocked(writeAccountPools);
-const mockExec = vi.mocked(Claude.execAuthed);
+const mockExec = vi.mocked(Claude.execGlobal);
 
 function authStatus(obj: Record<string, unknown>): void {
   mockExec.mockResolvedValue({ stdout: JSON.stringify(obj), stderr: '' });
@@ -111,7 +119,7 @@ describe('saveCurrentAccount', () => {
     // `auth status` is asked about the same project; either one left global would capture the
     // account every other project uses.
     expect(Claude.applyConfigDir).toHaveBeenCalledWith('/work/with-its-own-config-dir');
-    expect(vi.mocked(Claude.execAuthed).mock.calls.at(-1)?.[1]).toBe('/work/with-its-own-config-dir');
+    expect(vi.mocked(Claude.execGlobal).mock.calls.at(-1)?.[1]).toBe('/work/with-its-own-config-dir');
     expect(vi.mocked(Claude.applyConfigDir).mock.invocationCallOrder[0]).toBeLessThan(
       mockReadLive.mock.invocationCallOrder[0],
     );
@@ -253,4 +261,51 @@ it('rechecks cancellation after asynchronous credential preparation', async () =
   mockReadLive.mockImplementationOnce(async () => { valid = false; return ''; });
   await expect(switchToAccount('a', () => valid)).rejects.toThrow('Account recovery canceled');
   expect(mockWriteLive).not.toHaveBeenCalled();
+});
+
+describe('an API key account (#766)', () => {
+  const key: StoredAccount = {
+    id: 'acc-key', emailAddress: 'billing', displayName: null, organizationName: null,
+    subscriptionType: null, authMethod: 'api_key', apiKey: true, createdAt: 1, updatedAt: 1,
+    usageCached: null, usageCachedAt: 0,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockReadRegistry.mockResolvedValue({ current: null, accounts: { 'acc-key': key }, accountPools: [], accountOrder: [] });
+  });
+
+  it('is switched to without touching the CLI login', async () => {
+    await switchToAccount('acc-key');
+    expect(setGlobalApiKey).toHaveBeenCalledWith('billing');
+    expect(mockSetCurrent).toHaveBeenCalledWith('acc-key');
+    expect(mockWriteLive).not.toHaveBeenCalled();
+  });
+
+  it('gives way to the login that is still live without writing over its tokens', async () => {
+    mockReadRegistry.mockResolvedValue({
+      current: 'acc-key', accountPools: [], accountOrder: [],
+      accounts: { 'acc-sub': { ...key, id: 'acc-sub', emailAddress: 'a@x.com', apiKey: undefined, authMethod: 'claudeai' } },
+    });
+    vi.mocked(readGlobalApiKeyName).mockReturnValueOnce('billing');
+    mockReadOauth.mockResolvedValueOnce({ emailAddress: 'a@x.com' });
+    await switchToAccount('acc-sub');
+    expect(setGlobalApiKey).toHaveBeenCalledWith(null);
+    expect(mockWriteLive).not.toHaveBeenCalled();
+  });
+
+  it('is the account in use while chosen', async () => {
+    vi.mocked(readGlobalApiKeyName).mockReturnValueOnce('billing');
+    const result = await listAccounts();
+    expect(result.accounts[0].active).toBe(true);
+    expect(result.activeEmail).toBe('billing');
+    expect(result.accounts[0].apiKeyPreview).toBe('sk-ant-api03-abc…WXYZ');
+    expect(JSON.stringify(result)).not.toContain('defghij');
+  });
+
+  it('takes its key with it when removed', async () => {
+    await deleteAccount('acc-key');
+    expect(deleteApiKey).toHaveBeenCalledWith('billing');
+    expect(mockDeleteFiles).toHaveBeenCalledWith('acc-key');
+  });
 });
