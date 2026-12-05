@@ -82,7 +82,7 @@
 2. **사용자 기계에 없다.** `logrotate`는 리눅스 도구다. macOS에는 `newsyslog`가, Windows에는 아무것도 없다. 세 OS를 지원하므로 OS마다 다른 설정을 만들어야 하고, 그것은 일관성을 얻는 게 아니라 잃는 쪽이다.
 3. **바깥에서 파일을 옮기는 방식이 이 파일이 겪은 바로 그 문제를 다시 만든다.** 프로세스가 열어둔 파일을 밖에서 rename하면 그 프로세스는 이름이 바뀐 파일에 계속 쓴다. `logrotate`의 표준 해법은 `postrotate`에서 SIGHUP을 보내 파일을 다시 열게 하는 것인데, **우리 백엔드의 SIGHUP은 종료 신호다**(`backend/src/server.ts`). 로그를 돌릴 때마다 백엔드가 죽는다. 대안인 `copytruncate`는 복사와 자르기 사이에 쓰인 줄을 잃는다.
 - **console 인터셉트는 원본 함수를 반드시 유지**: JetBrains 모드에서 Kotlin이 stderr를 읽으므로, 원본 `console.error` 등이 stderr로 출력되어야 함
-- **DEBUG 줄은 `console.debug`가 아니라 `logDebug()`로 쓴다**: Node에서 `console.debug`는 stdout으로 나가는데, 백엔드 stdout은 PORT 핸드셰이크 채널이고 Kotlin이 그 줄을 `[Node.js stdout]`으로 IDE 로그에 옮겨 적는다. `logDebug()`는 DEBUG가 꺼져 있으면 **아무것도 호출하지 않으므로** stderr에도, 로그 파일에도, IDE 로그에도 남지 않는다
+- **DEBUG 줄은 `logDebug()`로 쓴다**: DEBUG가 꺼져 있으면 **아무것도 호출하지 않으므로** stdout에도, 로그 파일에도, IDE 로그에도 남지 않는다. 켜져 있으면 `console.debug`(stdout)로 나가고, Kotlin은 PORT 핸드셰이크 뒤의 stdout 줄을 `logger.debug`로 적는다. stderr로 내보내면 IDE가 같은 줄을 `INFO - STDERR`로 적고 우리 서버 로그는 `ERROR`로 적는다 (#723)
 - **비싼 메시지는 만들기 전에 `isDebugEnabled()`로 묻는다**: 스트리밍 이벤트 전문을 문자열로 조립해놓고 필터가 버리면, 버려질 문자열을 토큰마다 만든 셈이 된다
 - **같은 줄을 Kotlin에서 다시 로깅하지 않는다**: IDE는 우리가 stderr에 출력한 것을 이미 `STDERR - ...`로 idea.log에 적는다. `NodeProcessManager`가 같은 줄을 `logger.info`로 또 적으면 모든 줄이 두 벌이 된다 (#477에서 제보된 중복). 클래스가 붙은 사본이 필요한 사람을 위해 `logger.debug`로 남겨뒀다
 - **재진입 방지**: Logger 내부에서 console을 호출하면 무한 재귀가 발생하므로 `isIntercepting` 플래그로 차단

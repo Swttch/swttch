@@ -23,7 +23,7 @@ describe('JetBrainsBridge.request trace lines (#723)', () => {
   /** Sends one request and returns the [DEBUG:bridge.request] lines it printed. */
   function traceLines(level: string): string[] {
     vi.stubEnv('CCG_LOG_LEVEL', level);
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const spy = vi.spyOn(console, 'debug').mockImplementation(() => {});
     const bridge = new JetBrainsBridge();
     const ws = createMockWs();
     bridge.addRpcClient(ws as never);

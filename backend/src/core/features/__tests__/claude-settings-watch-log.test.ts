@@ -27,32 +27,32 @@ describe('the log of a Claude settings change', () => {
   });
 
   /** Reports one change and returns what each console method was given, as text. */
-  async function changeOnce(level: string): Promise<{ log: string; error: string }> {
+  async function changeOnce(level: string): Promise<{ log: string; debug: string }> {
     dir = await mkdtemp(join(tmpdir(), 'ccg-723-'));
     await writeFile(join(dir, 'settings.json'), JSON.stringify({ env: { SOME_KEY: 'value-in-settings' } }));
     vi.stubEnv('CLAUDE_CONFIG_DIR', dir);
     vi.stubEnv('CCG_LOG_LEVEL', level);
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
     const text = (calls: unknown[][]) => calls.map((args) => args.map((a) => JSON.stringify(a)).join(' ')).join('\n');
 
     await new Promise<void>((resolve) => {
       watchClaudeSettingsFile(() => resolve());
       watched.change?.('change', 'settings.json');
     });
-    return { log: text(log.mock.calls), error: text(error.mock.calls) };
+    return { log: text(log.mock.calls), debug: text(debug.mock.calls) };
   }
 
   it('leaves the settings out while debug logging is off', async () => {
     const lines = await changeOnce('log');
 
     expect(lines.log).toContain('Claude settings file changed, broadcasting');
-    expect(lines.log + lines.error).not.toContain('value-in-settings');
+    expect(lines.log + lines.debug).not.toContain('value-in-settings');
   });
 
   it('records the settings while debug logging is on', async () => {
     const lines = await changeOnce('debug');
 
-    expect(lines.error).toContain('value-in-settings');
+    expect(lines.debug).toContain('value-in-settings');
   });
 });

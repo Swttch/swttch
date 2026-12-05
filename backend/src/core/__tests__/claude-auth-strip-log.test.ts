@@ -16,7 +16,7 @@ describe('Claude.authStripEnv log line (#723)', () => {
   /** Strips once and returns the "Stripping inherited auth env" lines it printed. */
   async function stripLines(level: string): Promise<string[]> {
     vi.stubEnv('CCG_LOG_LEVEL', level);
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const spy = vi.spyOn(console, 'debug').mockImplementation(() => {});
     await expect(Claude.authStripEnv()).resolves.toEqual({ CLAUDE_CODE_OAUTH_TOKEN: undefined });
     return spy.mock.calls
       .map((args) => args.join(' '))
