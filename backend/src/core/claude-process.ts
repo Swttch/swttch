@@ -1608,7 +1608,7 @@ export function sendControlRequestToProcess(
       request,
     }) + '\n';
 
-  console.error(
+  logDebug(
     '[node-backend]',
     `Sending control_request "${String(request.subtype)}" to stdin (request_id: ${requestId})`,
   );
