@@ -178,7 +178,7 @@ async function handOverAnswerOrReport(
  * stdin to write the answer to, so until now it dropped it, logged "sent" and left the card
  * standing with nothing happening. Say where the answer has to be given instead.
  */
-function reportUndeliverableAnswer(
+export function reportUndeliverableAnswer(
   connectionId: string,
   sessionId: string,
   connections: ConnectionManager,

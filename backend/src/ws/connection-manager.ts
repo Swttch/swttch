@@ -964,6 +964,22 @@ export class ConnectionManager {
     this.sessionRegistry.get(sessionId)?.openRequests.delete(requestId);
   }
 
+  /** Drop the open elicitation a server reported complete. */
+  forgetElicitation(sessionId: string, serverName: unknown, elicitationId: unknown): void {
+    const open = this.sessionRegistry.get(sessionId)?.openRequests;
+    for (const [requestId, event] of open ?? []) {
+      const request = event.request as Record<string, unknown> | undefined;
+      if (request?.subtype === 'elicitation' && request.mcp_server_name === serverName && request.elicitation_id === elicitationId) {
+        open?.delete(requestId);
+      }
+    }
+  }
+
+  /** The open request [requestId] of [sessionId], if nobody has answered it. */
+  getOpenRequest(sessionId: string, requestId: string): Record<string, unknown> | undefined {
+    return this.sessionRegistry.get(sessionId)?.openRequests.get(requestId);
+  }
+
   /** Whether the CLI of [sessionId] is waiting for a person to answer something. */
   hasOpenRequests(sessionId: string): boolean {
     return (this.sessionRegistry.get(sessionId)?.openRequests.size ?? 0) > 0;

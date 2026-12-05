@@ -42,7 +42,7 @@ import {
   writeSessionGrantSettings,
 } from './features/sessionGrants';
 import { homedir } from 'os';
-import { MessageType, SessionActivity, claudeFolderOf, sessionAllowHolds, type WorkflowTask } from '../shared';
+import { MessageType, SessionActivity, claudeFolderOf, sessionAllowHolds, type WorkflowTask, ANSWERED_CONTROL_REQUEST_SUBTYPES } from '../shared';
 import { ingestRateLimitWindows } from './handlers/getUsage';
 import { SESSION_MCP_AREAS, resolveInstalledSessionMcp, type InstalledSessionMcp } from './session-mcp';
 import { inlineVisualCliConfig } from './inline-visuals/cli-config';
@@ -2042,16 +2042,38 @@ function handleStreamEvent(
     });
   }
 
+  // A request this app has no way to answer is refused at once: the CLI waits for an answer to every request it makes,
+  // so silence would leave the turn running with nothing on screen (#810).
+  const refusedSubtype = unansweredSubtype(event);
+  if (refusedSubtype !== null) {
+    console.error('[node-backend]', `Refusing unsupported control_request "${refusedSubtype}" for ${targetSessionId}`);
+    sendControlResponseToProcess(connections, targetSessionId, {
+      subtype: 'error',
+      request_id: event.request_id,
+      error: `Unsupported control request subtype: ${refusedSubtype}`,
+    });
+  }
+
   // Keep the CLI's open questions so a screen that attaches later can answer them
   // (see SessionRecord.openRequests). Read-only: the event is still forwarded below.
-  if (event.type === 'control_request' && !answeredHere) {
+  if (event.type === 'control_request' && !answeredHere && refusedSubtype === null) {
     connections.rememberOpenRequest(targetSessionId, event);
   } else if (event.type === 'control_cancel_request') {
     connections.forgetOpenRequest(targetSessionId, event.request_id);
+  } else if (event.type === 'system' && event.subtype === 'elicitation_complete') {
+    // The server says the input it asked for has arrived another way (a sign-in in the browser): nothing to ask now.
+    connections.forgetElicitation(targetSessionId, event.mcp_server_name, event.elicitation_id);
   }
 
   // 모든 CLI 이벤트를 있는 그대로 전달 — 타입별 분기/가공 없음
   connections.broadcastToSession(targetSessionId, MessageType.CLI_EVENT, event);
+}
+
+/** The subtype of a `control_request` nothing here will answer, or null for every other event. */
+function unansweredSubtype(event: Record<string, unknown>): string | null {
+  if (event.type !== 'control_request') return null;
+  const subtype = (event.request as Record<string, unknown> | undefined)?.subtype;
+  return typeof subtype === 'string' && !ANSWERED_CONTROL_REQUEST_SUBTYPES.includes(subtype) ? subtype : null;
 }
 
 /**
