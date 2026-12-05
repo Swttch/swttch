@@ -2613,6 +2613,30 @@ describe('peer 세션 메시지의 라이브 표시 (issue #423)', () => {
       });
     });
 
+    it('draws what a hook said after a compaction once, behind the boundary (#808)', () => {
+      const { bridge, emit } = createMockBridge();
+      const { result } = renderHook(() => useChatStream({ bridge }));
+
+      act(() => {
+        emit(MessageType.CLI_EVENT, {
+          type: 'system', subtype: 'hook_response', hook_event: 'SessionStart', hook_name: 'SessionStart:compact', uuid: 'h',
+          stdout: JSON.stringify({ systemMessage: 'a\nb' }),
+        });
+        emit(MessageType.CLI_EVENT, {
+          type: 'system', subtype: 'informational', content: 'SessionStart:compact says: a\nSessionStart:compact says: b',
+        });
+        emit(MessageType.CLI_EVENT, { type: 'system', subtype: 'compact_boundary', uuid: 'c' });
+      });
+
+      expect(result.current.messages.map((m) => m.uuid)).toEqual(['c', 'h']);
+
+      // The next compaction leaves the earlier one's notice where it is.
+      act(() => {
+        emit(MessageType.CLI_EVENT, { type: 'system', subtype: 'compact_boundary', uuid: 'c2' });
+      });
+      expect(result.current.messages.map((m) => m.uuid)).toEqual(['c', 'h', 'c2']);
+    });
+
     it('puts the summary right after the boundary even when the CLI stamped it hours earlier', () => {
       const { bridge, emit } = createMockBridge();
       const { result } = renderHook(() => useChatStream({ bridge }));

@@ -65,3 +65,26 @@ export function placePromptSubmitNotice(messages: LoadedMessageDto[], notice: Lo
   next.splice(unanswered ? messages.length - 1 : messages.length, 0, notice);
   return next;
 }
+
+/**
+ * The CLI also announces what a SessionStart hook said after a compaction, repeating the hook name on every line. The
+ * message is already drawn from the hook's response, as the saved session keeps it, so the announcement is left out.
+ */
+export function repeatsSessionStartNotice(content: string): boolean {
+  return content.startsWith('SessionStart:compact says: ');
+}
+
+/**
+ * A hook that runs for a compaction answers before the CLI announces the boundary, but the saved session records it
+ * after. Move what has just arrived (`early`, by uuid) behind the boundary. Notices of an earlier compaction are
+ * already where they belong and stay there.
+ */
+export function moveCompactNoticesAfter(messages: LoadedMessageDto[], boundaryUuid: string, early: string[]): LoadedMessageDto[] {
+  const boundary = messages.find((message) => message.uuid === boundaryUuid);
+  const waiting = messages.filter((message) => message.uuid !== undefined && early.includes(message.uuid));
+  if (!boundary || waiting.length === 0) return messages;
+  const next = messages.filter((message) => !waiting.includes(message));
+  const moved = waiting.map((message) => ({ ...message, timestamp: boundary.timestamp }));
+  next.splice(next.indexOf(boundary) + 1, 0, ...moved);
+  return next;
+}

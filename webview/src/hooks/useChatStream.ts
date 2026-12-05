@@ -10,7 +10,7 @@ import { MessageType } from '@/shared';
 import { i18n } from '@/i18n';
 import { WorkingDirMissingError } from './WorkingDirMissingError';
 import { parseControlRequestResult } from './controlRequestResult';
-import { placePromptSubmitNotice, placeSessionStartNotice, sessionStartNotice } from './sessionStartNotice';
+import { moveCompactNoticesAfter, placePromptSubmitNotice, placeSessionStartNotice, repeatsSessionStartNotice, sessionStartNotice } from './sessionStartNotice';
 import { SIDE_QUESTION_SUBTYPE } from '../contexts/SideQuestionContext';
 import { isCompactBoundary } from '../pages/ChatPage/transcript/compact';
 import {
@@ -399,6 +399,8 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
   const onStreamStartRef = useRef(onStreamStart);
   const onStreamEndRef = useRef(onStreamEnd);
   const onErrorRef = useRef(onError);
+  /** What SessionStart:compact hooks said before their compaction boundary arrived (#808). */
+  const earlyCompactNoticesRef = useRef<string[]>([]);
   const onSystemMessageRef = useRef(onSystemMessage);
   const onControlRequestResultRef = useRef(onControlRequestResult);
   // A control_request command is in flight. It ends on its control_response,
@@ -1237,18 +1239,21 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
         // the screen reads.
         if (cliEvent.subtype === 'compact_boundary') {
           const metadata = cliEvent.compact_metadata;
+          const boundaryUuid = typeof cliEvent.uuid === 'string' ? cliEvent.uuid : crypto.randomUUID();
           appendMessage({
             type: 'system',
             subtype: 'compact_boundary',
-            uuid: typeof cliEvent.uuid === 'string' ? cliEvent.uuid : crypto.randomUUID(),
+            uuid: boundaryUuid,
             timestamp: typeof cliEvent.timestamp === 'string' ? cliEvent.timestamp : undefined,
             logicalParentUuid: cliEvent.logical_parent_uuid as string | undefined,
             compactMetadata: metadata && typeof metadata === 'object' ? snakeKeysToCamel(metadata as Record<string, unknown>) : undefined,
           } as LoadedMessageDto);
+          const early = earlyCompactNoticesRef.current.splice(0);
+          setMessages((prev) => moveCompactNoticesAfter(prev, boundaryUuid, early));
         }
         // A notice the CLI raises about the session ("Compacted using a summary written while you were away …"):
         // a reopened session draws it as "Claude Code 알림", so the live screen keeps it as an entry as well.
-        if (cliEvent.subtype === 'informational' && typeof cliEvent.content === 'string' && cliEvent.content.trim()) {
+        if (cliEvent.subtype === 'informational' && typeof cliEvent.content === 'string' && cliEvent.content.trim() && !repeatsSessionStartNotice(cliEvent.content)) {
           const notice = {
             type: 'system',
             subtype: 'informational',
@@ -1264,7 +1269,10 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamRetur
           }
         }
         const hookNotice = sessionStartNotice(cliEvent as Record<string, unknown>);
-        if (hookNotice) setMessages((prev) => placeSessionStartNotice(prev, hookNotice));
+        if (hookNotice) {
+          if (cliEvent.hook_name === 'SessionStart:compact') earlyCompactNoticesRef.current.push(hookNotice.uuid as string);
+          setMessages((prev) => placeSessionStartNotice(prev, hookNotice));
+        }
         onSystemMessageRef.current?.(cliEvent as Record<string, unknown>);
         return;
       }
