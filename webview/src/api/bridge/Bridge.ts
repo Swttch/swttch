@@ -129,7 +129,7 @@ export class Bridge {
 
     // 연결 미완료 시 대기 (instanceof 체크 없이 인터페이스 메서드 사용)
     if (!this.connector.isConnected) {
-      console.log('[Bridge] Waiting for connection...');
+      console.debug('[Bridge] Waiting for connection...');
       try {
         await this.connector.ensureReady();
       } catch (error) {
