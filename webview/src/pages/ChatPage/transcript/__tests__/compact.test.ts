@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { LoadedMessageDto } from '../../../../types';
-import { compactDividerFigure, hideCompactOutput, isCliNotice, isCompactBoundary, isCompactSummaryEntry } from '../compact';
+import { compactDividerFigure, hideCompactOutput, cliNoticeText, isCliNotice, isCompactBoundary, isCompactSummaryEntry } from '../compact';
 
 const entry = (fields: Record<string, unknown>) => fields as unknown as LoadedMessageDto;
 
@@ -100,5 +100,14 @@ describe('what a compaction leaves in the record', () => {
   it('knows a notice by what it says', () => {
     expect(isCliNotice(entry({ type: 'system', subtype: 'informational', content: 'Compacted using a summary' }))).toBe(true);
     expect(isCliNotice(entry({ type: 'system', subtype: 'informational', content: '  ' }))).toBe(false);
+  });
+
+  it("knows a hook's message in a saved session, worded as the terminal words it", () => {
+    const saved = (attachment: Record<string, unknown>) => entry({ type: 'attachment', attachment } as never);
+    const notice = saved({ type: 'hook_system_message', hookName: 'SessionStart:startup', content: 'two\nlines' });
+    expect(isCliNotice(notice)).toBe(true);
+    expect(cliNoticeText(notice)).toBe('SessionStart:startup says: two\nlines');
+    expect(isCliNotice(saved({ type: 'hook_system_message', hookName: 'Stop', content: ' ' }))).toBe(false);
+    expect(isCliNotice(saved({ type: 'hook_success', hookName: 'Stop', content: 'x' }))).toBe(false);
   });
 });

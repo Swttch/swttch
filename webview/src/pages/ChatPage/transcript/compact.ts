@@ -17,9 +17,24 @@ export function isCompactSummaryEntry(message: LoadedMessageDto): boolean {
   return message.type === 'user' && !message.isMeta && getTextContent(message).trimStart().startsWith(SUMMARY_OPENING);
 }
 
-/** A notice the CLI raised about the session itself ("Compacted using a summary written while you were away …"). */
+/**
+ * What a notice says, or null when the entry is not one. A notice is either one the CLI raised about the session
+ * itself ("Compacted using a summary written while you were away …"), or the `systemMessage` a hook returned for the
+ * user, which the saved session keeps as a `hook_system_message` attachment (#808). The latter is worded as the
+ * terminal and the live stream word it: "<hook name> says: <message>".
+ */
+export function cliNoticeText(message: LoadedMessageDto): string | null {
+  if (message.type === 'system') {
+    return message.subtype === 'informational' && message.content?.trim() ? message.content : null;
+  }
+  if ((message.type as string) !== 'attachment') return null;
+  const attachment = (message as unknown as { attachment?: { type?: string; content?: unknown; hookName?: unknown } }).attachment;
+  if (attachment?.type !== 'hook_system_message' || typeof attachment.content !== 'string' || !attachment.content.trim()) return null;
+  return typeof attachment.hookName === 'string' ? `${attachment.hookName} says: ${attachment.content}` : attachment.content;
+}
+
 export function isCliNotice(message: LoadedMessageDto): boolean {
-  return message.type === 'system' && message.subtype === 'informational' && Boolean(message.content?.trim());
+  return cliNoticeText(message) !== null;
 }
 
 /** The figure the divider shows: what the compaction saved, or what the conversation held before it. */

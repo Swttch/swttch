@@ -3,7 +3,7 @@ import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import { useTranslation } from '@/i18n';
 import type { LoadedMessageDto } from '../../../types';
 import { formatTokensFor } from '@/utils/workflowFormat';
-import { compactDividerFigure } from './compact';
+import { cliNoticeText, compactDividerFigure } from './compact';
 
 /** The quiet grey of a summary line, as in the tool runs. */
 const QUIET_TEXT = 'text-[var(--tr-muted)]';
@@ -24,7 +24,7 @@ export function CompactDivider({ message }: { message: LoadedMessageDto }) {
   );
 }
 
-/** A notice the CLI raised about the session: a line that opens to what it said. */
+/** A notice from the CLI or from one of the user's hooks: a line that opens to what it said. */
 export function CliNotice({ message }: { message: LoadedMessageDto }) {
   const { t } = useTranslation('chat');
   const [open, setOpen] = useState(false);
@@ -39,7 +39,7 @@ export function CliNotice({ message }: { message: LoadedMessageDto }) {
         <span>{t('transcript.compact.notices', { count: 1 })}</span>
         <ChevronDownIcon className={`h-[0.9rem] w-[0.9rem] flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <div className={`ps-3 text-sm leading-[var(--chat-line-height,1.6)] ${QUIET_TEXT}`}>{message.content}</div>}
+      {open && <div className={`whitespace-pre-wrap break-words ps-3 text-sm leading-[var(--chat-line-height,1.6)] ${QUIET_TEXT}`}>{cliNoticeText(message)}</div>}
     </div>
   );
 }
