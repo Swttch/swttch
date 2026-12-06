@@ -18,6 +18,8 @@ Once a project has a list, the menu shows **This project** and **Other accounts*
 
 The list is the file `.claude-code-gui/accounts.txt` in the project, one account per line. It holds names only, never a password, token or key, so you may commit it. An account that is listed but not signed in on this computer shows **Sign-in needed**; the project does not quietly use your login instead. A sign-in that has expired or been revoked turns into **Sign-in needed** too, and the account menu is where you sign in again or switch. For a subscription account, the sign-in button the chat shows also signs that project account in and leaves the global login alone.
 
+If you change the account during a chat, the next message you send uses the new one. A reply that is still running finishes on the account it started with.
+
 ## When an account reaches its usage limit
 
 In a project with a list, the next account of the list is used, in the order of the file, and the interrupted request continues. The global account pools are not applied there, and your global login does not change. An account that is not signed in is skipped.
