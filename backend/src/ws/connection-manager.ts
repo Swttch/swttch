@@ -139,6 +139,8 @@ interface SessionRecord {
    * process, so a change reaches it only through a restart.
    */
   promptSuggestionEnabled: boolean;
+  /** The account the live CLI's env was given (`accountSpawnKey`), '' for the CLI's own login. */
+  accountSpawnKey: string;
   /**
    * Saved account the LIVE process authenticated as. Credentials are read at spawn
    * from one shared slot, so a switch made for ANOTHER session does not reach this
@@ -1479,6 +1481,7 @@ export class ConnectionManager {
         effortPick: null,
         thinkingDisplay: null,
         promptSuggestionEnabled: true,
+        accountSpawnKey: '',
         accountId: null,
         openRequests: new Map(),
         promptSuggestion: null,
@@ -1511,6 +1514,7 @@ export class ConnectionManager {
     // And the thinking display, pinned the same way.
     if (!proc) session.thinkingDisplay = null;
     if (!proc) session.promptSuggestionEnabled = true;
+    if (!proc) session.accountSpawnKey = '';
     // Same for the account: no process means nothing is authenticated as anyone.
     if (!proc) session.accountId = null;
   }
@@ -1584,6 +1588,15 @@ export class ConnectionManager {
   /** Thinking display the session's live CLI was started with, or null when none was passed. */
   getThinkingDisplay(sessionId: string): string | null {
     return this.sessionRegistry.get(sessionId)?.thinkingDisplay ?? null;
+  }
+
+  setAccountSpawnKey(sessionId: string, key: string): void {
+    const session = this.sessionRegistry.get(sessionId);
+    if (session) session.accountSpawnKey = key;
+  }
+
+  getAccountSpawnKey(sessionId: string): string {
+    return this.sessionRegistry.get(sessionId)?.accountSpawnKey ?? '';
   }
 
   /** Record the `promptSuggestionEnabled` setting the session's live CLI process was started under. */

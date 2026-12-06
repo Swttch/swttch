@@ -5,7 +5,7 @@ import { ccgHomeDir } from '../config/ccg-home';
 import type { ConnectionManager } from '../ws/connection-manager';
 import type { Bridge } from '../bridge/bridge-interface';
 import { Claude } from './claude';
-import { readSelectedAccount } from './features/project-account-store';
+import { accountSpawnKey, readSelectedAccount } from './features/project-account-store';
 import { triggerCliAutoUpdate } from './cli-auto-update';
 import { diagnoseAuthError, authFailureDetail } from './features/auth-diagnosis';
 import { watchReviewBase } from './features/reviewBaseWatch';
@@ -1007,7 +1007,13 @@ export async function ensureClaudeProcess(
       connections.getPromptSuggestionEnabled(targetSessionId) !== promptSuggestionEnabled &&
       connections.isSafeToRestart(targetSessionId) &&
       !peekWorkflowTracker()?.hasRunning(targetSessionId);
-    if (!modeChanged && !effortChanged && !thinkingDisplayChanged && !promptSuggestionChanged) {
+    // The account is given to the CLI at start, so a running one keeps answering as the old account (#766).
+    // Like the setting above, it waits until nothing is in the CLI's hands.
+    const accountChanged =
+      connections.getAccountSpawnKey(targetSessionId) !== accountSpawnKey(workingDir) &&
+      connections.isSafeToRestart(targetSessionId) &&
+      !peekWorkflowTracker()?.hasRunning(targetSessionId);
+    if (!modeChanged && !effortChanged && !thinkingDisplayChanged && !promptSuggestionChanged && !accountChanged) {
       logDebug(
         '[node-backend]',
         `Reusing existing process for session ${targetSessionId} (PID: ${existingSession.process.pid})`,
@@ -1021,6 +1027,7 @@ export async function ensureClaudeProcess(
       modeChanged && `permission mode (${liveMode} -> ${inputMode})`,
       effortChanged && `effort level (${liveEffort} -> ${effortLevel ?? null})`,
       thinkingDisplayChanged && `thinking display (${liveThinkingDisplay} -> ${thinkingDisplay ?? null})`,
+      accountChanged && 'account',
       promptSuggestionChanged && `prompt suggestions (${!promptSuggestionEnabled} -> ${promptSuggestionEnabled})`,
     ].filter(Boolean);
     console.error(
@@ -1178,6 +1185,7 @@ export async function ensureClaudeProcess(
   // process, so a later spawn compares against what this one started under.
   connections.setThinkingDisplay(targetSessionId, thinkingDisplay ?? null);
   connections.setPromptSuggestionEnabled(targetSessionId, promptSuggestionEnabled);
+  connections.setAccountSpawnKey(targetSessionId, accountSpawnKey(workingDir));
   // Remember which saved account this process authenticated as. The credential slot
   // is shared backend-wide, so by the time this session hits a usage limit the
   // registry may name a different account entirely — one another session switched

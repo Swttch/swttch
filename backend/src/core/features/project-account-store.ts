@@ -211,6 +211,15 @@ export function readSelectedAccount(workingDir: string | undefined): SelectedAcc
   return describe(list.find((n) => same(n, wanted)) ?? list[0]);
 }
 
+/**
+ * What a CLI started for [workingDir] gets from its env as its account, or '' for the CLI's own
+ * login. A running CLI keeps it for life, so a different value takes a new process.
+ */
+export function accountSpawnKey(workingDir: string | undefined): string {
+  const account = readSelectedAccount(workingDir);
+  return account ? `${account.kind}:${account.name.toLowerCase()}:${account.ready}` : '';
+}
+
 /** What the account menu shows for [workingDir]. */
 export function readProjectAccounts(workingDir: string | undefined, savedEmails: string[]): ProjectAccounts {
   const list = workingDir ? readProjectList(workingDir) : [];
