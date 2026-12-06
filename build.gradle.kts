@@ -195,6 +195,14 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.39.4 - Separate logins per project, and bug fixes</h3>
+            <ul>
+                <li>Add keeping the Claude login of each project separate (#815, reported by @zergw)</li>
+                <li>Fix the chat hanging when an MCP server asks for input (#812, reported by @johne2310)</li>
+                <li>Fix messages returned by session start hooks not being shown (#813, reported by @TiSiE)</li>
+                <li>Fix browser paste not working on a Remote Development host (#811, reported by @zzolta)</li>
+                <li>Fix webview debug logs being written to idea.log at INFO and growing it (#814, reported by @EndiButler)</li>
+            </ul>
             <h3>0.39.3 - A Claude account and chat location per project, and bug fixes</h3>
             <ul>
                 <li>Add pinning a separate Claude account to each project (#804, reported by @zergw)</li>
