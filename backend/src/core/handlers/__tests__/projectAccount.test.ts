@@ -15,7 +15,8 @@ vi.mock('../../features/project-account-store', () => ({
 }));
 
 import { tmpdir } from 'os';
-import { loginProjectAccountHandler } from '../projectAccount';
+import { loginProjectAccountHandler, removeProjectAccountHandler, selectProjectAccountHandler } from '../projectAccount';
+import { accountPoolSelectionRevision } from '../../features/account-pool-recovery-store';
 import { Claude } from '../../claude';
 import { loginDir, markLogin, selectProjectAccount, unmarkLogin } from '../../features/project-account-store';
 import type { ConnectionManager } from '../../../ws/connection-manager';
@@ -63,5 +64,18 @@ describe('signing a project account in', () => {
     expect(selectProjectAccount).not.toHaveBeenCalled();
     expect(connections.sendTo).toHaveBeenCalledWith('tab', MessageType.ACK,
       expect.objectContaining({ error: 'ACCOUNT_MISMATCH', signedInAs: 'other@x.com' }));
+  });
+});
+
+describe('choosing a project account by hand', () => {
+  it.each([
+    ['picking one', selectProjectAccountHandler],
+    ['removing one', removeProjectAccountHandler],
+  ])('takes priority over a pending automatic switch: %s', async (_label, handler) => {
+    const before = accountPoolSelectionRevision();
+    await handler('tab', {
+      type: MessageType.SELECT_PROJECT_ACCOUNT, requestId: 'r', timestamp: 0, payload: { workingDir: '/proj', name: 'a@x.com' },
+    }, connections, {} as Bridge);
+    expect(accountPoolSelectionRevision()).toBeGreaterThan(before);
   });
 });

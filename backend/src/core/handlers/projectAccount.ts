@@ -13,6 +13,7 @@ import {
   removeFromProject, selectProjectAccount, unmarkLogin,
 } from '../features/project-account-store';
 import { addApiKeyAccount } from '../features/account-manager';
+import { invalidateAccountPoolSelection } from '../features/account-pool-recovery-store';
 import { extractOAuthUrl } from './login';
 
 /**
@@ -70,6 +71,8 @@ async function accountsFor(workingDir: string | undefined) {
 }
 
 async function changed(connections: ConnectionManager, connectionId: string, message: IPCMessage): Promise<void> {
+  // A choice made by hand wins over an account pool lookup that is still running.
+  invalidateAccountPoolSelection();
   const projectAccounts = await accountsFor(payloadOf(message).workingDir);
   ack(connections, connectionId, message, { status: 'ok', projectAccounts });
   connections.broadcastToAll(MessageType.ACCOUNTS_CHANGED, {});
