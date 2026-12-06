@@ -12,7 +12,7 @@ import { readMergedClaudeSettings } from './features/claude-settings';
 import { normalizeSettingValue } from './features/path-settings';
 import { expandHomeDir } from './features/claudeConfigDir';
 import { getStrippableAuthEnvKeys } from './features/claude-settings';
-import { readProjectAccountToken } from './features/project-account-store';
+import { loginDir, readApiKey, readSelectedAccount } from './features/project-account-store';
 import { augmentedPath } from './augmented-path';
 import { attachMcpContainerReclaim } from './mcp-container-reclaimer';
 import { resolveWslCwd } from './wsl-path';
@@ -184,16 +184,37 @@ export class Claude {
 
   /**
    * What every auth-bearing CLI invocation for [workingDir] adds to its env: the inherited OAuth
-   * tokens stripped ({@link authStripEnv}), and, when the project has a dedicated Claude account
-   * (#766), that account's long-lived token as `CLAUDE_CODE_OAUTH_TOKEN`. The token is
-   * applied after the strip so it is the one credential left, and it is never read from or
-   * written to the shared Claude config directory, so the global login stays what it was.
-   * Chat, `auth status` and usage all take this one env, which keeps them on the same account.
+   * tokens stripped ({@link authStripEnv}), and, when the project uses an account of its own
+   * (#766), that account. A subscription account is chosen by the folder its login is stored in,
+   * an API key by the key itself. A project that has to sign in again points at an empty folder,
+   * so the CLI says "not logged in" instead of quietly using the global login.
    */
   static async authEnv(workingDir?: string): Promise<Record<string, string | undefined>> {
     const stripped = await Claude.authStripEnv(workingDir);
-    const token = readProjectAccountToken(workingDir);
-    return token ? { ...stripped, CLAUDE_CODE_OAUTH_TOKEN: token } : stripped;
+    const account = readSelectedAccount(workingDir);
+    if (!account) return stripped;
+    const none = { ...stripped, CLAUDE_CODE_OAUTH_TOKEN: undefined, ANTHROPIC_AUTH_TOKEN: undefined };
+    const key = account.kind === 'api_key' ? readApiKey(account.name) : null;
+    if (key) return { ...none, ANTHROPIC_API_KEY: key };
+    return {
+      ...none,
+      ANTHROPIC_API_KEY: undefined,
+      CLAUDE_SECURESTORAGE_CONFIG_DIR: // A missing key, a legacy pin or an account not signed in must not quietly fall back to the global login.
+      loginDir(account.kind === 'subscription' && account.ready ? account.name : '_signin-needed'),
+    };
+  }
+
+  /**
+   * {@link exec} for questions about the global login (`auth status`): inherited tokens are
+   * stripped as in {@link execAuthed}, but a project's own account is not applied, because the
+   * account details the CLI reports come from the shared config and not from that account (#766).
+   */
+  static async execGlobal(
+    args: string[],
+    workingDir: string | undefined,
+    options: Parameters<typeof Claude.exec>[1] = {},
+  ): ReturnType<typeof Claude.exec> {
+    return Claude.exec(args, { ...options, env: { ...(await Claude.authStripEnv(workingDir)), ...options.env } });
   }
 
   /**

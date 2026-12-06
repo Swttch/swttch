@@ -38,6 +38,8 @@ const mockBridge = {
   connectionStatus: 'connected' as const,
 };
 
+const noProjectList = { accounts: { entries: [], selected: null }, workingDirectory: '/test' };
+vi.mock('@/hooks/queries/useProjectAccount', () => ({ useProjectAccount: () => noProjectList }));
 vi.mock('../contexts/BridgeContext', () => ({
   useBridgeContext: () => mockBridge,
   BridgeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,

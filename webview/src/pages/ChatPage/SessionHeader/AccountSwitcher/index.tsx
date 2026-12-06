@@ -4,20 +4,21 @@ import { useAccounts } from '@/hooks/queries/useAccounts';
 import { useAuthContext } from '@/contexts';
 import { AccountSwitcherMenu } from './AccountSwitcherMenu';
 import { AccountAvatar } from './AccountAvatar';
-import { ProjectPinProvider, usePinnedAccountId } from './ProjectPin';
+import { ProjectPinProvider, useProjectPin } from './ProjectPin';
 import { useTranslation } from '@/i18n';
 
 /**
  * Header "persona" button next to Settings: an avatar showing the active
  * account's initials, opening a quick account-switch dropdown. Hidden until the
- * user is logged in (no account to show). Click-outside closes it, mirroring
+ * user is logged in (no account to show), unless the project lists accounts of its own. Click-outside closes it, mirroring
  * SessionDropdown.
  */
 export function AccountSwitcher() {
   // The pin provider is outside the button and the menu: the dialog that pinning opens must not
   // be torn down when the menu closes (it closes on a click outside it, and the dialog is outside it).
+  const { accounts } = useAccounts();
   return (
-    <ProjectPinProvider>
+    <ProjectPinProvider savedAccounts={accounts}>
       <AccountSwitcherButton />
     </ProjectPinProvider>
   );
@@ -27,7 +28,8 @@ function AccountSwitcherButton() {
   const { t } = useTranslation('chat');
   const { loggedIn } = useAuthContext();
   const { accounts } = useAccounts();
-  const pinnedAccountId = usePinnedAccountId();
+  const pinned = useProjectPin()?.accounts;
+  const selected = pinned?.selected ?? pinned?.globalApiKey ?? null;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -40,12 +42,18 @@ function AccountSwitcherButton() {
     return () => document.removeEventListener('mousedown', onMouseDown);
   }, [open]);
 
-  if (loggedIn !== true) return null;
+  // A listed project keeps the menu while logged out: it is the way to another of its accounts, or to
+  // signing this one in again (#766).
+  if (loggedIn !== true && !pinned?.entries.length) return null;
 
-  // A project pinned to an account runs as that account, whichever saved account is the global
-  // login, so the button shows the pinned one and not the global one (#766).
-  const pinnedAccount = pinnedAccountId ? (accounts.find((a) => a.id === pinnedAccountId) ?? null) : null;
-  const shownAccount = pinnedAccount ?? accounts.find((a) => a.active) ?? null;
+  // A project with its own account runs as that one, whatever the global login is (#766).
+  const shownAccount = selected
+    ? (accounts.find((a) => a.emailAddress.toLowerCase() === selected.toLowerCase()) ?? {
+        id: selected,
+        displayName: null,
+        emailAddress: selected,
+      })
+    : (accounts.find((a) => a.active) ?? null);
 
   return (
     <div className="relative flex-shrink-0" ref={ref}>

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import type { AccountListItem } from '@/shared';
+import type { AccountListItem, ProjectAccounts } from '@/shared';
 import { Route } from '@/router/routes';
 
 const { mockSwitchTo, mockNavigate, mockOpenSettingsAt } = vi.hoisted(() => ({
@@ -8,18 +8,23 @@ const { mockSwitchTo, mockNavigate, mockOpenSettingsAt } = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
   mockOpenSettingsAt: vi.fn(),
 }));
-const { mockDisconnect } = vi.hoisted(() => ({ mockDisconnect: vi.fn() }));
-let projectAccount: { accountId: string; createdAt: number } | null = null;
+const { mockSelect, mockRemove } = vi.hoisted(() => ({
+  mockSelect: vi.fn(),
+  mockRemove: vi.fn(),
+}));
+let project: ProjectAccounts = { entries: [], others: [], selected: null, apiKeys: [], globalApiKey: null, legacy: false };
 let loggedIn: boolean | null = true;
 let accounts: AccountListItem[] = [];
 let activeEmail: string | null = null;
 
 vi.mock('@/contexts', () => ({ useAuthContext: () => ({ loggedIn, refetch: vi.fn() }) }));
 vi.mock('@/hooks/queries/useProjectAccount', () => ({
-  useProjectAccount: () => ({ projectAccount, workingDirectory: '/work/a', disconnect: mockDisconnect }),
+  useProjectAccount: () => ({
+    accounts: project, workingDirectory: '/work/a', select: mockSelect, remove: mockRemove, saveApiKey: vi.fn(),
+  }),
 }));
 vi.mock('../AccountSwitcher/ProjectAccountDialog', () => ({
-  ProjectAccountDialog: ({ account }: { account: { id: string } }) => <div>pin-dialog:{account.id}</div>,
+  ProjectAccountDialog: ({ name }: { name: string }) => <div>sign-in:{name}</div>,
 }));
 vi.mock('@/router/useRouter', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
 vi.mock('@/utils/openSettingsAt', () => ({ openSettingsAt: mockOpenSettingsAt }));
@@ -45,8 +50,9 @@ describe('AccountSwitcher', () => {
     mockSwitchTo.mockReset();
     mockNavigate.mockReset();
     mockOpenSettingsAt.mockReset();
-    mockDisconnect.mockReset();
-    projectAccount = null;
+    mockSelect.mockReset();
+    mockRemove.mockReset();
+    project = { entries: [], others: [], selected: null, apiKeys: [], globalApiKey: null, legacy: false };
     loggedIn = true;
     activeEmail = 'bek@x.com';
     accounts = [acc('acc-1', 'bek@x.com', true, 'Bek'), acc('acc-2', 'io@x.com', false, 'IO')];
@@ -105,48 +111,59 @@ describe('AccountSwitcher', () => {
     expect(mockOpenSettingsAt).toHaveBeenCalledWith(Route.SETTINGS_ACCOUNT);
     expect(mockNavigate).not.toHaveBeenCalled();
   });
-  describe('pinning an account to the project (#766)', () => {
-    it('draws a pin on every row, outline where the project is not pinned', () => {
-      render(<AccountSwitcher />);
-      fireEvent.click(screen.getByTitle('Accounts'));
-      expect(screen.getAllByLabelText('Use only for this project')).toHaveLength(2);
-      expect(screen.queryByLabelText('Stop using only for this project')).toBeNull();
+  describe("a project's own accounts (#766)", () => {
+    const listed = (): ProjectAccounts => ({
+      entries: [{ name: 'io@x.com', kind: 'subscription', ready: true }],
+      others: [{ name: 'bek@x.com', kind: 'subscription', ready: false }],
+      selected: 'io@x.com',
+      apiKeys: [],
+      globalApiKey: null,
+      legacy: false,
     });
 
-    it('opens the dialog for that account from outside the menu, without switching the login', () => {
+    it('keeps the menu while logged out, the way to the other accounts', () => {
+      loggedIn = false;
+      project = listed();
+      render(<AccountSwitcher />);
+      expect(screen.getByTitle('Accounts')).toBeInTheDocument();
+    });
+
+    it('signs in an account added from the global list, without switching the login', () => {
       render(<AccountSwitcher />);
       fireEvent.click(screen.getByTitle('Accounts'));
-      fireEvent.click(screen.getAllByLabelText('Use only for this project')[1]);
-      // The menu closed itself, yet the dialog it asked for is still there, for the pressed row.
-      expect(screen.queryByText('Add account')).toBeNull();
-      expect(screen.getByText('pin-dialog:acc-2')).toBeInTheDocument();
+      fireEvent.click(screen.getAllByLabelText('Add to this project and use')[1]);
+      expect(screen.getByText('sign-in:io@x.com')).toBeInTheDocument();
       expect(mockSwitchTo).not.toHaveBeenCalled();
     });
 
-    it('shows a solid pin on the pinned account only, and does not let the list switch the login', () => {
-      projectAccount = { accountId: 'acc-2', createdAt: 1 };
-      render(<AccountSwitcher />);
-      fireEvent.click(screen.getByTitle('Accounts'));
-      expect(screen.getAllByLabelText('Stop using only for this project')).toHaveLength(1);
-      expect(screen.getAllByLabelText('Use only for this project')).toHaveLength(1);
-      fireEvent.click(screen.getAllByText('IO')[0].closest('button')!);
-      expect(mockSwitchTo).not.toHaveBeenCalled();
-    });
-
-    it('shows the pinned account on the button instead of the global login', () => {
-      projectAccount = { accountId: 'acc-2', createdAt: 1 };
+    it("lists the project's accounts and the others open below, never switching the global login", () => {
+      project = listed();
       render(<AccountSwitcher />);
       expect(screen.getByText('IO')).toBeInTheDocument();
-      expect(screen.queryByText('BE')).toBeNull();
+      fireEvent.click(screen.getByTitle('Accounts'));
+      expect(screen.getByText('This project')).toBeInTheDocument();
+      expect(screen.getByText('Other accounts')).toBeInTheDocument();
+      expect(screen.getByText('bek@x.com')).toBeInTheDocument();
+      fireEvent.click(screen.getByLabelText('Add to this project and use'));
+      expect(screen.getByText('sign-in:bek@x.com')).toBeInTheDocument();
+      expect(mockSwitchTo).not.toHaveBeenCalled();
     });
 
-    it('unpins when the solid pin is pressed', async () => {
-      projectAccount = { accountId: 'acc-2', createdAt: 1 };
-      mockDisconnect.mockResolvedValue(undefined);
+    it('takes an account out of the project', () => {
+      project = listed();
       render(<AccountSwitcher />);
       fireEvent.click(screen.getByTitle('Accounts'));
-      fireEvent.click(screen.getByLabelText('Stop using only for this project'));
-      await waitFor(() => expect(mockDisconnect).toHaveBeenCalledTimes(1));
+      fireEvent.click(screen.getByLabelText('Remove from this project'));
+      expect(mockRemove).toHaveBeenCalledWith('io@x.com');
+    });
+
+    it('lists an API key account like any other and switches to it the same way', async () => {
+      mockSwitchTo.mockResolvedValue(undefined);
+      accounts = [...accounts, { ...acc('acc-3', 'billing', false), authMethod: 'api_key', apiKey: true }];
+      render(<AccountSwitcher />);
+      fireEvent.click(screen.getByTitle('Accounts'));
+      fireEvent.click(screen.getByText('billing'));
+      await waitFor(() => expect(mockSwitchTo).toHaveBeenCalledWith('acc-3'));
     });
   });
 });

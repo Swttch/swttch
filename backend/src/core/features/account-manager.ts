@@ -1,5 +1,4 @@
 import { Claude } from '../claude';
-import { removeProjectAccountsOfAccount } from './project-account-store';
 import type { AccountListItem, AccountPool, AccountsResult, StoredAccount } from '../../shared';
 import {
   readLiveCredentials,
@@ -19,6 +18,7 @@ import {
   writeAccountOrder,
   newAccountId,
 } from './account-store';
+import { deleteApiKey, readApiKey, readGlobalApiKeyName, saveApiKey, setGlobalApiKey } from './project-account-store';
 
 /**
  * High-level multi-account operations: list / save-current / switch / delete.
@@ -40,15 +40,15 @@ interface ClaudeAuthStatus {
 /** Run `claude auth status` for the live account. Null when it fails / not JSON. */
 async function runAuthStatus(workingDir?: string): Promise<ClaudeAuthStatus | null> {
   try {
-    // execAuthed (global context — account management is not project-scoped) so the live
-    // account matches what the chat spawn authenticates as; env-provided API keys are kept.
+    // execGlobal: this asks about the CLI's own login, which a chosen API key account must not
+    // stand in for. Env-provided API keys are kept.
     //
     // The `undefined` is a choice, not an omission, and it now means what it says: `exec`
     // settles CLAUDE_CONFIG_DIR from the working directory it is given, so no working
     // directory resolves to the global value. Before that it resolved to nothing at all,
     // which left whichever project had most recently loaded — so this global-by-design
     // lookup could answer for a project.
-    const { stdout } = await Claude.execAuthed(['auth', 'status', '--json'], workingDir, { timeout: 8000 });
+    const { stdout } = await Claude.execGlobal(['auth', 'status', '--json'], workingDir, { timeout: 8000 });
     // Extract the JSON object from stdout to guard against shell banner noise
     // (e.g. Windows Console banners, .bashrc printf sequences) that can prefix
     // or suffix the actual JSON output.
@@ -72,6 +72,11 @@ async function resolveLiveEmail(
   return str(authStatus?.email) ?? str(oauthAccount?.emailAddress);
 }
 
+/** The start and the last four characters of a key, enough to tell two keys apart. */
+function maskApiKey(key: string | null): string | undefined {
+  return key ? `${key.slice(0, 16)}…${key.slice(-4)}` : undefined;
+}
+
 // ─── List ────────────────────────────────────────────────────────────────────
 
 /**
@@ -82,11 +87,16 @@ export async function listAccounts(): Promise<AccountsResult> {
   const registry = await readRegistry();
   const authStatus = await runAuthStatus();
   const liveOauth = authStatus ? null : await readLiveOauthAccount();
-  const activeEmail = await resolveLiveEmail(authStatus, liveOauth);
+  const apiKeyName = readGlobalApiKeyName();
+  const activeEmail = apiKeyName ?? await resolveLiveEmail(authStatus, liveOauth);
 
   const accounts: AccountListItem[] = Object.values(registry.accounts).map((meta) => ({
     ...meta,
-    active: activeEmail !== null && meta.emailAddress === activeEmail,
+    ...(meta.apiKey && { apiKeyPreview: maskApiKey(readApiKey(meta.emailAddress)) }),
+    // While an API key account is chosen, the CLI's own login is not what runs.
+    active: apiKeyName
+      ? !!meta.apiKey && sameName(meta.emailAddress, apiKeyName)
+      : !meta.apiKey && activeEmail !== null && meta.emailAddress === activeEmail,
   }));
   // The order the user arranged, then registration order (oldest first) for any
   // account they have never moved — so an untouched registry reads as it always
@@ -140,7 +150,7 @@ export async function saveCurrentAccount(workingDir?: string): Promise<StoredAcc
   }
 
   const registry = await readRegistry();
-  const existing = Object.values(registry.accounts).find((a) => a.emailAddress === email);
+  const existing = Object.values(registry.accounts).find((a) => !a.apiKey && a.emailAddress === email);
   const now = Date.now();
 
   const meta: StoredAccount = {
@@ -159,6 +169,48 @@ export async function saveCurrentAccount(workingDir?: string): Promise<StoredAcc
   await writeSnapshot(meta.id, { credentials: blob, oauthAccount });
   await upsertAccount(meta);
   await setCurrentAccount(meta.id);
+  setGlobalApiKey(null); // The captured login is what runs now, not an API key.
+  return meta;
+}
+
+// ─── API keys ───────────────────────────────────────────────────────────────
+
+const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Register an API key as an account of the same list as the logins, so ordering, pools,
+ * switching and removal treat it like any other. [activate] also switches to it.
+ */
+export async function addApiKeyAccount(name: string, key: string, activate: boolean): Promise<StoredAccount> {
+  // A login made outside the plugin is saved first: otherwise nothing in the list could
+  // switch back to it once the key is in use.
+  const live = str((await readLiveOauthAccount())?.emailAddress);
+  const before = await readRegistry();
+  if (live && !Object.values(before.accounts).some((a) => !a.apiKey && a.emailAddress === live)) {
+    const apiKeyName = readGlobalApiKeyName();
+    await saveCurrentAccount().catch(() => undefined);
+    if (apiKeyName) setGlobalApiKey(apiKeyName);
+  }
+
+  const registry = await readRegistry();
+  const existing = Object.values(registry.accounts).find((a) => a.apiKey && sameName(a.emailAddress, name));
+  const now = Date.now();
+  const meta: StoredAccount = {
+    id: existing?.id ?? newAccountId(),
+    emailAddress: existing?.emailAddress ?? name,
+    displayName: null,
+    organizationName: null,
+    subscriptionType: null,
+    authMethod: 'api_key',
+    apiKey: true,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+    usageCached: null,
+    usageCachedAt: 0,
+  };
+  saveApiKey(name, key);
+  await upsertAccount(meta);
+  if (activate) await switchToAccount(meta.id);
   return meta;
 }
 
@@ -181,7 +233,7 @@ async function refreshOutgoingSnapshot(
     if (!email) return;
     const registry = await readRegistry();
     const match = Object.values(registry.accounts).find(
-      (a) => a.emailAddress === email && a.id !== excludeId,
+      (a) => !a.apiKey && a.emailAddress === email && a.id !== excludeId,
     );
     if (!match) return;
     await writeSnapshot(match.id, { credentials: liveBlob, oauthAccount: liveOauth });
@@ -202,6 +254,22 @@ async function switchToAccountUnlocked(id: string, shouldSwitch: () => boolean =
   if (!target) {
     throw new Error('Unknown account.');
   }
+  // An API key replaces no credential: the CLI's login stays where it is, and the spawn passes
+  // the key as ANTHROPIC_API_KEY.
+  if (target.apiKey) {
+    if (!shouldSwitch()) throw new Error('Account recovery canceled');
+    setGlobalApiKey(target.emailAddress);
+    await setCurrentAccount(id);
+    return target;
+  }
+  // Coming back from an API key to the account the CLI is still logged in as: its live tokens
+  // are newer than the saved ones, so nothing is written over them.
+  if (readGlobalApiKeyName() && (await readLiveOauthAccount())?.emailAddress === target.emailAddress) {
+    if (!shouldSwitch()) throw new Error('Account recovery canceled');
+    setGlobalApiKey(null);
+    await setCurrentAccount(id);
+    return target;
+  }
   const snapshot = await readSnapshot(id);
   if (!snapshot) {
     throw new Error('Saved account credentials are unavailable.');
@@ -221,6 +289,7 @@ async function switchToAccountUnlocked(id: string, shouldSwitch: () => boolean =
       await writeLiveOauthAccount(snapshot.oauthAccount);
     }
     await setCurrentAccount(id);
+    setGlobalApiKey(null);
     return target;
   } catch (err) {
     // Roll the live slot back to what it was, best-effort.
@@ -240,9 +309,9 @@ async function switchToAccountUnlocked(id: string, shouldSwitch: () => boolean =
 
 /** Remove a saved account's registry entry and credential snapshot. */
 export async function deleteAccount(id: string): Promise<void> {
+  const target = (await readRegistry()).accounts[id];
+  if (target?.apiKey) deleteApiKey(target.emailAddress);
   await deleteAccountFiles(id);
-  // Projects pinned to this account go back to the global login (#766).
-  removeProjectAccountsOfAccount(id);
 }
 
 // Serialize credential swaps and account-bound process startup in this backend.
@@ -252,8 +321,11 @@ export function withAccount<T>(id: string, action: () => Promise<T>): Promise<T>
     const registry = await readRegistry();
     const target = registry.accounts[id];
     if (!target) throw new Error('Saved account no longer exists');
-    const live = await readLiveOauthAccount();
-    if (registry.current !== id || live?.emailAddress !== target.emailAddress) await switchToAccountUnlocked(id);
+    const apiKeyName = readGlobalApiKeyName();
+    const inUse = target.apiKey
+      ? !!apiKeyName && sameName(apiKeyName, target.emailAddress)
+      : !apiKeyName && (await readLiveOauthAccount())?.emailAddress === target.emailAddress;
+    if (registry.current !== id || !inUse) await switchToAccountUnlocked(id);
     return action();
   });
   accountOperation = operation.then(() => undefined, () => undefined);

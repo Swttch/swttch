@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
-import { useNavigateToLogin } from '@/hooks';
 import { useAuthContext } from '@/contexts';
+import { useReLogin } from '../useReLogin';
 import { useTranslation } from '@/i18n';
 
 interface Props {
@@ -37,7 +37,7 @@ interface Props {
 export function LoginCta(props: Props) {
   const { authFailedAt, className = '' } = props;
   const { t } = useTranslation('chat');
-  const navigateToLogin = useNavigateToLogin();
+  const { reLogin, dialog } = useReLogin();
   const { loggedIn, checkedAt, refetch } = useAuthContext();
   const [isRechecking, setIsRechecking] = useState(false);
 
@@ -55,21 +55,24 @@ export function LoginCta(props: Props) {
       }
       return;
     }
-    navigateToLogin();
+    reLogin();
   };
 
   return (
-    <button
-      type="button"
-      onClick={() => { void handleClick(); }}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-accent-claude text-white transition-opacity ${isSignedIn ? 'opacity-50 hover:opacity-60' : 'opacity-100 hover:bg-accent-claude-hover'} ${className}`}
-    >
-      {isRechecking ? (
-        <span className="w-3.5 h-3.5 border-2 border-border-strong border-t-white rounded-full animate-spin" />
-      ) : (
-        <ArrowRightOnRectangleIcon className="w-3.5 h-3.5 rtl:-scale-x-100" />
-      )}
-      {isSignedIn ? t('loginCta.signed') : t('loginCta.reSign')}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => { void handleClick(); }}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-accent-claude text-white transition-opacity ${isSignedIn ? 'opacity-50 hover:opacity-60' : 'opacity-100 hover:bg-accent-claude-hover'} ${className}`}
+      >
+        {isRechecking ? (
+          <span className="w-3.5 h-3.5 border-2 border-border-strong border-t-white rounded-full animate-spin" />
+        ) : (
+          <ArrowRightOnRectangleIcon className="w-3.5 h-3.5 rtl:-scale-x-100" />
+        )}
+        {isSignedIn ? t('loginCta.signed') : t('loginCta.reSign')}
+      </button>
+      {dialog}
+    </>
   );
 }

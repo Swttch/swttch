@@ -53,9 +53,16 @@ const fixtures = vi.hoisted(() => {
 // section renders nothing.
 vi.mock('@/hooks/queries/useProjectAccount', () => ({
   useProjectAccount: () => ({
-    projectAccount: state.pinnedId ? { accountId: state.pinnedId } : null,
+    accounts: {
+      entries: [],
+      others: [],
+      selected: state.pinnedId ? (fixtures.accounts.find((a) => a.id === state.pinnedId)?.emailAddress ?? null) : null,
+      legacy: false,
+    },
     workingDirectory: state.pinnedId ? '/project' : null,
-    disconnect: vi.fn(),
+    select: vi.fn(),
+    remove: vi.fn(),
+    saveApiKey: vi.fn(),
   }),
 }));
 vi.mock('@/router/useRouter', () => ({

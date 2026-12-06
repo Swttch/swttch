@@ -8,6 +8,8 @@ import { getAdapter } from '@/adapters';
 import { useSessionContext } from '@/contexts/SessionContext';
 import { useAuthContext } from '@/contexts';
 import { LoginUrlModal } from './LoginUrlModal';
+import { useProjectAccount } from '@/hooks/queries/useProjectAccount';
+import { ApiKeyForm } from '@/pages/ChatPage/SessionHeader/AccountSwitcher/ApiKeyForm';
 import { MessageType } from '@/shared';
 import { useTranslation } from '@/i18n';
 
@@ -30,6 +32,13 @@ export function SwitchAccountPage(props: Props) {
 
   const { workingDirectory } = useSessionContext();
   const { refetch } = useAuthContext();
+  const { saveApiKey } = useProjectAccount();
+
+  const handleSaveApiKey = async (name: string, key: string) => {
+    await saveApiKey(name, key);
+    await refetch();
+    returnHome();
+  };
   const [loadingMethod, setLoadingMethod] = useState<LoginMethod | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
@@ -186,6 +195,24 @@ export function SwitchAccountPage(props: Props) {
           <p className="text-xs text-text-tertiary mt-1.5">
             {t('console.description')}
           </p>
+
+          <div className="mt-5">
+            <ApiKeyForm
+              onSave={handleSaveApiKey}
+              title={t('apiKey.label')}
+              description={t('apiKey.description')}
+              trigger={(open) => (
+                <button
+                  onClick={open}
+                  disabled={loadingMethod !== null}
+                  className="w-full py-3 rounded-lg bg-surface-overlay border border-border-default hover:bg-surface-tooltip disabled:opacity-60 disabled:cursor-not-allowed text-text-primary font-semibold text-sm transition-colors"
+                >
+                  {t('apiKey.label')}
+                </button>
+              )}
+            />
+            <p className="text-xs text-text-tertiary mt-1.5">{t('apiKey.description')}</p>
+          </div>
 
           <button
             onClick={() => { void handleOpenProviderDocs(); }}

@@ -6,7 +6,9 @@ import { LoadedMessageType, toInstance } from '../../../../dto/common';
 // AuthErrorRenderer reads the auth context; without a provider it throws. Mock the
 // context (as LoginCta's own test does) so the renderer can be unit-tested in
 // isolation, with the login state and its check time driven per test.
-const { authState, ctaProps, streamState, originState } = vi.hoisted(() => ({
+const { authState, ctaProps, streamState, originState, keyState } = vi.hoisted(() => ({
+  // The account the chat runs on, as the backend lists it (#766).
+  keyState: { globalApiKey: null as string | null },
   authState: { loggedIn: false as boolean | null, checkedAt: 0 },
   ctaProps: { authFailedAt: undefined as number | undefined },
   // The CLI's `system/init` as the webview holds it. `apiKeySource` is the field
@@ -20,6 +22,12 @@ const { authState, ctaProps, streamState, originState } = vi.hoisted(() => ({
 // a react-query client, neither of which this unit test has a use for.
 vi.mock('@/hooks/queries/useEnvVarOriginsQuery', () => ({
   useEnvVarOriginsQuery: () => ({ data: originState.data }),
+}));
+
+vi.mock('@/hooks/queries/useProjectAccount', () => ({
+  useProjectAccount: () => ({
+    accounts: { selected: null, globalApiKey: keyState.globalApiKey, apiKeys: ['billing'] },
+  }),
 }));
 
 vi.mock('@/contexts', () => ({
@@ -65,6 +73,7 @@ describe('AuthErrorRenderer', () => {
     ctaProps.authFailedAt = undefined;
     streamState.systemInit = null;
     originState.data = undefined;
+    keyState.globalApiKey = null;
   });
 
   it('renders the error text', () => {
@@ -166,6 +175,14 @@ describe('AuthErrorRenderer', () => {
       // Both the title and the hint interpolate the source, so the name appears twice.
       expect(screen.getAllByText(/ANTHROPIC_API_KEY/).length).toBeGreaterThan(0);
       expect(screen.getByText(/The server rejected ANTHROPIC_API_KEY/)).toBeInTheDocument();
+    });
+
+    it('names the API key account when the rejected key is the one this plugin passed (#766)', () => {
+      keyState.globalApiKey = 'billing';
+      streamState.systemInit = { apiKeySource: 'ANTHROPIC_API_KEY' };
+      render(<AuthErrorRenderer message={authErrorMessage()} />);
+      expect(screen.getByText(/rejected the API key of the account "billing"/)).toBeInTheDocument();
+      expect(screen.queryByText(/The server rejected ANTHROPIC_API_KEY/)).toBeNull();
     });
 
     it('stays silent when the CLI used the stored login', () => {

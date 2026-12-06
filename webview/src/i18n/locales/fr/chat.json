@@ -279,33 +279,31 @@
         "justNow": "à l'instant"
       },
       "projectAccount": {
-        "disconnected": "Ce projet utilise désormais la connexion globale",
-        "connected": "{{name}} est désormais le compte par défaut de ce projet",
+        "connected": "Ce projet utilise maintenant {{name}}",
+        "pin": "Ajouter à ce projet et utiliser",
+        "unpin": "Retirer de ce projet",
         "dialog": {
-          "manualIntro": "Cet ordinateur ne peut pas lancer l'écran de connexion d'ici. Exécutez une fois `claude setup-token` dans un terminal et collez le jeton ci-dessous.",
+          "intro": "Connectez-vous une seule fois. Tous les projets contenant ce compte partagent la connexion ; la connexion globale reste inchangée.",
           "start": "Se connecter",
-          "tokenLabel": "Jeton",
-          "saveToken": "Enregistrer",
-          "invalidToken": "Cela ne ressemble pas à un jeton Claude.",
-          "failed": "Impossible de connecter le compte.",
-          "unknownAccount": "Ce compte n'est plus enregistré.",
-          "connectionLost": "La connexion a été perdue. Réessayez.",
-          "waitingVerify": "En attente de votre connexion",
-          "mismatch": "Le navigateur s'est connecté en tant que {{signedIn}}, pas {{account}}. Déconnectez {{signedIn}} sur claude.ai ou passez à {{account}}, puis réessayez.",
-          "verifyFailed": "Impossible de savoir avec quel compte le navigateur s'est connecté. Réessayez.",
-          "verifyIntro1": "Une authentification est nécessaire pour vérifier le compte. Connectez-vous avec ce compte.",
-          "verifyIntro2": "Avec un autre compte, c'est refusé et rien ne change.",
-          "approveTitle": "Compte vérifié. Une autorisation est nécessaire.",
-          "approveBody": "Approuver l'utilisation automatique du compte dans ce projet ?",
-          "approveButton": "Approuver sur claude.ai",
-          "entryLink": "Vous avez un code ou un jeton ? Saisissez-le",
-          "entryLabel": "Code ou jeton",
-          "timedOut": "La connexion a pris trop de temps et a été interrompue. Appuyez sur « Se connecter » pour réessayer.",
-          "remaining": "Temps restant {{time}}"
+          "waiting": "En attente de votre connexion",
+          "mismatch": "Le navigateur s’est connecté avec {{signedIn}}, pas {{account}}. Changez de compte sur claude.ai puis réessayez.",
+          "failed": "Connexion impossible.",
+          "connectionLost": "La connexion a été perdue. Réessayez."
         },
-        "pin": "Utiliser uniquement pour ce projet",
-        "unpin": "Ne plus utiliser uniquement pour ce projet",
-        "switchDisabled": "Ce projet utilise son compte épinglé. Changer la connexion ici la changerait pour tous les autres projets, le changement est donc désactivé."
+        "sectionProject": "Ce projet",
+        "sectionOthers": "Autres comptes",
+        "badgeApiKey": "Clé API",
+        "needsLogin": "Connexion requise",
+        "legacy": "Le fonctionnement des comptes de projet a changé. Ajoutez de nouveau le compte à ce projet pour vous connecter.",
+        "apiKey": {
+          "name": "Nom",
+          "key": "Clé API",
+          "save": "Enregistrer",
+          "nameTaken": "Ce nom désigne déjà un compte d’abonnement. Choisissez-en un autre.",
+          "invalidKey": "Cela ne ressemble pas à une clé API Anthropic.",
+          "invalidName": "Ce nom ne peut pas être utilisé.",
+          "missing": "Clé absente"
+        }
       }
     },
     "sessionDropdown": {
@@ -635,6 +633,10 @@
         "claudeSettings": "paramètres Claude",
         "pluginSettings": "paramètres du plugin"
       }
+    },
+    "registeredKey": {
+      "title": "Le serveur a refusé la clé API du compte « {{name}} »",
+      "advice": "Vérifiez la clé et ajoutez-la de nouveau sous le même nom, ou changez de compte."
     }
   },
   "diffCard": {

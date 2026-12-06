@@ -106,6 +106,7 @@ export const EmptyState = () => {
                   allDone={onboarding.allDone}
                   onDismiss={onboarding.dismiss}
                 />
+                {onboarding.signInDialog}
               </div>
             ) : (
               <>

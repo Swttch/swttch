@@ -279,33 +279,31 @@
         "justNow": "방금 전"
       },
       "projectAccount": {
-        "disconnected": "이 프로젝트가 전역 로그인을 따릅니다",
-        "connected": "{{name}}을(를) 이 프로젝트의 기본 계정으로 설정했습니다",
+        "connected": "이 프로젝트가 이제 {{name}} 계정을 씁니다",
+        "pin": "이 프로젝트에 추가하고 사용",
+        "unpin": "이 프로젝트에서 빼기",
         "dialog": {
-          "manualIntro": "이 컴퓨터에서는 앱이 로그인 화면을 직접 열 수 없어요. 터미널에서 `claude setup-token`을 한 번 실행하고, 나온 토큰을 아래에 붙여 넣어 주세요.",
+          "intro": "한 번만 로그인하면 됩니다. 이 계정을 목록에 둔 모든 프로젝트가 로그인을 함께 쓰고, 전역 로그인은 그대로입니다.",
           "start": "로그인",
-          "tokenLabel": "토큰",
-          "saveToken": "저장",
-          "invalidToken": "Claude 토큰 형식이 아니에요.",
-          "failed": "계정을 연결하지 못했어요.",
-          "unknownAccount": "이 계정은 더 이상 저장되어 있지 않아요.",
-          "connectionLost": "연결이 끊겼어요. 다시 시도해 주세요.",
-          "waitingVerify": "로그인을 기다리고 있어요",
-          "mismatch": "브라우저가 {{account}}이(가) 아니라 {{signedIn}}(으)로 로그인했어요. claude.ai에서 {{signedIn}}을(를) 로그아웃하거나 {{account}}(으)로 바꾼 뒤 다시 시도해 주세요.",
-          "verifyFailed": "브라우저가 어느 계정으로 로그인했는지 확인하지 못했어요. 다시 시도해 주세요.",
-          "verifyIntro1": "계정 확인을 위해 인증이 필요해요.\n이 계정으로 로그인해 주세요.",
-          "verifyIntro2": "다른 계정으로 로그인하면 거절되고,\n아무것도 바뀌지 않아요.",
-          "approveTitle": "계정을 확인했어요. 권한 승인이 필요해요.",
-          "approveBody": "이 프로젝트에서 계정의 자동 적용 권한을 승인할까요?",
-          "approveButton": "claude.ai 에서 승인하기",
-          "entryLink": "코드나 토큰을 받으셨나요? 입력하기",
-          "entryLabel": "코드 또는 토큰",
-          "timedOut": "로그인이 너무 오래 걸려 중단했어요. 다시 하려면 로그인을 눌러 주세요.",
-          "remaining": "남은 시간 {{time}}"
+          "waiting": "로그인을 기다리고 있어요",
+          "mismatch": "브라우저가 {{account}} 계정이 아니라 {{signedIn}} 계정으로 로그인했어요. claude.ai에서 계정을 바꾼 뒤 다시 시도해 주세요.",
+          "failed": "로그인하지 못했어요.",
+          "connectionLost": "연결이 끊겼어요. 다시 시도해 주세요."
         },
-        "pin": "이 프로젝트 전용으로 쓰기",
-        "unpin": "이 프로젝트 전용 해제",
-        "switchDisabled": "이 프로젝트는 고정한 계정을 쓰고 있습니다. 여기서 로그인 계정을 바꾸면 다른 프로젝트도 바뀌므로 전환은 꺼져 있습니다."
+        "sectionProject": "이 프로젝트",
+        "sectionOthers": "다른 계정",
+        "badgeApiKey": "API 키",
+        "needsLogin": "로그인 필요",
+        "legacy": "프로젝트 계정 방식이 바뀌었어요. 계정을 이 프로젝트에 다시 추가해 로그인해 주세요.",
+        "apiKey": {
+          "name": "이름",
+          "key": "API 키",
+          "save": "저장",
+          "nameTaken": "이미 구독 계정으로 쓰는 이름이에요. 다른 이름을 적어 주세요.",
+          "invalidKey": "Anthropic API 키 형식이 아니에요.",
+          "invalidName": "쓸 수 없는 이름이에요.",
+          "missing": "키 없음"
+        }
       }
     },
     "sessionDropdown": {
@@ -634,6 +632,10 @@
         "claudeSettings": "Claude 설정",
         "pluginSettings": "플러그인 설정"
       }
+    },
+    "registeredKey": {
+      "title": "서버가 \"{{name}}\" 계정의 API 키를 거부했습니다",
+      "advice": "키를 확인해 같은 이름으로 다시 추가하거나, 다른 계정으로 전환하세요."
     }
   },
   "diffCard": {

@@ -22,6 +22,8 @@ export interface StoredAccount {
   subscriptionType: string | null;
   /** Auth method from `claude auth status` (e.g. "claudeai", "console"). */
   authMethod: string | null;
+  /** True for an account that is a registered API key; `emailAddress` is then the name it was given. */
+  apiKey?: boolean;
   /** Epoch ms when the snapshot was first captured. */
   createdAt: number;
   /** Epoch ms when the snapshot was last refreshed. */
@@ -47,19 +49,35 @@ export interface AccountPool {
   updatedAt: number;
 }
 
-/**
- * The account a project is pinned to (#766), as the webview sees it: which saved account, and
- * when it was pinned. The token that makes it work never leaves the backend.
- */
-export interface ProjectAccountInfo {
-  /** The saved account (`StoredAccount.id`) the project is pinned to. */
-  accountId: string;
-  /** Epoch ms when the project was pinned. */
-  createdAt: number;
+export type ProjectAccountKind = 'subscription' | 'api_key';
+
+/** One account of a project (#766). A credential never leaves the backend. */
+export interface ProjectAccountEntry {
+  /** A line of the project's accounts.txt: an email, or the name an API key was registered under. */
+  name: string;
+  kind: ProjectAccountKind;
+  /** False for a subscription account that has not signed in on this computer. */
+  ready: boolean;
+}
+
+export interface ProjectAccounts {
+  /** The lines of the project's accounts.txt. Empty: the project follows the global login. */
+  entries: ProjectAccountEntry[];
+  /** Accounts known to this computer that the project does not list. */
+  others: ProjectAccountEntry[];
+  selected: string | null;
+  /** Names of every registered API key. */
+  apiKeys: string[];
+  /** The API key projects without a list run on, or null. The CLI's own login is unaffected. */
+  globalApiKey: string | null;
+  /** The project holds a v0.39.3 token and has to sign in again. */
+  legacy: boolean;
 }
 
 /** A StoredAccount plus whether it is the account currently live in the CLI. */
 export interface AccountListItem extends StoredAccount {
+  /** An API key account's key with its middle hidden; the whole key never leaves the backend. */
+  apiKeyPreview?: string;
   /** True when this account's email matches the live `claude auth status` email. */
   active: boolean;
 }
@@ -115,6 +133,8 @@ export interface AccountPoolRecovery {
   awaitingLimit: boolean;
   continuationSent?: boolean;
   usageLookupFailed?: boolean;
+  /** The switch was within a project's own list (#766): `accountId` is the listed name. */
+  project?: boolean;
 }
 export interface AccountPoolRecoveryResult {
   recovery: AccountPoolRecovery | null;

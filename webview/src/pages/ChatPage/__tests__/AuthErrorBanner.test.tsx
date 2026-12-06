@@ -10,6 +10,10 @@ vi.mock('@/contexts', () => ({
   useAuthContext: () => ({ loggedIn: authState.loggedIn, refetch: vi.fn() }),
 }));
 
+vi.mock('@/hooks/queries/useProjectAccount', () => ({
+  useProjectAccount: () => ({ accounts: { selected: null, apiKeys: [] } }),
+}));
+
 vi.mock('@/hooks', () => ({
   useNavigateToLogin: () => mockNavigateToLogin,
 }));

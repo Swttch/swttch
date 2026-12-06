@@ -279,33 +279,31 @@
         "justNow": "剛剛"
       },
       "projectAccount": {
-        "disconnected": "此專案現在使用全域登入",
-        "connected": "已將 {{name}} 設為此專案的預設帳號",
+        "connected": "此專案現在使用 {{name}}",
+        "pin": "加入此專案並使用",
+        "unpin": "從此專案移除",
         "dialog": {
-          "manualIntro": "這台電腦無法從這裡啟動登入畫面。請在終端機執行一次 `claude setup-token`，並將得到的權杖貼到下方。",
+          "intro": "只需登入一次。列出該帳戶的所有專案共用此登入，全域登入維持不變。",
           "start": "登入",
-          "tokenLabel": "權杖",
-          "saveToken": "儲存",
-          "invalidToken": "這看起來不是 Claude 權杖。",
-          "failed": "無法連接該帳號。",
-          "unknownAccount": "該帳號已不再儲存。",
-          "connectionLost": "連線已中斷。請再試一次。",
-          "waitingVerify": "正在等待你登入",
-          "mismatch": "瀏覽器登入的是 {{signedIn}}，而不是 {{account}}。請在 claude.ai 上登出 {{signedIn}} 或切換到 {{account}}，然後再試一次。",
-          "verifyFailed": "無法確定瀏覽器登入的是哪個帳號。請再試一次。",
-          "verifyIntro1": "需要透過驗證來確認帳號。請使用此帳號登入。",
-          "verifyIntro2": "如果使用其他帳號登入，將被拒絕，且不會有任何變更。",
-          "approveTitle": "帳號已確認。需要核准權限。",
-          "approveBody": "是否核准此專案自動使用該帳號？",
-          "approveButton": "在 claude.ai 上核准",
-          "entryLink": "已有授權碼或權杖？點擊輸入",
-          "entryLabel": "授權碼或權杖",
-          "timedOut": "登入耗時過長，已停止。請點擊「登入」重試。",
-          "remaining": "剩餘時間 {{time}}"
+          "waiting": "正在等待登入",
+          "mismatch": "瀏覽器登入的是 {{signedIn}}，不是 {{account}}。請在 claude.ai 切換帳戶後再試一次。",
+          "failed": "無法登入。",
+          "connectionLost": "連線已中斷，請再試一次。"
         },
-        "pin": "僅用於此專案",
-        "unpin": "取消僅用於此專案",
-        "switchDisabled": "此專案使用已固定的帳號。在這裡切換登入會同時改變所有其他專案，因此已關閉切換。"
+        "sectionProject": "此專案",
+        "sectionOthers": "其他帳戶",
+        "badgeApiKey": "API 金鑰",
+        "needsLogin": "需要登入",
+        "legacy": "專案帳戶的方式已變更。請將帳戶重新加入此專案並登入。",
+        "apiKey": {
+          "name": "名稱",
+          "key": "API 金鑰",
+          "save": "儲存",
+          "nameTaken": "此名稱已用於訂閱帳戶，請改用其他名稱。",
+          "invalidKey": "這不像是 Anthropic API 金鑰。",
+          "invalidName": "此名稱無法使用。",
+          "missing": "缺少金鑰"
+        }
       }
     },
     "sessionDropdown": {
@@ -634,6 +632,10 @@
         "claudeSettings": "Claude 設定",
         "pluginSettings": "外掛設定"
       }
+    },
+    "registeredKey": {
+      "title": "伺服器拒絕了帳戶「{{name}}」的 API 金鑰",
+      "advice": "請檢查金鑰後以相同名稱重新新增，或切換到其他帳戶。"
     }
   },
   "diffCard": {

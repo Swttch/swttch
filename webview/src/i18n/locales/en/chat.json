@@ -279,33 +279,31 @@
         "justNow": "just now"
       },
       "projectAccount": {
-        "disconnected": "This project now uses the global login",
-        "connected": "{{name}} is now this project's default account",
+        "connected": "This project now uses {{name}}",
+        "pin": "Add to this project and use",
+        "unpin": "Remove from this project",
         "dialog": {
-          "manualIntro": "This computer cannot start the sign-in screen from here. Run `claude setup-token` in a terminal once and paste the token below.",
+          "intro": "Sign in once. Every project that lists this account shares the sign-in; the global login stays as it is.",
           "start": "Sign in",
-          "tokenLabel": "Token",
-          "saveToken": "Save",
-          "invalidToken": "That does not look like a Claude token.",
-          "failed": "Could not connect the account.",
-          "unknownAccount": "That account is no longer saved.",
-          "connectionLost": "The connection was lost. Try again.",
-          "waitingVerify": "Waiting for you to sign in",
-          "mismatch": "The browser signed in as {{signedIn}}, not {{account}}. Sign out of {{signedIn}} on claude.ai or switch to {{account}}, then try again.",
-          "verifyFailed": "Could not tell which account the browser signed in as. Try again.",
-          "verifyIntro1": "Authentication is needed to check the account. Sign in as this account.",
-          "verifyIntro2": "If you sign in as another account, it is refused and nothing changes.",
-          "approveTitle": "Account checked. Permission is needed.",
-          "approveBody": "Approve this project's automatic use of the account?",
-          "approveButton": "Approve on claude.ai",
-          "entryLink": "Received a code or token? Enter it",
-          "entryLabel": "Code or token",
-          "timedOut": "The sign-in took too long and was stopped. Press Sign in to try again.",
-          "remaining": "Time left {{time}}"
+          "waiting": "Waiting for you to sign in",
+          "mismatch": "The browser signed in as {{signedIn}}, not {{account}}. Switch accounts on claude.ai and try again.",
+          "failed": "Could not sign in.",
+          "connectionLost": "The connection was lost. Try again."
         },
-        "pin": "Use only for this project",
-        "unpin": "Stop using only for this project",
-        "switchDisabled": "This project uses its pinned account. Switching the login here would change it for every other project, so it is off."
+        "sectionProject": "This project",
+        "sectionOthers": "Other accounts",
+        "badgeApiKey": "API key",
+        "needsLogin": "Sign-in needed",
+        "legacy": "The way project accounts work has changed. Add the account to this project again to sign in.",
+        "apiKey": {
+          "name": "Name",
+          "key": "API key",
+          "save": "Save",
+          "nameTaken": "That name is already a subscription account. Use another name.",
+          "invalidKey": "That does not look like an Anthropic API key.",
+          "invalidName": "That name cannot be used.",
+          "missing": "No key"
+        }
       }
     },
     "sessionDropdown": {
@@ -639,6 +637,10 @@
         "claudeSettings": "Claude settings",
         "pluginSettings": "plugin settings"
       }
+    },
+    "registeredKey": {
+      "title": "The server rejected the API key of the account \"{{name}}\"",
+      "advice": "Check the key and add it again under the same name, or switch to another account."
     }
   },
   "diffCard": {

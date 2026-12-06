@@ -32,5 +32,9 @@
     "description": "Claude is opening your browser to sign in. If it didn't open automatically, use the button below.",
     "openButton": "Open sign-in page",
     "revealCode": "Received a code in your browser? Enter it"
+  },
+  "apiKey": {
+    "label": "Add with an API key",
+    "description": "Already have an ANTHROPIC_API_KEY?"
   }
 }

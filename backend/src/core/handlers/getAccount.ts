@@ -3,7 +3,7 @@ import type { Bridge } from '../../bridge/bridge-interface';
 import type { IPCMessage } from '../types';
 import { Claude } from '../claude';
 import { MessageType } from '../../shared';
-import { readProjectAccountInfo } from '../features/project-account-store';
+import { readSelectedAccount, unmarkLogin } from '../features/project-account-store';
 
 interface ClaudeAuthStatus {
   loggedIn?: boolean;
@@ -56,10 +56,20 @@ type AuthStatusResolution =
 
 async function runClaudeAuthStatus(workingDir?: string): Promise<AuthStatusResolution> {
   try {
-    // execAuthed so the reported login state reflects the same credentials the chat spawn
+    // execGlobal so the reported login state reflects the same credentials the chat spawn
     // uses (inherited OAuth tokens stripped identically); env-provided API keys are kept.
-    const { stdout } = await Claude.execAuthed(['auth', 'status'], workingDir, { timeout: 8000 });
+    // On an account of the project's own (or an API key) the CLI is asked as the chat runs: a user
+    // with no global login is still logged in there, and a project account waiting for its sign-in
+    // is logged out however the global login stands (#766).
+    const selected = readSelectedAccount(workingDir);
+    const run = selected ? Claude.execAuthed : Claude.execGlobal;
+    const { stdout } = await run.call(Claude, ['auth', 'status'], workingDir, { timeout: 8000 });
     const status = parseAuthStatus(stdout);
+    if (status?.loggedIn && selected?.kind === 'subscription' && selected.ready) {
+      // The CLI takes who is signed in from the settings file every account shares, so under a
+      // project account it names the global one. The login itself is the listed account's.
+      return { determined: true, status: { ...status, email: selected.name, orgId: null, orgName: null } };
+    }
     return status ? { determined: true, status } : { determined: false };
   } catch (err) {
     // A logged-out account exits non-zero yet still prints `{"loggedIn":false}`;
@@ -102,12 +112,18 @@ export async function getAccountHandler(
     return;
   }
 
+  // A project account whose login the CLI calls gone (expired or revoked) needs signing in again;
+  // keeping it marked as signed in would leave no way to do that (#766).
+  const selected = readSelectedAccount(workingDir);
+  if (resolution.status.loggedIn === false && selected?.kind === 'subscription' && selected.ready) {
+    unmarkLogin(selected.name);
+    connections.broadcastToAll(MessageType.ACCOUNTS_CHANGED, {});
+  }
+
   // Determined: `loggedIn` is authoritative whether true or false.
   connections.sendTo(connectionId, MessageType.ACK, {
     requestId: message.requestId,
     status: 'ok',
     account: resolution.status,
-    // Beside the CLI's own answer, not inside it: which dedicated account the project runs with (#766).
-    projectAccount: readProjectAccountInfo(workingDir),
   });
 }

@@ -490,12 +490,30 @@ describe('Claude.spawnAuthed — a project\'s dedicated account (#766)', () => {
     return (vi.mocked(cpSpawn).mock.calls[0][2] as { env: Record<string, string | undefined> }).env;
   }
 
-  it('hands the project its own token and leaves another project on the global login', async () => {
-    const { saveProjectAccount } = await import('../features/project-account-store');
-    saveProjectAccount('/project-with-account', 'Work', 'sk-ant-oat01-work');
+  it('runs a listed account on its own login folder and leaves another project alone', async () => {
+    const { mkdtempSync: makeDir } = await import('fs');
+    const { loginDir, markLogin, selectProjectAccount } = await import('../features/project-account-store');
+    const project = makeDir(`${tmpdir()}/project-766-`);
+    selectProjectAccount(project, 'work@example.com');
 
-    expect((await spawnedEnv('/project-with-account')).CLAUDE_CODE_OAUTH_TOKEN).toBe('sk-ant-oat01-work');
-    expect((await spawnedEnv('/project-without-account')).CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+    // Not signed in yet (or signed in as someone else): an empty folder, so the CLI says logged out.
+    expect((await spawnedEnv(project)).CLAUDE_SECURESTORAGE_CONFIG_DIR).toBe(loginDir('_signin-needed'));
+    markLogin('work@example.com');
+    const env = await spawnedEnv(project);
+    expect(env.CLAUDE_SECURESTORAGE_CONFIG_DIR).toBe(loginDir('work@example.com'));
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect((await spawnedEnv('/project-without-account')).CLAUDE_SECURESTORAGE_CONFIG_DIR).toBeUndefined();
+  });
+
+  it('gives a registered API key only to the project that lists it', async () => {
+    const { mkdtempSync: makeDir } = await import('fs');
+    const { saveApiKey, selectProjectAccount } = await import('../features/project-account-store');
+    const project = makeDir(`${tmpdir()}/project-766-key-`);
+    saveApiKey('Billing', 'sk-ant-api03-abcdefghij');
+    selectProjectAccount(project, 'Billing');
+
+    expect((await spawnedEnv(project)).ANTHROPIC_API_KEY).toBe('sk-ant-api03-abcdefghij');
+    expect((await spawnedEnv('/project-without-account')).ANTHROPIC_API_KEY).not.toBe('sk-ant-api03-abcdefghij');
   });
 
   it('does not change the Claude config directory the project shares with every other', async () => {
