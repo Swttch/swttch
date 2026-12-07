@@ -357,28 +357,11 @@ class ClaudeCodePanel(
      * hears a window `focus`, so the composer's own restore never runs. Once the page has the
      * focus, that restore decides whether the composer gets the caret.
      *
-     * Only for a browser that is built and on screen, and never when it already holds the
-     * focus, so a tab that is not being looked at cannot pull the focus away.
+     * Makes one attempt. Re-reads [holder], since a tab move can swap it between attempts,
+     * and does nothing once the panel is gone or the tab is no longer on screen.
      */
     internal fun focusBrowserOnSelection() {
         if (tabId == ClaudeSessionsToolWindowFactory.SESSION_PANEL_TAB_ID) return
-        grabFocusForSelectedTab()
-        // The native view can still be joining the window when the tab is selected, and a focus
-        // request that lands before then is dropped without any error. Asking again a moment
-        // later is what makes the result the same every time instead of most of the time.
-        for (delayMs in FOCUS_RETRY_DELAYS_MS) {
-            val retry = javax.swing.Timer(delayMs) { grabFocusForSelectedTab() }
-            retry.isRepeats = false
-            retry.start()
-        }
-    }
-
-    /**
-     * One attempt at giving the page the keyboard focus after its tab was selected. Re-reads
-     * [holder] on every call, since a tab move can swap it between attempts, and does nothing
-     * once the panel is gone or the tab is no longer on screen.
-     */
-    private fun grabFocusForSelectedTab() {
         if (isPanelDisposed) return
         val current = holder ?: return
         val component = current.browser.component
@@ -3541,9 +3524,6 @@ class ClaudeCodePanel(
     // ─── Lifecycle ──────────────────────────────────────────────────
 
     companion object {
-        /** When to try again for the page's keyboard focus after its tab was selected (#621). */
-        private val FOCUS_RETRY_DELAYS_MS = intArrayOf(120, 400)
-
         /**
          * The marketplace name of this plugin, typed into the Plugins settings search box.
          * Read from plugin-info.properties, which the build fills from `pluginName` in

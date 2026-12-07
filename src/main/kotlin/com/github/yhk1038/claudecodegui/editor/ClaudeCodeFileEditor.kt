@@ -6,6 +6,7 @@ import com.github.yhk1038.claudecodegui.toolwindow.SessionViewJudge
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorLocation
+import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorState
 import com.intellij.openapi.fileEditor.FileEditorStateLevel
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
@@ -15,6 +16,7 @@ import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
 import java.beans.PropertyChangeListener
 import javax.swing.JComponent
+import javax.swing.Timer
 
 class ClaudeCodeFileEditor(
     private val project: Project,
@@ -52,7 +54,18 @@ class ClaudeCodeFileEditor(
 
     /** Gives the page the keyboard focus after the IDE selected this tab (#621). */
     fun focusBrowserOnSelection() {
-        if (panelCreated) panel.focusBrowserOnSelection()
+        if (!panelCreated) return
+        requestChatTabFocus(
+            target = this,
+            selectedEditor = {
+                if (project.isDisposed) null else FileEditorManager.getInstance(project).selectedEditor
+            },
+            scheduleRetry = { delayMs, attempt ->
+                // A native browser that is still attaching can drop the first request.
+                Timer(delayMs) { attempt() }.apply { isRepeats = false }.start()
+            },
+            requestFocus = { panel.focusBrowserOnSelection() },
+        )
     }
 
     /**
