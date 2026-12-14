@@ -4,6 +4,7 @@ import {
   type ChildProcess,
   type SpawnOptions,
 } from 'child_process';
+import { existsSync } from 'fs';
 import { augmentedEnv } from './augmented-path';
 import { resolveWslCwd } from './wsl-path';
 import { execViaCmdArgv, isDirectlyExecutable } from './win-exec';
@@ -45,6 +46,26 @@ export interface CommandResult {
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+
+/**
+ * setsid(1) on Linux, or null where there is none to use (#826).
+ *
+ * An IDE started from a Linux desktop (menu, Toolbox) inherits the session's virtual
+ * terminal as its controlling terminal, and so does every child of this backend. An
+ * interactive shell opens that terminal for job control, finds it is not in the
+ * terminal's foreground process group, sends SIGTTIN to its own group, which the
+ * desktop session ignores, and checks again, forever, at a full core. Because it is
+ * `kill(0, SIGTTIN)`, every process of the desktop session gets the signal too. Run
+ * through setsid, the shell starts in a session of its own with no controlling
+ * terminal: bash notes "no job control in this shell" on stderr and runs the command.
+ *
+ * macOS starts GUI apps with no controlling terminal, and win32 has no login shell
+ * here, so only Linux needs it.
+ */
+function setsidBinary(): string | null {
+  if (process.platform !== 'linux') return null;
+  return ['/usr/bin/setsid', '/bin/setsid'].find((p) => existsSync(p)) ?? null;
+}
 
 /**
  * A single external-command invocation and the ONE place platform differences
@@ -113,7 +134,13 @@ export class Command {
       // fish rejects `-i` in this form; fall back to a POSIX shell.
       const sh = /\/fish$/.test(userShell) ? '/bin/sh' : userShell;
       const line = [this.bin, ...this.args].join(' ');
-      return this.runExecFile(sh, ['-l', '-i', '-c', line]);
+      const shellArgs = ['-l', '-i', '-c', line];
+      const setsid = setsidBinary();
+      // SIGKILL on timeout: an interactive shell ignores SIGTERM, so execFile's default
+      // signal left a stuck shell running past its timeout (#826).
+      return setsid
+        ? this.runExecFile(setsid, [sh, ...shellArgs], 'SIGKILL')
+        : this.runExecFile(sh, shellArgs, 'SIGKILL');
     }
     return this.runExecFile(this.bin, this.args);
   }
@@ -156,7 +183,11 @@ export class Command {
     });
   }
 
-  private runExecFile(file: string, args: string[]): Promise<CommandResult> {
+  private runExecFile(
+    file: string,
+    args: string[],
+    killSignal: NodeJS.Signals = 'SIGTERM',
+  ): Promise<CommandResult> {
     return new Promise((resolve, reject) => {
       cpExecFile(
         file,
@@ -165,6 +196,7 @@ export class Command {
           cwd: this.cwd(),
           env: this.env(),
           timeout: this.options.timeout ?? DEFAULT_TIMEOUT_MS,
+          killSignal,
           signal: this.options.signal,
           maxBuffer: this.options.maxBuffer,
           ...consoleSafeExecOptions(),

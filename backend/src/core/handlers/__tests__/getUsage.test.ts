@@ -89,15 +89,15 @@ describe('getUsageHandler', () => {
 
     await getUsageHandler('conn-1', message, connections, mockBridge);
 
+    // On Linux the login shell is started through setsid (#826), so the shell itself is
+    // the first argument there; the arguments it is given are the same everywhere.
     const expectedShellArgs = process.platform === 'win32'
       ? ['/d', '/s', '/c', 'ccb', 'oauth', 'usage', '--json']
       : ['-l', '-i', '-c', 'ccb oauth usage --json'];
-    expect(mockExecFile).toHaveBeenCalledWith(
-      expect.any(String),
-      expectedShellArgs,
-      expect.objectContaining({ timeout: 15000 }),
-      expect.any(Function),
-    );
+    const probe = mockExecFile.mock.calls.find(([, args]) =>
+      JSON.stringify((args as string[]).slice(-expectedShellArgs.length)) === JSON.stringify(expectedShellArgs));
+    expect(probe).toBeDefined();
+    expect(probe?.[2]).toEqual(expect.objectContaining({ timeout: 15000 }));
     expect(connections.sendTo).toHaveBeenCalledWith('conn-1', MessageType.ACK, expect.objectContaining({
       requestId: 'req-1',
       status: 'ok',
@@ -438,6 +438,22 @@ describe('getUsageHandler', () => {
       const connections = createMockConnections();
       const message: IPCMessage = { type: MessageType.GET_USAGE, payload: {}, timestamp: 0, requestId: 'req-1' };
       setupExecFileError(new Error("(eval):1: can't change option: zle\nsomething weird happened"));
+
+      await getUsageHandler('conn-1', message, connections, mockBridge);
+
+      const call = (connections.sendTo as ReturnType<typeof vi.fn>).mock.calls.at(-1);
+      expect(call?.[2].error_kind).toBe('unknown');
+      expect(call?.[2].error).toBe('something weird happened');
+    });
+
+    it('strips the job-control lines bash and dash write when they have no terminal (#826)', async () => {
+      const connections = createMockConnections();
+      const message: IPCMessage = { type: MessageType.GET_USAGE, payload: {}, timestamp: 0, requestId: 'req-1' };
+      setupExecFileError(new Error(
+        'bash: cannot set terminal process group (-1): Inappropriate ioctl for device\n'
+        + 'bash: no job control in this shell\n'
+        + "/bin/sh: 0: can't access tty; job control turned off\nsomething weird happened",
+      ));
 
       await getUsageHandler('conn-1', message, connections, mockBridge);
 

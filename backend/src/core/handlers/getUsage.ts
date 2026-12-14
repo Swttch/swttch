@@ -132,9 +132,11 @@ const PROXY_CODES = new Set(['proxy_rejected', 'invalid_proxy']);
  * complain about line-editor options it cannot set. The shell is not optional —
  * a GUI-launched backend inherits a PATH without the npm global bin — so the
  * noise is filtered rather than avoided. It reached users verbatim as
- * "(eval):1: can't change option: zle" with no other explanation.
+ * "(eval):1: can't change option: zle" with no other explanation. bash started with
+ * no controlling terminal (setsid on Linux, #826) says so in two lines of its own, and
+ * dash in one.
  */
-const SHELL_NOISE = /^(?:\(eval\):\d+:|.*: can't change option:|npm (?:warn|WARN)\b|Command failed: )/;
+const SHELL_NOISE = /^(?:\(eval\):\d+:|.*: can't change option:|.*: cannot set terminal process group|.*: no job control in this shell|.*: can't access tty; job control turned off|npm (?:warn|WARN)\b|Command failed: )/;
 
 function cleanOutput(raw: string): string {
   return raw

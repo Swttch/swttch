@@ -10,6 +10,7 @@ vi.mock('child_process', () => ({
   execFileSync: vi.fn(() => ''),
 }));
 
+import { existsSync } from 'fs';
 import { execFile as cpExecFile, spawn as cpSpawn } from 'child_process';
 import { Command, ShellKind } from '../command';
 
@@ -25,6 +26,16 @@ function fakeExecFile(res: { stdout?: string; stderr?: string; err?: Error | nul
     cb((res.err ?? null) as ExecFileException | null, res.stdout ?? '', res.stderr ?? '');
     return { on: vi.fn() };
   }) as never;
+}
+
+/**
+ * The shell and its argv from an execFile call, past the setsid(1) that Linux puts in
+ * front of a login-interactive shell (#826).
+ */
+function shellCall(index = 0): { file: string; argv: string[] } {
+  const [file, args] = mockExecFile.mock.calls[index] as unknown as [string, string[]];
+  if (/\/setsid$/.test(file)) return { file: args[0], argv: args.slice(1) };
+  return { file, argv: args };
 }
 
 beforeEach(() => {
@@ -77,9 +88,24 @@ describe('Command', () => {
     it.runIf(!isWin)('unix LoginInteractive: wraps the command in $SHELL -l -i -c', async () => {
       mockExecFile.mockImplementation(fakeExecFile({ stdout: '{}' }));
       await new Command('ccb', ['oauth', 'usage', '--json'], { shell: ShellKind.LoginInteractive }).exec();
-      const argv = mockExecFile.mock.calls[0][1] as string[];
+      const { argv } = shellCall();
       expect(argv.slice(0, 3)).toEqual(['-l', '-i', '-c']);
       expect(argv[3]).toBe('ccb oauth usage --json');
+    });
+
+    it.runIf(process.platform === 'linux' && (existsSync('/usr/bin/setsid') || existsSync('/bin/setsid')))(
+      'linux LoginInteractive: starts the shell through setsid, away from the desktop terminal (#826)',
+      async () => {
+        mockExecFile.mockImplementation(fakeExecFile({ stdout: '{}' }));
+        await new Command('ccb', ['x'], { shell: ShellKind.LoginInteractive }).exec();
+        expect(String(mockExecFile.mock.calls[0][0])).toMatch(/\/setsid$/);
+      },
+    );
+
+    it.runIf(!isWin)('unix LoginInteractive: kills with SIGKILL on timeout, since the shell ignores SIGTERM', async () => {
+      mockExecFile.mockImplementation(fakeExecFile({ stdout: '{}' }));
+      await new Command('ccb', ['x'], { shell: ShellKind.LoginInteractive }).exec();
+      expect(mockExecFile.mock.calls[0][2]).toEqual(expect.objectContaining({ killSignal: 'SIGKILL' }));
     });
 
     it.runIf(!isWin)('unix LoginInteractive: falls back to /bin/sh when SHELL is fish', async () => {
@@ -88,7 +114,7 @@ describe('Command', () => {
       try {
         mockExecFile.mockImplementation(fakeExecFile({ stdout: '{}' }));
         await new Command('ccb', ['x'], { shell: ShellKind.LoginInteractive }).exec();
-        expect(mockExecFile.mock.calls[0][0]).toBe('/bin/sh');
+        expect(shellCall().file).toBe('/bin/sh');
       } finally {
         if (orig === undefined) delete process.env.SHELL;
         else process.env.SHELL = orig;
