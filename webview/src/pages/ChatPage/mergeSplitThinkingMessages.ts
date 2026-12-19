@@ -4,7 +4,7 @@ import { ContentBlockType, ThinkingBlockDto } from '../../dto/message/ContentBlo
 import { joinThinkingBlocks } from './message-renderers/mergeAdjacentThinkingBlocks';
 
 /** The API response an entry came from: the loaded JSONL keeps it on `message.id`, a live entry on `message_id`. */
-function responseIdOf(message: LoadedMessageDto): string | undefined {
+export function responseIdOf(message: LoadedMessageDto): string | undefined {
   return message.message?.id ?? message.message_id;
 }
 
