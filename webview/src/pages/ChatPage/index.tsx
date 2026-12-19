@@ -70,6 +70,7 @@ import { mergeToolResults } from './mergeToolResults';
 import { reuseSections } from './reuseSections';
 import type { SendSection } from './groupIntoSendSections';
 import { mergeSplitThinkingMessages } from './mergeSplitThinkingMessages';
+import { joinTextCutByThinking } from './joinTextCutByThinking';
 import { restoreQueuedMessages } from './restoreQueuedMessages';
 import { buildEntries } from './sendList';
 import { SendListContext } from './SendListContext';
@@ -385,11 +386,12 @@ function ChatPageContent() {
   // restoreQueuedMessages runs first: it turns the CLI's queue bookkeeping back
   // into the user messages it never wrote to the session file, so mergeToolResults
   // sees the same shape it would for any other conversation. mergeSplitThinkingMessages
-  // rejoins a thinking stretch one response wrote as two session entries (#496).
+  // rejoins a thinking stretch one response wrote as two session entries (#496), and joinTextCutByThinking a
+  // table or a code block that thinking cut in half (#832).
   const workflowState = useOptionalWorkflowState();
   const liveEndedRuns = workflowState?.liveEndedRuns;
   const mergedMessages = useMemo(() => {
-    const merged = mergeToolResults(mergeSplitThinkingMessages(hideCliNotes(hideCompactOutput(placeCompactCommand(restoreQueuedMessages(messages))))), {
+    const merged = mergeToolResults(joinTextCutByThinking(mergeSplitThinkingMessages(hideCliNotes(hideCompactOutput(placeCompactCommand(restoreQueuedMessages(messages)))))), {
       keepTaskNotices: transcriptViewMode !== null,
     });
     // Not the results whose calls are on a page still to come (see withoutSplitResults).
