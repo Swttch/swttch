@@ -49,3 +49,27 @@ describe('DesktopQuestionCard heading (#707)', () => {
     expect(band.className).not.toMatch(/(^|\s)h-\[/);
   });
 });
+
+describe('DesktopQuestionCard "Other" input (#819)', () => {
+  function multiFormWithOther() {
+    return {
+      currentIndex: 0,
+      currentQuestion: { question: 'Pick colors', header: 'Colors', multiSelect: true, options: [] },
+      currentField: { selected: ['Other'], otherText: 'light' },
+      isOtherSelected: () => true,
+      allOptionsFor: () => [{ label: 'Red' }, { label: 'Blue' }, { label: 'Other' }],
+      isLastTab: true,
+      canSubmitCurrent: true,
+      setCurrentIndex: vi.fn(),
+      setOtherText: vi.fn(),
+      selectOption: vi.fn(),
+    } as never;
+  }
+
+  it('draws the input outside the option button, so a Space typed in it cannot click the button', () => {
+    render(<DesktopQuestionCard form={multiFormWithOther()} total={1} onSubmit={vi.fn()} onCancel={vi.fn()} onOtherKeyDown={vi.fn()} />);
+    const input = screen.getByPlaceholderText('askUserQuestion.card.placeholder');
+    expect(input.closest('button')).toBeNull();
+    expect(screen.getByTestId('question-option-other').getAttribute('aria-checked')).toBe('true');
+  });
+});

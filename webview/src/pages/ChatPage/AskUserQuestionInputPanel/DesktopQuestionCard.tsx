@@ -71,42 +71,48 @@ export function DesktopQuestionCard({ form, total, onSubmit, onCancel, onOtherKe
           {options.map((option) => {
             const isOther = option.label === OTHER;
             const checked = selected.includes(option.label);
+            const showOtherInput = isOther && checked;
+            // The "Other" input sits beside the option's button, never inside it: a Space keyup that bubbles from a
+            // field inside a button is turned into a click on that button, which unchecked "Other" in a multi-select
+            // question (#819). Its row keeps the same spacing as when the input was drawn under the label.
             return (
-              <button
-                key={option.label}
-                type="button"
-                role={multi ? 'checkbox' : 'radio'}
-                aria-checked={checked}
-                data-testid={isOther ? 'question-option-other' : 'question-option'}
-                onClick={() => form.selectOption(form.currentIndex, option.label, multi)}
-                className="flex w-full items-start border-t border-text-primary/[0.06] px-[1.1rem] pb-[1.2rem] pt-[1.1rem] text-start first:border-t-0"
-              >
-                <span
-                  className={`mt-[0.0625rem] flex h-[1.39rem] w-[1.39rem] shrink-0 items-center justify-center border ${multi ? 'rounded-[0.35rem]' : 'rounded-full'} ${
-                    checked ? 'border-[rgb(52,120,214)] bg-[rgb(52,120,214)]' : 'border-text-primary/[0.3]'
-                  }`}
+              <div key={option.label} className="border-t border-text-primary/[0.06] first:border-t-0">
+                <button
+                  type="button"
+                  role={multi ? 'checkbox' : 'radio'}
+                  aria-checked={checked}
+                  data-testid={isOther ? 'question-option-other' : 'question-option'}
+                  onClick={() => form.selectOption(form.currentIndex, option.label, multi)}
+                  className={`flex w-full items-start px-[1.1rem] pt-[1.1rem] text-start ${showOtherInput ? 'pb-[0.7075rem]' : 'pb-[1.2rem]'}`}
                 >
-                  {checked && <span className={`h-[0.5rem] w-[0.5rem] bg-white ${multi ? 'rounded-[0.1rem]' : 'rounded-full'}`} />}
-                </span>
-                <span className="ms-[1.1rem] flex min-w-0 flex-1 flex-col">
-                  <span className="text-[0.9rem] leading-[1.25rem] text-text-primary">{isOther ? t('askUserQuestion.other') : option.label}</span>
-                  {!isOther && option.description && (
-                    <span className="mt-[0.6rem] text-[0.9rem] leading-[1.25rem] text-text-secondary">{option.description}</span>
-                  )}
-                  {isOther && checked && (
+                  <span
+                    className={`mt-[0.0625rem] flex h-[1.39rem] w-[1.39rem] shrink-0 items-center justify-center border ${multi ? 'rounded-[0.35rem]' : 'rounded-full'} ${
+                      checked ? 'border-[rgb(52,120,214)] bg-[rgb(52,120,214)]' : 'border-text-primary/[0.3]'
+                    }`}
+                  >
+                    {checked && <span className={`h-[0.5rem] w-[0.5rem] bg-white ${multi ? 'rounded-[0.1rem]' : 'rounded-full'}`} />}
+                  </span>
+                  <span className="ms-[1.1rem] flex min-w-0 flex-1 flex-col">
+                    <span className="text-[0.9rem] leading-[1.25rem] text-text-primary">{isOther ? t('askUserQuestion.other') : option.label}</span>
+                    {!isOther && option.description && (
+                      <span className="mt-[0.6rem] text-[0.9rem] leading-[1.25rem] text-text-secondary">{option.description}</span>
+                    )}
+                  </span>
+                </button>
+                {showOtherInput && (
+                  <div className="pb-[1.2rem] pe-[1.1rem] ps-[3.59rem]">
                     <textarea
                       ref={otherRef}
                       rows={1}
                       value={form.currentField?.otherText ?? ''}
-                      onClick={(event) => event.stopPropagation()}
                       onChange={(event) => form.setOtherText(form.currentIndex, event.target.value)}
                       onKeyDown={onOtherKeyDown}
                       placeholder={t('askUserQuestion.card.placeholder')}
-                      className="mt-[0.91rem] block min-h-[2.64rem] w-full resize-none rounded-[0.5rem] border border-[rgb(52,120,214)] bg-text-primary/[0.03] px-[0.9rem] py-[0.55rem] text-[0.9rem] leading-[1.25rem] text-text-primary placeholder:text-text-secondary focus:outline-none"
+                      className="block min-h-[2.64rem] w-full resize-none rounded-[0.5rem] border border-[rgb(52,120,214)] bg-text-primary/[0.03] px-[0.9rem] py-[0.55rem] text-[0.9rem] leading-[1.25rem] text-text-primary placeholder:text-text-secondary focus:outline-none"
                     />
-                  )}
-                </span>
-              </button>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
