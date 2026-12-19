@@ -10,11 +10,15 @@ vi.mock('child_process', () => ({
   execFileSync: vi.fn(() => ''),
 }));
 
+vi.mock('../own-session-exec', () => ({ execInOwnSession: vi.fn() }));
+
 import { execFile as cpExecFile, spawn as cpSpawn } from 'child_process';
+import { execInOwnSession } from '../own-session-exec';
 import { Command, ShellKind } from '../command';
 
 const mockExecFile = vi.mocked(cpExecFile);
 const mockSpawn = vi.mocked(cpSpawn);
+const mockExecInOwnSession = vi.mocked(execInOwnSession);
 const isWin = process.platform === 'win32';
 
 type ExecFileCb = (err: ExecFileException | null, stdout: string, stderr: string) => void;
@@ -75,9 +79,9 @@ describe('Command', () => {
     });
 
     it.runIf(!isWin)('unix LoginInteractive: wraps the command in $SHELL -l -i -c', async () => {
-      mockExecFile.mockImplementation(fakeExecFile({ stdout: '{}' }));
+      mockExecInOwnSession.mockImplementation(fakeExecFile({ stdout: '{}' }));
       await new Command('ccb', ['oauth', 'usage', '--json'], { shell: ShellKind.LoginInteractive }).exec();
-      const argv = mockExecFile.mock.calls[0][1] as string[];
+      const argv = mockExecInOwnSession.mock.calls[0][1] as string[];
       expect(argv.slice(0, 3)).toEqual(['-l', '-i', '-c']);
       expect(argv[3]).toBe('ccb oauth usage --json');
     });
@@ -86,9 +90,9 @@ describe('Command', () => {
       const orig = process.env.SHELL;
       process.env.SHELL = '/usr/bin/fish';
       try {
-        mockExecFile.mockImplementation(fakeExecFile({ stdout: '{}' }));
+        mockExecInOwnSession.mockImplementation(fakeExecFile({ stdout: '{}' }));
         await new Command('ccb', ['x'], { shell: ShellKind.LoginInteractive }).exec();
-        expect(mockExecFile.mock.calls[0][0]).toBe('/bin/sh');
+        expect(mockExecInOwnSession.mock.calls[0][0]).toBe('/bin/sh');
       } finally {
         if (orig === undefined) delete process.env.SHELL;
         else process.env.SHELL = orig;

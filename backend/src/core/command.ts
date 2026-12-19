@@ -9,6 +9,7 @@ import { resolveWslCwd } from './wsl-path';
 import { execViaCmdArgv, isDirectlyExecutable } from './win-exec';
 import { consoleSafeExecOptions } from './console-safe';
 import { pickWin32Launcher } from './which-launcher';
+import { execInOwnSession } from './own-session-exec';
 
 /**
  * How to invoke the command's process. The distinction only matters on unix.
@@ -22,8 +23,9 @@ export enum ShellKind {
   Direct = 'Direct',
   /**
    * unix only: run inside an interactive login shell (`$SHELL -l -i -c`) so the
-   * command sees the PATH the user's rc files export (nvm/volta/etc). win32 has
-   * no equivalent and is treated as Direct.
+   * command sees the PATH the user's rc files export (nvm/volta/etc). It runs in
+   * a session of its own, see {@link execInOwnSession}. win32 has no equivalent
+   * and is treated as Direct.
    */
   LoginInteractive = 'LoginInteractive',
 }
@@ -113,7 +115,20 @@ export class Command {
       // fish rejects `-i` in this form; fall back to a POSIX shell.
       const sh = /\/fish$/.test(userShell) ? '/bin/sh' : userShell;
       const line = [this.bin, ...this.args].join(' ');
-      return this.runExecFile(sh, ['-l', '-i', '-c', line]);
+      return new Promise((resolve, reject) => {
+        execInOwnSession(
+          sh,
+          ['-l', '-i', '-c', line],
+          {
+            cwd: this.cwd(),
+            env: this.env(),
+            timeout: this.options.timeout ?? DEFAULT_TIMEOUT_MS,
+            maxBuffer: this.options.maxBuffer,
+            signal: this.options.signal,
+          },
+          this.settleWith(resolve, reject),
+        );
+      });
     }
     return this.runExecFile(this.bin, this.args);
   }
@@ -169,17 +184,22 @@ export class Command {
           maxBuffer: this.options.maxBuffer,
           ...consoleSafeExecOptions(),
         },
-        (err, stdout, stderr) => {
-          const out = stdout?.toString() ?? '';
-          const errOut = stderr?.toString() ?? '';
-          // Same as exec()'s win32 branch: attach output so callers can classify a failure.
-          if (err) {
-            if (this.options.signal?.aborted) return reject(new Error('Command aborted'));
-            return reject(Object.assign(err, { stdout: out, stderr: errOut }));
-          }
-          resolve({ stdout: out, stderr: errOut });
-        },
+        this.settleWith(resolve, reject),
       );
     });
+  }
+
+  /** The callback that turns a finished run into the promise {@link exec} returned. */
+  private settleWith(resolve: (result: CommandResult) => void, reject: (err: Error) => void) {
+    return (err: Error | null, stdout: string | Buffer, stderr: string | Buffer): void => {
+      const out = stdout?.toString() ?? '';
+      const errOut = stderr?.toString() ?? '';
+      // Same as exec()'s win32 branch: attach output so callers can classify a failure.
+      if (err) {
+        if (this.options.signal?.aborted) return reject(new Error('Command aborted'));
+        return reject(Object.assign(err, { stdout: out, stderr: errOut }));
+      }
+      resolve({ stdout: out, stderr: errOut });
+    };
   }
 }
