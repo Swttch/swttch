@@ -23,6 +23,41 @@ function blockStart(lines: string[], at: number): number {
   return start;
 }
 
+const FENCE = /^[\s>]*(`{3,}|~{3,})(.*)$/;
+
+/** The code block still open at the end of these lines: the line that opened it and its marker. */
+function openFence(lines: string[]): { line: number; marker: string } | null {
+  let open: { line: number; marker: string } | null = null;
+  lines.forEach((text, line) => {
+    const fence = FENCE.exec(text);
+    if (!fence) return;
+    const [, marker, info] = fence;
+    if (open === null) {
+      // Backticks after the marker make it inline code, not the start of a block.
+      if (marker[0] === '~' || !info.includes('`')) open = { line, marker };
+    } else if (closes(marker, info, open.marker)) {
+      open = null;
+    }
+  });
+  return open;
+}
+
+const closes = (marker: string, info: string, opener: string): boolean =>
+  marker[0] === opener[0] && marker.length >= opener.length && info.trim() === '';
+
+/**
+ * The code block the text breaks off in, when `after` closes it. A block the model forgot to close is not one that
+ * was cut: the text after it would turn into code, so the closing marker has to be there.
+ */
+function cutCode(lines: string[], open: { line: number; marker: string }, after: string): Cut | null {
+  const fence = after.split('\n').slice(1).map((line) => FENCE.exec(line)).find((found) => found !== null);
+  // The marker itself can be the first thing the later text holds, when the earlier one ended with a line break.
+  const first = lines[lines.length - 1] === '' ? FENCE.exec(after.split('\n')[0]) : null;
+  const closing = first ?? fence;
+  if (!closing || !closes(closing[1], closing[2], open.marker)) return null;
+  return { line: blockStart(lines, open.line), glue: '' };
+}
+
 /** A place to cut the earlier text at, and what goes between it and the later text. */
 interface Cut {
   line: number;
@@ -54,7 +89,8 @@ function cutTable(lines: string[], after: string): Cut | null {
  */
 export function moveCutStructure(before: string, after: string): { before: string; after: string } | null {
   const lines = before.split('\n');
-  const cut = cutTable(lines, after);
+  const fence = openFence(lines);
+  const cut = fence ? cutCode(lines, fence, after) : cutTable(lines, after);
   if (!cut) return null;
   const head = lines.slice(0, cut.line).join('\n');
   return { before: head, after: lines.slice(cut.line).join('\n') + cut.glue + after };
@@ -81,7 +117,7 @@ function withBlocks(message: LoadedMessageDto, content: AnyContentBlockDto[]): L
 }
 
 /**
- * Put back together a table that one response broke off to think in the middle of (#832).
+ * Put back together a table or a code block that one response broke off to think in the middle of (#832).
  *
  * A model can stop in the middle of a row, think, and go on with the same row in a new text block. Each text block
  * is drawn as a markdown document of its own, so the first showed a table with an empty row and the second, which

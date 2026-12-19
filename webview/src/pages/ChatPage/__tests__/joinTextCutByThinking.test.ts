@@ -63,6 +63,30 @@ describe('moveCutStructure: tables (#832)', () => {
   });
 });
 
+describe('moveCutStructure: code blocks (#832)', () => {
+  it.each([
+    ['inside a line', '```py\na = 1 /', ' b\nprint(a)\n```\n\nDone.'],
+    ['between two lines', '```py\na = 1\n', 'b = 2\n```'],
+    ['before the closing marker', '```py\na = 1\n', '```\n\nDone.'],
+    ['before the line break of the closing marker', '```py\na = 1', '\n```'],
+    ['with a longer marker', '````md\n```py\n', 'x\n````'],
+    ['with tildes', '~~~\na\n', 'b\n~~~'],
+    ['in a table the code shows', '```md\n| a | b |\n|--', '-|---|\n```'],
+  ])('moves a block cut %s', (_, before, after) => {
+    expect(moveCutStructure(INTRO + before, after)).toEqual({ before: INTRO.slice(0, -1), after: before + after });
+  });
+
+  it.each([
+    ['a block that was never closed', '```py\na = 1\n', 'This is prose.'],
+    ['a block never closed, then a new one', '```py\na = 1\n', 'Next:\n\n```js\nb\n```'],
+    ['a closed block', '```py\na = 1\n```', 'Then:\n\n```\nb\n```'],
+    ['a table inside a block that was never closed', '```\n| a |', '| b |'],
+    ['inline code of three backticks', '```a``` is inline.', 'Then\n```\nb\n```'],
+  ])('leaves %s alone', (_, before, after) => {
+    expect(moveCutStructure(before, after)).toBeNull();
+  });
+});
+
 describe('joinTextCutByThinking (#832)', () => {
   it('draws the table whole, under the thinking, while the reply is one entry', () => {
     const [joined] = joinTextCutByThinking([assistant('a', 'msg_1', [text(CUT), title, text(REST)])]);
