@@ -195,6 +195,15 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.39.5 - Fix for bash processes piling up and using too much CPU</h3>
+            <ul>
+                <li>Fix bash processes piling up and using too much CPU (#835, reported by @SlavaBiarstan)</li>
+                <li>Add a setting to automatically copy text you highlight in the chat (#837, reported by @johne2310)</li>
+                <li>Fix Claude's thinking being shown like an answer in the Normal view (#838, reported by @codetothepoint)</li>
+                <li>Fix the chat tab taking keyboard focus after splitting the editor (#818 by @LWS-CSDN)</li>
+                <li>Fix tables breaking when Claude thinks in the middle of writing one (#836, reported by @tianguanlong)</li>
+                <li>Fix the Other input on question cards disappearing when pressing Space (#821, reported by @unlocomqx)</li>
+            </ul>
             <h3>0.39.4 - Separate logins per project, and bug fixes</h3>
             <ul>
                 <li>Add keeping the Claude login of each project separate (#815, reported by @zergw)</li>
