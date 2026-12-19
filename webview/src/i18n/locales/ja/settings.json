@@ -227,7 +227,7 @@
     },
     "copyOnSelect": {
       "label": "ハイライトしたテキストをコピー",
-      "description": "チャットでハイライトしたテキストを、Ctrl+C を押さなくてもコピーします。"
+      "description": "チャットでハイライトしたテキストを、すぐにクリップボードへコピーします。"
     },
     "generateSessionTitles": {
       "label": "セッションのタイトルを自動生成",

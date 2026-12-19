@@ -6,7 +6,7 @@ import { useTranslation } from '@/i18n';
 import { useDisplaySettings, useIsOverriddenByProject } from '@/utils/settingsScope';
 
 /**
- * Whether text highlighted in the chat is copied without pressing Ctrl+C, as the terminal does (#822).
+ * Whether text highlighted in the chat is copied right away, as many terminals do (#822).
  * Off by default: a copy replaces what the clipboard held.
  */
 export function CopyOnSelectRow() {

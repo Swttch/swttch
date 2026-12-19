@@ -227,7 +227,7 @@
     },
     "copyOnSelect": {
       "label": "複製反白的文字",
-      "description": "在聊天中反白的文字，不必按 Ctrl+C 就會複製。"
+      "description": "在聊天中反白的文字會立即複製到剪貼簿。"
     },
     "generateSessionTitles": {
       "label": "自動產生工作階段標題",

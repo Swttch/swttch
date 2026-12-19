@@ -227,7 +227,7 @@
     },
     "copyOnSelect": {
       "label": "Copy highlighted text",
-      "description": "Text you highlight in the chat is copied without pressing Ctrl+C."
+      "description": "Text you highlight in the chat is copied to the clipboard right away."
     },
     "generateSessionTitles": {
       "label": "Generate session titles automatically",

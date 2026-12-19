@@ -227,7 +227,7 @@
     },
     "copyOnSelect": {
       "label": "复制高亮选中的文本",
-      "description": "在聊天中高亮选中的文本无需按 Ctrl+C 即可复制。"
+      "description": "在聊天中高亮选中的文本会立即复制到剪贴板。"
     },
     "generateSessionTitles": {
       "label": "自动生成会话标题",

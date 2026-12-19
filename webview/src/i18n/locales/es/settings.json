@@ -227,7 +227,7 @@
     },
     "copyOnSelect": {
       "label": "Copiar el texto resaltado",
-      "description": "El texto que resaltas en el chat se copia sin pulsar Ctrl+C."
+      "description": "El texto que resaltas en el chat se copia al portapapeles al instante."
     },
     "generateSessionTitles": {
       "label": "Generar títulos de sesión automáticamente",

@@ -290,7 +290,7 @@ export enum SettingKey {
   // listed under its summary or first message. See issue #562.
   SESSION_TITLE_FROM_LAST_PROMPT = 'sessionTitleFromLastPrompt',
 
-  // Whether text highlighted in the chat goes to the clipboard without pressing Ctrl+C.
+  // Whether text highlighted in the chat goes to the clipboard right away.
   // Off by default, since it replaces what the clipboard held. See issue #822.
   COPY_ON_SELECT = 'copyOnSelect',
 }

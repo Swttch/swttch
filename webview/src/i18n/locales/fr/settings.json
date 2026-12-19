@@ -227,7 +227,7 @@
     },
     "copyOnSelect": {
       "label": "Copier le texte surligné",
-      "description": "Le texte surligné dans le chat est copié sans appuyer sur Ctrl+C."
+      "description": "Le texte surligné dans le chat est copié aussitôt dans le presse-papiers."
     },
     "generateSessionTitles": {
       "label": "Générer automatiquement les titres de session",

@@ -227,7 +227,7 @@
     },
     "copyOnSelect": {
       "label": "Markierten Text kopieren",
-      "description": "Im Chat markierter Text wird kopiert, ohne dass Sie Strg+C drücken."
+      "description": "Im Chat markierter Text wird sofort in die Zwischenablage kopiert."
     },
     "generateSessionTitles": {
       "label": "Sitzungstitel automatisch erzeugen",
