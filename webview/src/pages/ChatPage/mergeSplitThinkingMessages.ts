@@ -1,7 +1,7 @@
 import { LoadedMessageDto, isContentBlockArray } from '../../types';
 import { LoadedMessageType } from '../../dto/common';
 import { ContentBlockType, ThinkingBlockDto } from '../../dto/message/ContentBlockDto';
-import { joinThinkingBlocks } from './message-renderers/mergeAdjacentThinkingBlocks';
+import { canJoinThinkingBlocks, joinThinkingBlocks } from './message-renderers/mergeAdjacentThinkingBlocks';
 
 /** The API response an entry came from: the loaded JSONL keeps it on `message.id`, a live entry on `message_id`. */
 export function responseIdOf(message: LoadedMessageDto): string | undefined {
@@ -41,7 +41,8 @@ export function mergeSplitThinkingMessages(messages: LoadedMessageDto[]): Loaded
       isContentBlockArray(content) &&
       isContentBlockArray(prevContent) &&
       content[0]?.type === ContentBlockType.Thinking &&
-      prevContent[prevContent.length - 1]?.type === ContentBlockType.Thinking
+      prevContent[prevContent.length - 1]?.type === ContentBlockType.Thinking &&
+      canJoinThinkingBlocks(prevContent[prevContent.length - 1] as ThinkingBlockDto, content[0] as ThinkingBlockDto)
     ) {
       const joined = joinThinkingBlocks(
         prevContent[prevContent.length - 1] as ThinkingBlockDto,

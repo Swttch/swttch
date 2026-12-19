@@ -8,6 +8,8 @@ import {
 
 const thinking = (text: string, extra: Partial<ThinkingBlockDto> = {}) =>
   ({ type: ContentBlockType.Thinking, thinking: text, ...extra }) as ThinkingBlockDto;
+const THINKING = 'CAQS+gUKEAgkGAI4AUIIdGhpbmtpbmcS';
+const NARRATION = 'CAQS5gYKEQgkGAI4AUIJbmFycmF0aW9u';
 const text = (t: string) => ({ type: ContentBlockType.Text, text: t }) as AnyContentBlockDto;
 
 /**
@@ -45,5 +47,18 @@ describe('mergeAdjacentThinkingBlocks', () => {
   it('keeps thinking blocks apart when something sits between them', () => {
     const merged = mergeAdjacentThinkingBlocks([thinking('A'), text('x'), thinking('B')]);
     expect(merged).toHaveLength(3);
+  });
+
+  // #834: only the signature tells narration from what Claude thought, and a view can leave the second out.
+  it('keeps the signature of the block the text came from', () => {
+    const [first] = mergeAdjacentThinkingBlocks([thinking('Next, the docs.', { signature: NARRATION }), thinking('', { signature: THINKING })]);
+    expect(first).toMatchObject({ thinking: 'Next, the docs.', signature: NARRATION });
+    const [second] = mergeAdjacentThinkingBlocks([thinking('', { signature: THINKING }), thinking('Next, the docs.', { signature: NARRATION })]);
+    expect(second).toMatchObject({ thinking: 'Next, the docs.', signature: NARRATION });
+  });
+
+  it('does not join narration with what Claude thought', () => {
+    const blocks = [thinking('Next, the docs.', { signature: NARRATION }), thinking('The user wants...', { signature: THINKING })];
+    expect(mergeAdjacentThinkingBlocks(blocks)).toEqual(blocks);
   });
 });

@@ -10,6 +10,7 @@ import { carriesAppEvent, carriesUserSend, parseCrossSessionMessage, sessionRepo
 import { isStartSessionTool } from '../message-renderers/utils/startedSessions';
 import { mergeAdjacentTextBlocks } from '../message-renderers/mergeAdjacentTextBlocks';
 import { mergeAdjacentThinkingBlocks } from '../message-renderers/mergeAdjacentThinkingBlocks';
+import { isNarration } from '../message-renderers/thinkingKind';
 import { isAlwaysVisibleTool } from '../message-renderers/hideToolCalls';
 import { isUserSend } from '../paging';
 import { isTaskNoticeEntry } from './taskNotice';
@@ -153,10 +154,14 @@ export function isCardTool(name: string, input?: Record<string, unknown>): boole
  * ahead of the call; left in, it would end the run of calls and one run would be
  * drawn as several. A thinking block of a message still streaming is kept: it is
  * the "thinking" the reader is waiting on, empty or not.
+ *
+ * In a view that leaves thinking out (`hidesThinking`), a block of it has nothing to show whatever it holds, so the
+ * calls on both sides of it stay one run. Narration is written to the reader and stays.
  */
-function isEmptyBlock(block: AnyContentBlockDto, message: LoadedMessageDto): boolean {
+function isEmptyBlock(block: AnyContentBlockDto, message: LoadedMessageDto, hidesThinking: boolean): boolean {
   if (block.type === ContentBlockType.Text) return block.text.trim() === '';
   if (block.type === ContentBlockType.Thinking) {
+    if (hidesThinking && !isNarration(block as ThinkingBlockDto)) return true;
     return !(block as ThinkingBlockDto).thinking && !message.isStreaming;
   }
   return false;
@@ -172,7 +177,7 @@ function isEmptyBlock(block: AnyContentBlockDto, message: LoadedMessageDto): boo
  * kind of entry end the run, which is what keeps "ran 3 commands" meaning three
  * commands in a row.
  */
-export function buildSegments(body: LoadedMessageDto[]): Segment[] {
+export function buildSegments(body: LoadedMessageDto[], { hidesThinking = false }: { hidesThinking?: boolean } = {}): Segment[] {
   const segments: Segment[] = [];
   let run: ToolCall[] | null = null;
   /** How many segments of text and thinking each entry has made so far. */
@@ -237,7 +242,7 @@ export function buildSegments(body: LoadedMessageDto[]): Segment[] {
       !message.isStreaming &&
       isContentBlockArray(content) &&
       content.length > 0 &&
-      content.every((block) => isEmptyBlock(block, message))
+      content.every((block) => isEmptyBlock(block, message, hidesThinking))
     ) {
       return;
     }
@@ -254,7 +259,7 @@ export function buildSegments(body: LoadedMessageDto[]): Segment[] {
     }
 
     const blocks = mergeAdjacentThinkingBlocks(mergeAdjacentTextBlocks(content as AnyContentBlockDto[])).filter(
-      (block) => !isEmptyBlock(block, message),
+      (block) => !isEmptyBlock(block, message, hidesThinking),
     );
     let pending: AnyContentBlockDto[] = [];
     const flushBlocks = (endsEntry: boolean) => {

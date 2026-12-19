@@ -3,6 +3,15 @@ import {
   ContentBlockType,
   ThinkingBlockDto,
 } from '../../../dto/message/ContentBlockDto';
+import { isNarration } from './thinkingKind';
+
+/**
+ * Whether two neighbouring thinking blocks are one stretch. Narration and what Claude thought are not, when both have
+ * text: a view can draw the one and leave the other out (#834).
+ */
+export function canJoinThinkingBlocks(a: ThinkingBlockDto, b: ThinkingBlockDto): boolean {
+  return !a.thinking || !b.thinking || isNarration(a) === isNarration(b);
+}
 
 /**
  * Join two thinking blocks that one response split apart.
@@ -16,6 +25,7 @@ import {
  * Text is joined with a blank line when both sides have some. Durations add up
  * once both are stamped; while either is still open the merged block has none,
  * so it keeps reading as "still thinking". The latest live token estimate wins.
+ * The signature is the one of the block the text came from, since it says what kind of text it is.
  */
 export function joinThinkingBlocks(a: ThinkingBlockDto, b: ThinkingBlockDto): ThinkingBlockDto {
   const thinking = a.thinking && b.thinking
@@ -28,6 +38,7 @@ export function joinThinkingBlocks(a: ThinkingBlockDto, b: ThinkingBlockDto): Th
     ...a,
     ...b,
     thinking,
+    signature: a.thinking && !b.thinking ? a.signature : (b.signature ?? a.signature),
     durationMillis,
     estimatedTokens: b.estimatedTokens ?? a.estimatedTokens,
   } as ThinkingBlockDto;
@@ -50,7 +61,8 @@ export function mergeAdjacentThinkingBlocks(
     if (
       block.type === ContentBlockType.Thinking &&
       prev !== undefined &&
-      prev.type === ContentBlockType.Thinking
+      prev.type === ContentBlockType.Thinking &&
+      canJoinThinkingBlocks(prev as ThinkingBlockDto, block as ThinkingBlockDto)
     ) {
       result[result.length - 1] = joinThinkingBlocks(prev as ThinkingBlockDto, block as ThinkingBlockDto);
     } else {
