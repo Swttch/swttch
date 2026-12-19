@@ -8,6 +8,7 @@ import { toInstance } from '@/dto/common';
 import { LoadedMessageDto } from '@/types';
 import { mergeToolResults } from '@/pages/ChatPage/mergeToolResults';
 import { mergeSplitThinkingMessages } from '@/pages/ChatPage/mergeSplitThinkingMessages';
+import { joinTextCutByThinking } from '@/pages/ChatPage/joinTextCutByThinking';
 import { useAgentRearmKey } from './agentRearmKey';
 import { useGlideOnSend } from './useGlideOnSend';
 import { DETAIL_STORAGE_KEY } from './detailScroll';
@@ -65,7 +66,7 @@ export function AgentOutputTranscriptBody(props: Props) {
       })
       .filter((entry): entry is Record<string, unknown> => entry !== null);
     const converted = entries.map((entry) => toInstance(LoadedMessageDto, entry));
-    return mergeToolResults(mergeSplitThinkingMessages(converted));
+    return mergeToolResults(joinTextCutByThinking(mergeSplitThinkingMessages(converted)));
   }, [text]);
 
   // The same auto-scroll as the main chat; see useAutoScroll.

@@ -22,6 +22,12 @@ vi.mock('@/contexts/SettingsContext', async (importOriginal) => ({
   useSettings: () => ({ settings: {} }),
 }));
 
+// The classic chat folds thinking by the chat's own state, which this standalone render has no provider for.
+vi.mock('@/contexts/ChatStreamContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/contexts/ChatStreamContext')>()),
+  useChatStreamContext: () => ({ isThinkingExpanded: true, toggleThinkingExpanded: vi.fn() }),
+}));
+
 // The view mode the chat is in, set per test. Only this one export is replaced.
 let mode: 'normal' | 'verbose' | null = 'normal';
 vi.mock('@/pages/ChatPage/message-renderers/transcriptViewMode', async (importOriginal) => ({
@@ -129,6 +135,24 @@ describe('AgentOutputTranscriptBody in the chat view modes', () => {
     mode = 'normal';
     open(false, [], false);
     expect(screen.queryByRole('button', { name: /older|earlier|이전/i })).not.toBeInTheDocument();
+  });
+
+  // #832: the CLI writes each block of a response as an entry of its own, so the two halves of a table the model
+  // stopped in the middle of to think arrive as two entries with the thinking between them.
+  it.each(['normal', null] as const)('draws a table cut by thinking as one table (view: %s)', (view) => {
+    mode = view;
+    const part = (uuid: string, block: object) => ({ type: 'assistant', uuid, message: { id: 'msg_1', role: 'assistant', content: [block] } });
+    open(false, [
+      part('p1', { type: 'text', text: 'Last 7 days.\n\n| name | value |\n|---|---|\n|' }),
+      part('p2', { type: 'thinking', thinking: '**Rechecking manual divisions**' }),
+      part('p3', { type: 'text', text: ' uploads | 498,866 |\n| rate | 37.99% |\n\nAll good.' }),
+    ]);
+    expect(screen.getAllByRole('table')).toHaveLength(1);
+    expect(screen.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['uploads', '498,866', 'rate', '37.99%']);
+    expect(screen.queryByText(/\|/)).not.toBeInTheDocument();
+    expect(screen.getByText('Last 7 days.')).toBeInTheDocument();
+    expect(screen.getByText('All good.')).toBeInTheDocument();
+    expect(screen.getByText('Rechecking manual divisions')).toBeInTheDocument();
   });
 
   it('keeps drawing the classic bubbles when the chat is classic', () => {
