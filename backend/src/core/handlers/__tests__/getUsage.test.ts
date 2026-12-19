@@ -24,6 +24,12 @@ vi.mock('child_process', () => ({
   execFile: vi.fn(),
 }));
 
+// The unix login shell runs through this instead of execFile, with the same callback. Handing it
+// to the execFile mock keeps one place where a case says what the run answered.
+vi.mock('../../own-session-exec', () => ({
+  execInOwnSession: (...args: Parameters<typeof execFile>) => execFile(...args),
+}));
+
 import { execFile } from 'child_process';
 import { getUsageHandler, resetUsageCache, ingestRateLimitWindows } from '../getUsage';
 

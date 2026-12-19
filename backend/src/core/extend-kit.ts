@@ -30,7 +30,7 @@ const EXT_BINARY = 'swttch-ext';
  *
  * Lookups run through a login shell, because a GUI-launched backend inherits a
  * minimal PATH that usually does not include the npm global bin. See
- * {@link candidateRoots} for why one lookup is not enough.
+ * {@link lookUpRoots} for why one lookup is not enough.
  */
 
 /** Shape the spawned stream presents to callers. Mirrors the kit's own type. */
@@ -120,6 +120,8 @@ const CLOSE_TIMEOUT_MS = 5_000;
 
 /** Candidate roots per executable name; one lookup serves every package that ships that name. */
 const cachedRootsByBinary = new Map<string, string[]>();
+/** Lookups still running, so everyone who asks meanwhile waits for that one (#826). */
+const runningLookupByBinary = new Map<string, Promise<string[]>>();
 let cachedEntry: string | null = null;
 let cachedExtEntry: string | null = null;
 let cachedExtCapabilities: string[] | null = null;
@@ -179,10 +181,7 @@ function lastLine(stdout: string): string | null {
  * have been put there by hand, or before this backend had an opinion. A manager
  * that is not installed simply makes its command fail.
  */
-async function candidateRoots(binary: string = CCB_BINARY): Promise<string[]> {
-  const cached = cachedRootsByBinary.get(binary);
-  if (cached) return cached;
-
+async function lookUpRoots(binary: string): Promise<string[]> {
   const roots: string[] = [];
 
   // 1. Ask volta where it put the package.
@@ -352,8 +351,33 @@ async function candidateRoots(binary: string = CCB_BINARY): Promise<string[]> {
     }
   }
 
-  cachedRootsByBinary.set(binary, roots);
   return roots;
+}
+
+/**
+ * {@link lookUpRoots}, run once and remembered.
+ *
+ * The lookup starts several shells one after another, and the session list, a chat start and the
+ * usage panel can all ask while it runs. Each used to start a lookup of its own, so a slow one
+ * multiplied (#826).
+ */
+function candidateRoots(binary: string = CCB_BINARY): Promise<string[]> {
+  const cached = cachedRootsByBinary.get(binary);
+  if (cached) return Promise.resolve(cached);
+  const running = runningLookupByBinary.get(binary);
+  if (running) return running;
+
+  const lookup: Promise<string[]> = lookUpRoots(binary)
+    .then((roots) => {
+      // A reset in between means the install changed, so what this lookup saw is out of date.
+      if (runningLookupByBinary.get(binary) === lookup) cachedRootsByBinary.set(binary, roots);
+      return roots;
+    })
+    .finally(() => {
+      if (runningLookupByBinary.get(binary) === lookup) runningLookupByBinary.delete(binary);
+    });
+  runningLookupByBinary.set(binary, lookup);
+  return lookup;
 }
 
 /**
@@ -811,11 +835,13 @@ export async function getExtendKitVersion(): Promise<string | null> {
 /** Forget where one executable's package was found, without touching the kit's other caches. */
 export function resetGlobalPackageRoots(binary: string): void {
   cachedRootsByBinary.delete(binary);
+  runningLookupByBinary.delete(binary);
 }
 
 /** Forget the cached resolution so a fresh install is picked up without a restart. */
 export function resetExtendKitCache(): void {
   cachedRootsByBinary.clear();
+  runningLookupByBinary.clear();
   cachedEntry = null;
   cachedCapabilities = null;
   cachedExtEntry = null;
