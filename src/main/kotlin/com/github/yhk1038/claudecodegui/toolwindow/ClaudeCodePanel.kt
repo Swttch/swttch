@@ -12,7 +12,9 @@ import java.awt.Toolkit
 import com.github.yhk1038.claudecodegui.bridge.SystemClipboardWriter
 import com.github.yhk1038.claudecodegui.bridge.SystemSelectionWriter
 import com.github.yhk1038.claudecodegui.editor.ClaudeCodeVirtualFile
+import com.github.yhk1038.claudecodegui.editor.ClaudeCodeFileEditor
 import com.github.yhk1038.claudecodegui.editor.TabActivity
+import com.github.yhk1038.claudecodegui.editor.mayLoadedPageTakeFocus
 import com.github.yhk1038.claudecodegui.editor.IdeSelectionDispatcher
 import com.github.yhk1038.claudecodegui.hosting.ToolWindowHost
 import com.github.yhk1038.claudecodegui.notifications.JcefRuntimeNotifier
@@ -344,10 +346,57 @@ class ClaudeCodePanel(
      * after (and overrode) the one made in [focusBrowserOnSelection], most visibly when the tab
      * was switched from the keyboard. Pointing it at the page makes both requests agree.
      *
+     * While the page has the focus this is the component that holds it, so the IDE's request
+     * changes nothing. Naming the wrapper around it moved the focus out and back in (#817).
+     *
      * Until the browser is built the panel is all there is, as before.
      */
     internal fun preferredFocusTarget(): javax.swing.JComponent =
-        holder?.browser?.component ?: this
+        focusOwnerInPage() as? javax.swing.JComponent ?: holder?.browser?.component ?: this
+
+    /** Follows the focus this panel holds for a page that is not there yet. */
+    private val pendingPageFocus = PendingPageFocus(this)
+
+    /**
+     * Whether the page that just finished loading in [browser] may take the keyboard focus.
+     *
+     * Asks the window for the component it last focused, not for the current focus owner: while
+     * another application is in front there is no owner, and the click the user made before
+     * switching away still counts. The panel is looked up from the browser, because a tab move
+     * puts the same browser into a new panel and the load handler keeps the first one.
+     */
+    private fun isFocusFreeForLoadedPage(browser: java.awt.Component): Boolean {
+        val panel = javax.swing.SwingUtilities.getAncestorOfClass(ClaudeCodePanel::class.java, browser)
+            as? ClaudeCodePanel ?: return false
+        val focused = javax.swing.SwingUtilities.getWindowAncestor(browser)?.mostRecentFocusOwner
+        val selected = FileEditorManager.getInstance(project).selectedEditor
+        val anotherChatSelected = selected is ClaudeCodeFileEditor && selected.component !== panel
+        val takenBack = panel.pendingPageFocus.wasTakenBack
+        panel.pendingPageFocus.stop()
+        val free = takenBack || mayLoadedPageTakeFocus(panel, focused, anotherChatSelected)
+        logger.info("Page loaded, focus free=$free, takenBack=$takenBack, focused=${focused?.javaClass?.name}")
+        return free
+    }
+
+    /** Whether the keyboard focus is in this tab, on the page or on the panel waiting for it. */
+    internal fun holdsFocus(): Boolean {
+        val owner = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().focusOwner ?: return false
+        return javax.swing.SwingUtilities.isDescendingFrom(owner, this)
+    }
+
+    /**
+     * The component in the page's part of the window that has the keyboard focus, if any.
+     *
+     * Looks inside the browser's component as well: with out-of-process JCEF that component is
+     * only a wrapper and the focus sits on its child. Asking the wrapper alone answered no every
+     * time, so each repeated request took the focus off the page and put it back, and the caret
+     * blinked (#817).
+     */
+    private fun focusOwnerInPage(): java.awt.Component? {
+        val component = holder?.browser?.component ?: return null
+        val owner = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().focusOwner ?: return null
+        return owner.takeIf { javax.swing.SwingUtilities.isDescendingFrom(it, component) }
+    }
 
     /**
      * Hands the keyboard focus to the page when this tab has just been selected (#621).
@@ -357,33 +406,24 @@ class ClaudeCodePanel(
      * hears a window `focus`, so the composer's own restore never runs. Once the page has the
      * focus, that restore decides whether the composer gets the caret.
      *
-     * Only for a browser that is built and on screen, and never when it already holds the
-     * focus, so a tab that is not being looked at cannot pull the focus away.
+     * Makes one attempt. Re-reads [holder], since a tab move can swap it between attempts,
+     * and does nothing once the panel is gone or the tab is no longer on screen.
      */
     internal fun focusBrowserOnSelection() {
         if (tabId == ClaudeSessionsToolWindowFactory.SESSION_PANEL_TAB_ID) return
-        grabFocusForSelectedTab()
-        // The native view can still be joining the window when the tab is selected, and a focus
-        // request that lands before then is dropped without any error. Asking again a moment
-        // later is what makes the result the same every time instead of most of the time.
-        for (delayMs in FOCUS_RETRY_DELAYS_MS) {
-            val retry = javax.swing.Timer(delayMs) { grabFocusForSelectedTab() }
-            retry.isRepeats = false
-            retry.start()
-        }
-    }
-
-    /**
-     * One attempt at giving the page the keyboard focus after its tab was selected. Re-reads
-     * [holder] on every call, since a tab move can swap it between attempts, and does nothing
-     * once the panel is gone or the tab is no longer on screen.
-     */
-    private fun grabFocusForSelectedTab() {
         if (isPanelDisposed) return
-        val current = holder ?: return
-        val component = current.browser.component
-        if (!component.isShowing) return
-        if (!component.hasFocus()) component.requestFocusInWindow()
+        val current = holder
+        if (current == null || !current.browser.component.isShowing) {
+            // A tab that was just opened has no page yet. The panel keeps the focus for it, so when
+            // the page is ready, a focus found elsewhere is one the user moved (#817). Without this
+            // it stays on whatever opened the tab, such as the project tree behind the stripe icon.
+            if (isShowing && !holdsFocus()) {
+                pendingPageFocus.start()
+                requestFocusInWindow()
+            }
+            return
+        }
+        if (focusOwnerInPage() == null) current.browser.component.requestFocusInWindow()
         // Swing can already count the browser as focused while the native view is not, and then
         // no focus event comes to move it. Setting it on the browser itself closes that gap.
         current.browser.cefBrowser.setFocus(true)
@@ -1200,9 +1240,13 @@ class ClaudeCodePanel(
                     // focusOwner null <-> CefBrowserWr$3 ~10x/s (visible flicker). Gating on
                     // isShowing limits the grab to the single visible tab — input focus works,
                     // background-restored tabs don't pile on. The left session panel never grabs.
+                    //
+                    // Loading takes long enough for the user to click somewhere else meanwhile,
+                    // such as the other half of a split (#817), so it also has to be this tab
+                    // that holds the focus when the page is ready.
                     if (tabId != ClaudeSessionsToolWindowFactory.SESSION_PANEL_TAB_ID) {
                         javax.swing.SwingUtilities.invokeLater {
-                            if (b.component.isShowing) {
+                            if (b.component.isShowing && isFocusFreeForLoadedPage(b.component)) {
                                 b.component.requestFocusInWindow()
                             }
                         }
@@ -3541,9 +3585,6 @@ class ClaudeCodePanel(
     // ─── Lifecycle ──────────────────────────────────────────────────
 
     companion object {
-        /** When to try again for the page's keyboard focus after its tab was selected (#621). */
-        private val FOCUS_RETRY_DELAYS_MS = intArrayOf(120, 400)
-
         /**
          * The marketplace name of this plugin, typed into the Plugins settings search box.
          * Read from plugin-info.properties, which the build fills from `pluginName` in
@@ -3655,6 +3696,7 @@ class ClaudeCodePanel(
 
     override fun dispose() {
         isPanelDisposed = true
+        pendingPageFocus.stop()
         ClaudePanelRegistry.unregister(this)
         // Detach browser component from this panel WITHOUT disposing the browser.
         // The browser is owned by ClaudeCodeBrowserService and survives tab move/split.
