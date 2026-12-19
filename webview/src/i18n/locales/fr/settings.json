@@ -225,6 +225,10 @@
       "label": "Afficher les résumés de réflexion",
       "description": "Demande à Claude un résumé de sa réflexion et l'affiche dans le bloc de réflexion.\nClé: showThinkingSummaries"
     },
+    "copyOnSelect": {
+      "label": "Copier le texte surligné",
+      "description": "Le texte surligné dans le chat est copié sans appuyer sur Ctrl+C."
+    },
     "generateSessionTitles": {
       "label": "Générer automatiquement les titres de session",
       "description": "Claude Code nomme une nouvelle session d'après son premier message, comme dans le terminal."

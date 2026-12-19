@@ -225,6 +225,10 @@
       "label": "عرض ملخصات التفكير",
       "description": "يطلب من Claude ملخصًا لتفكيره ويعرضه داخل كتلة التفكير.\nالمفتاح: showThinkingSummaries"
     },
+    "copyOnSelect": {
+      "label": "نسخ النص المظلَّل",
+      "description": "يُنسخ النص الذي تظلّله في المحادثة من دون الضغط على Ctrl+C."
+    },
     "generateSessionTitles": {
       "label": "إنشاء عناوين الجلسات تلقائيًا",
       "description": "يسمّي Claude Code الجلسة الجديدة من أول رسالة فيها، كما يفعل في الطرفية."
