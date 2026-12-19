@@ -60,6 +60,7 @@ class ClaudeCodeFileEditor(
             selectedEditor = {
                 if (project.isDisposed) null else FileEditorManager.getInstance(project).selectedEditor
             },
+            holdsFocus = { panel.holdsFocus() },
             scheduleRetry = { delayMs, attempt ->
                 // A native browser that is still attaching can drop the first request.
                 Timer(delayMs) { attempt() }.apply { isRepeats = false }.start()
