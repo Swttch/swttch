@@ -53,6 +53,13 @@ describe('buildSegments', () => {
     expect(kinds(body)).toEqual(['tools']);
   });
 
+  // #834
+  it('keeps one run around thinking in a view that leaves thinking out, finished or still streaming', () => {
+    const body = [assistant('a', [tool('1')]), assistant('b', [thinking('Now the next one.')]), assistant('c', [tool('2')]), assistant('d', [thinking('And')], true)];
+    expect(kinds(body)).toEqual(['tools', 'blocks', 'tools', 'blocks']);
+    expect(buildSegments(body, { hidesThinking: true }).map((s) => s.kind)).toEqual(['tools']);
+  });
+
   it('ends the run at text and starts another after it', () => {
     const body = [assistant('a', [tool('1')]), assistant('b', [text('done with that')]), assistant('c', [tool('2')])];
     expect(kinds(body)).toEqual(['tools', 'blocks', 'tools']);

@@ -139,7 +139,7 @@ describe('AgentOutputTranscriptBody in the chat view modes', () => {
 
   // #832: the CLI writes each block of a response as an entry of its own, so the two halves of a table the model
   // stopped in the middle of to think arrive as two entries with the thinking between them.
-  it.each(['normal', null] as const)('draws a table cut by thinking as one table (view: %s)', (view) => {
+  it.each(['normal', 'verbose', null] as const)('draws a table cut by thinking as one table (view: %s)', (view) => {
     mode = view;
     const part = (uuid: string, block: object) => ({ type: 'assistant', uuid, message: { id: 'msg_1', role: 'assistant', content: [block] } });
     open(false, [
@@ -152,7 +152,8 @@ describe('AgentOutputTranscriptBody in the chat view modes', () => {
     expect(screen.queryByText(/\|/)).not.toBeInTheDocument();
     expect(screen.getByText('Last 7 days.')).toBeInTheDocument();
     expect(screen.getByText('All good.')).toBeInTheDocument();
-    expect(screen.getByText('Rechecking manual divisions')).toBeInTheDocument();
+    // Normal leaves out what Claude thought (#834); the table is whole all the same.
+    expect(screen.queryAllByText('Rechecking manual divisions')).toHaveLength(view === 'normal' ? 0 : 1);
   });
 
   it('keeps drawing the classic bubbles when the chat is classic', () => {

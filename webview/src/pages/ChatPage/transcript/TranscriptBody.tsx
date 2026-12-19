@@ -12,6 +12,7 @@ import { TranscriptFileChanges, changedFilesOf } from './TranscriptFileChanges';
 import { ContextUsageCard } from '../message-renderers/components/ContextUsageCard';
 import { parseContextUsage } from '@/utils/parseContextUsage';
 import { APP_EVENT_TOOL, buildSegments, PEER_MESSAGE_TOOL, type Segment } from './buildSegments';
+import { useHidesThinking } from './useHidesThinking';
 import { TranscriptToolRun } from './TranscriptToolRun';
 import { TranscriptTaskNotice } from './TranscriptTaskNotice';
 import { CliNotice, CompactDivider } from './CompactNotices';
@@ -198,7 +199,8 @@ interface Props {
 
 /** One send's reply, drawn as the transcript's segments: text, gathered tool calls, cards. */
 export const TranscriptBody = memo(function TranscriptBody({ body, mergedMessagesRef, onRetry, turnRunning = false, sectionKey = null, waiting = null }: Props) {
-  const segments = useMemo(() => buildSegments(body), [body]);
+  const hidesThinking = useHidesThinking();
+  const segments = useMemo(() => buildSegments(body, { hidesThinking }), [body, hidesThinking]);
   // The copy / fork / time line is under the text a turn ends on, and only there. A turn is what the model does
   // from the moment someone else speaks (the user, another session, the app) to the moment it is done, with any
   // number of calls and messages between. So it is the last text before the next one speaks, or before the end.
