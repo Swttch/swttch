@@ -42,7 +42,7 @@ A new chat has no session yet, so there is nothing to save a choice into. You ca
 - **Your messages** sit on the right in a bubble. Hovering one shows copy, rewind and fork buttons. There is no fold arrow on a message and it does not stay pinned to the top of the chat while you scroll.
 - **Tool calls** are folded into one line that says what they did (`Ran 3 commands`, `Read SOUL.md`, `Edited 2 files`) and, when something failed, how many (`2 failed`). Click the line to see a row for every call, and click a row to see the call itself: its input and its output. Calls that have no output say **No output**. Pictures that a call produced are shown as small thumbnails on the line.
 - **Edits, questions, plans and wrap-ups** are drawn as the Claude desktop app draws them. See [Sessions that Claude starts, the plan and wrap-up boxes…](../100-desktop_style_session_cards/en.md) for those cards.
-- **Thinking** summaries appear in the Thinking and Verbose views only.
+- **Thinking** appears in the Thinking and Verbose views only. Normal leaves it out even when the model sends it unasked, as some models behind a gateway do. The short progress notes Claude writes between steps ("The tests pass, now the docs") are not thinking, and every view shows them.
 
 ![The Verbose view: the line "Ran 2 commands" opened into two boxes, each showing the Bash command and its output, and Claude's reply under them.](./assets/verbose-view.png)
 
@@ -52,7 +52,7 @@ A new chat has no session yet, so there is nothing to save a choice into. You ca
 
 Claude only writes thinking summaries when the Claude Code CLI is asked to. The Thinking and Verbose views ask for them, and Normal does not. When you switch a session between Normal and Thinking or Verbose, the CLI of that session is restarted on your **next message** with the setting that fits the new view. The conversation continues as before. Nothing is written to your `~/.claude/settings.json` for this.
 
-If you have turned **Show thinking summaries** on in your Claude settings yourself, that choice is respected.
+If you have turned **Show thinking summaries** on in your Claude settings yourself, that choice is respected: Normal shows the thinking too.
 
 ## While Claude works
 
