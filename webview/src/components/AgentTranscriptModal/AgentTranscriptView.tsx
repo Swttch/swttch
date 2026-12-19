@@ -17,6 +17,7 @@ import { isSameActivity, runningActivity, type StreamingActivity } from '@/pages
 import '@/pages/ChatPage/transcript/prose.css';
 import '@/pages/ChatPage/streaming.css';
 import { StreamingIndicator } from '@/pages/ChatPage/StreamingIndicator';
+import { useCopyOnSelect } from '@/hooks/useCopyOnSelect';
 import { ScrollToBottomButton } from '@/components/ScrollToBottomButton';
 import { shortModelName } from './AgentDetailHeader';
 
@@ -141,6 +142,7 @@ interface Props {
 export function AgentTranscriptView(props: Props) {
   const { messages, isRunning, hasEarlier, loadingEarlier, onLoadEarlier, scroll, runFacts = [], endStatus } = props;
   const { scrollRef, showScrollButton, scrollToBottom } = scroll;
+  useCopyOnSelect(scrollRef);
   const { t } = useTranslation('chat');
   // "Model" is the settings screen's word for it, which every language already has.
   const { t: tSettings } = useTranslation('settings');

@@ -225,6 +225,10 @@
       "label": "Show thinking summaries",
       "description": "Ask Claude for a summary of its thinking and show it inside the thinking block.\nKey: showThinkingSummaries"
     },
+    "copyOnSelect": {
+      "label": "Copy highlighted text",
+      "description": "Text you highlight in the chat is copied to the clipboard right away."
+    },
     "generateSessionTitles": {
       "label": "Generate session titles automatically",
       "description": "Claude Code names a new session from its first message, as it does in the terminal."

@@ -225,6 +225,10 @@
       "label": "Mostrar resúmenes del razonamiento",
       "description": "Pide a Claude un resumen de su razonamiento y lo muestra dentro del bloque de razonamiento.\nClave: showThinkingSummaries"
     },
+    "copyOnSelect": {
+      "label": "Copiar el texto resaltado",
+      "description": "El texto que resaltas en el chat se copia al portapapeles al instante."
+    },
     "generateSessionTitles": {
       "label": "Generar títulos de sesión automáticamente",
       "description": "Claude Code nombra una sesión nueva a partir de su primer mensaje, como en la terminal."

@@ -225,6 +225,10 @@
       "label": "显示思考摘要",
       "description": "请求 Claude 提供思考内容的摘要,并显示在思考块中。\n键: showThinkingSummaries"
     },
+    "copyOnSelect": {
+      "label": "复制高亮选中的文本",
+      "description": "在聊天中高亮选中的文本会立即复制到剪贴板。"
+    },
     "generateSessionTitles": {
       "label": "自动生成会话标题",
       "description": "与终端中一样，Claude Code 会根据新会话的第一条消息为其生成标题。"

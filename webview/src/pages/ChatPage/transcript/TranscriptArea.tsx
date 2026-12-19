@@ -29,6 +29,7 @@ import { useSectionFold } from '../useSectionFold';
 import { useTranslation } from '@/i18n';
 import { ChatSearchBar } from '../chatSearch/ChatSearchBar';
 import { SelectionReplyLayer } from '../SelectionReply/SelectionReplyLayer';
+import { useCopyOnSelect } from '@/hooks/useCopyOnSelect';
 import { useMessageAreaMenu } from '../useMessageAreaMenu';
 import { useChatSearch, type ChatSearchSource } from '../chatSearch/useChatSearch';
 import { SEND_JUMP_SCROLL_MARGIN } from '../SendIndex/scrollToSend';
@@ -242,6 +243,7 @@ export function TranscriptArea(props: TranscriptAreaProps) {
 
   const fold = useSectionFold();
   const areaMenu = useMessageAreaMenu();
+  useCopyOnSelect(containerRef);
   const sendActions = useSendActions(mergedMessages);
   const isEmpty = mergedMessages.length === 0;
 

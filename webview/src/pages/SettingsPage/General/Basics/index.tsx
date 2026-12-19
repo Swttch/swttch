@@ -15,6 +15,7 @@ import { ShowThinkingSummariesRow } from './ShowThinkingSummariesRow';
 import { NonessentialTrafficRow } from './NonessentialTrafficRow';
 import { GenerateSessionTitlesRow } from './GenerateSessionTitlesRow';
 import { SessionTitleFromLastPromptRow } from './SessionTitleFromLastPromptRow';
+import { CopyOnSelectRow } from './CopyOnSelectRow';
 import { DesktopSessionsRow } from './DesktopSessionsRow';
 
 /**
@@ -40,6 +41,7 @@ export function BasicsSection() {
       <FileSuggestionRow />
       <HostModeRow />
       <OpenSettingsRow />
+      <CopyOnSelectRow />
       <GenerateSessionTitlesRow />
       <SessionTitleFromLastPromptRow />
       <ShowThinkingSummariesRow />

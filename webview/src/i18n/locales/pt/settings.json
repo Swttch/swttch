@@ -225,6 +225,10 @@
       "label": "Mostrar resumos do raciocínio",
       "description": "Pede ao Claude um resumo do raciocínio e o mostra dentro do bloco de raciocínio.\nChave: showThinkingSummaries"
     },
+    "copyOnSelect": {
+      "label": "Copiar o texto destacado",
+      "description": "O texto que você destaca no chat é copiado na hora para a área de transferência."
+    },
     "generateSessionTitles": {
       "label": "Gerar títulos de sessão automaticamente",
       "description": "O Claude Code dá nome a uma sessão nova a partir da primeira mensagem, como no terminal."

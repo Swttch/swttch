@@ -225,6 +225,10 @@
       "label": "思考の要約を表示",
       "description": "Claude に思考内容の要約を求め、思考ブロックの中に表示します。\nキー: showThinkingSummaries"
     },
+    "copyOnSelect": {
+      "label": "ハイライトしたテキストをコピー",
+      "description": "チャットでハイライトしたテキストを、すぐにクリップボードへコピーします。"
+    },
     "generateSessionTitles": {
       "label": "セッションのタイトルを自動生成",
       "description": "ターミナルと同じように、Claude Code が新しいセッションの最初のメッセージからタイトルを付けます。"

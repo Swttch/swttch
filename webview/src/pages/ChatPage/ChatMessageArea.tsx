@@ -24,6 +24,7 @@ import { CollapsedReplyNotice } from './CollapsedReplyNotice';
 import { useTranslation } from '@/i18n';
 import { ChatSearchBar } from './chatSearch/ChatSearchBar';
 import { SelectionReplyLayer } from './SelectionReply/SelectionReplyLayer';
+import { useCopyOnSelect } from '@/hooks/useCopyOnSelect';
 import { useMessageAreaMenu } from './useMessageAreaMenu';
 import { useChatSearch, type ChatSearchSource } from './chatSearch/useChatSearch';
 import { WindowGapRow } from './WindowGapRow';
@@ -214,6 +215,7 @@ export function ChatMessageArea(props: Props) {
   // Above the early returns below: hooks cannot run conditionally.
   const fold = useSectionFold();
   const areaMenu = useMessageAreaMenu();
+  useCopyOnSelect(containerRef);
   // Rewind and fork are answered from the whole transcript, so they are worked
   // out here and handed down rather than recomputed inside each send's menu.
   const sendActions = useSendActions(mergedMessages);

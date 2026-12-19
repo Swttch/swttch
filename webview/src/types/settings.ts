@@ -289,6 +289,10 @@ export enum SettingKey {
   // latest message sent in it, the way Claude Code's own clients list it. Off, it is
   // listed under its summary or first message. See issue #562.
   SESSION_TITLE_FROM_LAST_PROMPT = 'sessionTitleFromLastPrompt',
+
+  // Whether text highlighted in the chat goes to the clipboard right away.
+  // Off by default, since it replaces what the clipboard held. See issue #822.
+  COPY_ON_SELECT = 'copyOnSelect',
 }
 
 /**
@@ -590,6 +594,7 @@ export interface SettingsState {
   [SettingKey.SYNC_MODEL_TO_DEFAULT]: boolean;
   [SettingKey.GENERATE_SESSION_TITLES]: boolean;
   [SettingKey.SESSION_TITLE_FROM_LAST_PROMPT]: boolean;
+  [SettingKey.COPY_ON_SELECT]: boolean;
 }
 
 /**
@@ -657,4 +662,5 @@ export const DEFAULT_SETTINGS: SettingsState = {
   [SettingKey.SYNC_MODEL_TO_DEFAULT]: true,
   [SettingKey.GENERATE_SESSION_TITLES]: true,
   [SettingKey.SESSION_TITLE_FROM_LAST_PROMPT]: true,
+  [SettingKey.COPY_ON_SELECT]: false,
 };

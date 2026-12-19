@@ -100,6 +100,7 @@ import { SurfaceRow } from '../General/DiffView/SurfaceRow';
 import { SyncToDefaultRow } from '../Model/Defaults/SyncToDefaultRow';
 import { GenerateSessionTitlesRow } from '../General/Basics/GenerateSessionTitlesRow';
 import { SessionTitleFromLastPromptRow } from '../General/Basics/SessionTitleFromLastPromptRow';
+import { CopyOnSelectRow } from '../General/Basics/CopyOnSelectRow';
 import { DefaultModelRow } from '../Model/Defaults/DefaultModelRow';
 import { CliPathRow } from '../Cli/Tools/CliPathRow';
 import { NodePathRow } from '../Cli/Tools/NodePathRow';
@@ -122,6 +123,7 @@ const MERGED_ROWS: MergedRow[] = [
   { name: 'SyncToDefaultRow', Row: SyncToDefaultRow, store: 'app', key: 'syncModelToDefault' },
   { name: 'GenerateSessionTitlesRow', Row: GenerateSessionTitlesRow, store: 'app', key: 'generateSessionTitles' },
   { name: 'SessionTitleFromLastPromptRow', Row: SessionTitleFromLastPromptRow, store: 'app', key: 'sessionTitleFromLastPrompt' },
+  { name: 'CopyOnSelectRow', Row: CopyOnSelectRow, store: 'app', key: 'copyOnSelect' },
   { name: 'DefaultModelRow', Row: DefaultModelRow, store: 'claude', key: 'model' },
   { name: 'CliPathRow', Row: CliPathRow, store: 'app', key: 'cliPath' },
   { name: 'NodePathRow', Row: NodePathRow, store: 'app', key: 'nodePath' },

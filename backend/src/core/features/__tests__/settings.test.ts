@@ -233,6 +233,15 @@ describe('settings', () => {
       expect(tooLarge.status).toBe('error');
     });
 
+    it('should accept a boolean copyOnSelect and reject the rest', async () => {
+      for (const ok of [true, false]) {
+        expect((await saveSettingToFile('copyOnSelect', ok)).status).toBe('ok');
+      }
+      const bad = await saveSettingToFile('copyOnSelect', 'yes');
+      expect(bad.status).toBe('error');
+      expect(bad.error).toContain('copyOnSelect must be a boolean');
+    });
+
     it('should accept a wheelScrollSpeed from 0.5 to 5 and reject the rest', async () => {
       for (const ok of [0.5, 1, 2.25, 5]) {
         expect((await saveSettingToFile('wheelScrollSpeed', ok)).status).toBe('ok');
@@ -939,6 +948,7 @@ describe('settings', () => {
         syncModelToDefault: true,
         generateSessionTitles: true,
         sessionTitleFromLastPrompt: true,
+        copyOnSelect: false,
         dockLayout: { order: [], visible: [] },
         env: {},
         language: null,
@@ -1104,6 +1114,7 @@ export default {
         syncModelToDefault: true,
         generateSessionTitles: true,
         sessionTitleFromLastPrompt: true,
+        copyOnSelect: false,
         dockLayout: { order: [], visible: [] },
         env: {},
         language: null,
