@@ -6,6 +6,7 @@ import { useBackgroundTaskOutput } from '@/hooks/useBackgroundTaskOutput';
 import { useAutoScroll } from '@/hooks/useAutoScroll';
 import { parseAnsi } from '@/utils/ansi';
 import { frontTrimKeptLength, frontTrimScrollTop, heightAfter } from '@/utils/frontTrim';
+import { useCopyOnSelect } from '@/hooks/useCopyOnSelect';
 import { ScrollToBottomButton } from '@/components/ScrollToBottomButton';
 import { DETAIL_STORAGE_KEY } from './detailScroll';
 
@@ -83,6 +84,7 @@ export function BackgroundTaskOutputBody(props: Props) {
       // A Bash task cannot be sent anything.
       rearmKey: null,
     });
+  useCopyOnSelect(scrollRef);
 
   // Keep the reader on the line they were reading when the backend cuts the
   // log from the front (see frontTrim.ts). The counterpart of the main chat
