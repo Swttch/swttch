@@ -3,8 +3,57 @@ package com.github.yhk1038.claudecodegui.bridge
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 class ShellPathResolverTest {
+
+    /** Real processes standing in for the user's shell (#826). */
+    @Nested
+    @DisabledOnOs(OS.WINDOWS)
+    @Timeout(8)
+    inner class RunCapture {
+        private fun sh(script: String) = listOf("/bin/sh", "-c", script)
+
+        @Test
+        fun `should return what the shell printed`() {
+            assertEquals("hi\n", ShellPathResolver.runCapture(sh("echo hi; echo noise >&2"), 5))
+        }
+
+        @Test
+        fun `should give up on a shell that never ends and ignores SIGTERM`(@TempDir dir: File) {
+            val pids = File(dir, "pids")
+            val script = "trap '' TERM; sleep 30 & echo \"\$\$ \$!\" > '${pids.path}'; wait"
+            assertNull(ShellPathResolver.runCapture(sh(script), 1))
+            Thread.sleep(300)
+            val started = pids.readText().trim().split(" ").map { it.toLong() }
+            assertEquals(2, started.size)
+            assertTrue(started.none { pid -> ProcessHandle.of(pid).map { it.isAlive }.orElse(false) })
+        }
+
+        @Test
+        fun `should keep the answer when a startup file left a process holding the output`() {
+            assertEquals("answer\n", ShellPathResolver.runCapture(sh("sleep 5 & echo answer"), 4))
+        }
+    }
+
+    @Nested
+    inner class OwnSessionPrefix {
+        @Test
+        fun `should put setsid in front on Linux`(@TempDir dir: File) {
+            val setsid = File(dir, "setsid").apply { writeText(""); setExecutable(true) }
+            assertEquals(listOf(setsid.path), ShellPathResolver.ownSessionPrefix(true, dir.path))
+        }
+
+        @Test
+        fun `should leave the command alone elsewhere`(@TempDir dir: File) {
+            File(dir, "setsid").apply { writeText(""); setExecutable(true) }
+            assertEquals(emptyList<String>(), ShellPathResolver.ownSessionPrefix(false, dir.path))
+        }
+    }
 
     @Nested
     inner class ExtractBetweenMarkers {

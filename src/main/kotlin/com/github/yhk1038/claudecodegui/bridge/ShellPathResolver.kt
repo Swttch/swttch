@@ -2,8 +2,11 @@ package com.github.yhk1038.claudecodegui.bridge
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.util.SystemInfo
+import java.io.File
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * Captures environment variables from the user's real login + interactive shell.
@@ -35,6 +38,8 @@ object ShellPathResolver {
     private val logger = Logger.getInstance(ShellPathResolver::class.java)
 
     private const val TIMEOUT_SECONDS = 10L
+
+    private const val READER_GRACE_MS = 1_000L
 
     // Variables captured from the user's shell in one launch. PATH carries
     // version-manager bin dirs (#59); CLAUDE_CONFIG_DIR points the CLI at a custom
@@ -77,18 +82,10 @@ object ShellPathResolver {
     private fun runShell(shell: String, vars: List<String>): Map<String, String>? {
         val marker = UUID.randomUUID().toString().replace("-", "")
         return try {
-            // Capture stdout ONLY. An interactive shell can write warnings to stderr
-            // (e.g. zsh's `can't change option: zle` without a tty); merging them into
-            // stdout risks polluting the marker-sandwiched values. DISCARD routes stderr
-            // to the OS null sink, so it can neither corrupt the slice nor fill a pipe
-            // buffer and block the shell.
-            val pb = ProcessBuilder(shell, "-lic", buildShellCommand(marker, vars))
-                .redirectError(ProcessBuilder.Redirect.DISCARD)
-            val proc = pb.start()
-            val output = proc.inputStream.bufferedReader().use { it.readText() }
-            val finished = proc.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            if (!finished) {
-                proc.destroyForcibly()
+            val command = ownSessionPrefix(SystemInfo.isLinux, System.getenv("PATH")) +
+                listOf(shell, "-lic", buildShellCommand(marker, vars))
+            val output = runCapture(command, TIMEOUT_SECONDS)
+            if (output == null) {
                 logger.info("resolveShellEnv: $shell timed out after ${TIMEOUT_SECONDS}s")
                 return null
             }
@@ -103,6 +100,70 @@ object ShellPathResolver {
             logger.info("resolveShellEnv: $shell failed: ${e.message}")
             null
         }
+    }
+
+    /**
+     * Run [command] and return what it printed to stdout, or null when it was still running after
+     * [timeoutSeconds], in which case it is killed together with what it started.
+     *
+     * Stdout ONLY: an interactive shell can write warnings to stderr (e.g. zsh's `can't change
+     * option: zle` without a tty), and merging them risks polluting the marker-sandwiched values.
+     * DISCARD routes stderr to the OS null sink, so it can neither corrupt the slice nor fill a pipe
+     * buffer and block the shell.
+     *
+     * The output is read on a thread of its own so that the limit covers the reading too. Reading to
+     * the end first meant a shell that never ended was waited for without any limit, and the backend
+     * never started (#826).
+     */
+    internal fun runCapture(command: List<String>, timeoutSeconds: Long): String? {
+        val proc = ProcessBuilder(command)
+            .redirectInput(ProcessBuilder.Redirect.from(File("/dev/null")))
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start()
+        val output = StringBuffer()
+        val reader = thread(isDaemon = true, name = "ccg-shell-env") {
+            try {
+                proc.inputStream.bufferedReader().use { stream ->
+                    val chunk = CharArray(4096)
+                    while (true) {
+                        val count = stream.read(chunk)
+                        if (count < 0) break
+                        output.append(chunk, 0, count)
+                    }
+                }
+            } catch (_: IOException) {
+                // The process was killed while this thread was reading.
+            }
+        }
+        if (!proc.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+            proc.descendants().forEach { it.destroyForcibly() }
+            proc.destroyForcibly()
+            return null
+        }
+        // The shell is done. A process its startup files left running can hold the output open, so
+        // the reader gets a moment to finish and what it has by then is the answer.
+        reader.join(READER_GRACE_MS)
+        return output.toString()
+    }
+
+    /**
+     * What to put in front of the shell so that it runs in a session with no controlling terminal.
+     *
+     * An IDE started from a Linux desktop or from a terminal has one, and an interactive shell takes
+     * over job control on it. When another group holds the terminal, bash before 5.0 and dash ask
+     * for it in a loop with no end (#826). The backend's lookups avoid it the same way
+     * (`own-session-exec.ts`).
+     *
+     * Java cannot start a process in a new session, so this is util-linux's `setsid`. Where it is not
+     * installed, and on macOS, which has none, the time limit in [runCapture] is what ends the shell.
+     */
+    internal fun ownSessionPrefix(isLinux: Boolean, path: String?): List<String> {
+        if (!isLinux) return emptyList()
+        val setsid = (path.orEmpty().split(File.pathSeparator) + listOf("/usr/bin", "/bin"))
+            .filter { it.isNotBlank() }
+            .map { File(it, "setsid") }
+            .firstOrNull { it.canExecute() }
+        return listOfNotNull(setsid?.path)
     }
 
     /** Clear the per-shell cache (for tests / settings changes). */
