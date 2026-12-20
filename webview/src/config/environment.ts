@@ -1,4 +1,5 @@
 import { ClientEnv } from '../shared';
+import { isLoopbackHostname } from '../api/bridge/authToken';
 
 // ── 빌드 환경 ──────────────────────────────────────────
 export const isDev = () => import.meta.env.DEV;
@@ -33,6 +34,12 @@ export function detectRuntime(): ClientEnv {
 
 export const isJetBrains = () => detectRuntime() === ClientEnv.JETBRAINS;
 export const isBrowser = () => detectRuntime() === ClientEnv.BROWSER;
+
+/**
+ * A browser on another device than the backend's: a phone over a tunnel or the local network. A window the backend
+ * opens (the system file picker) then shows on the computer, where the person holding this page cannot reach it.
+ */
+export const isRemoteBrowser = () => isBrowser() && !isLoopbackHostname(window.location.hostname);
 
 /** @internal test-only: reset cached runtime for isolation between test cases */
 export function _resetRuntimeCache() {

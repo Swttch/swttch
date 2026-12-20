@@ -19,11 +19,19 @@ Attachments used to be easy to lose track of: only pictures could be dropped or 
 
 | Way | In a browser | In a JetBrains IDE |
 |-----|--------------|--------------------|
-| **+ menu → Add files or photos / Add folder** | The system picker opens. There is **no time limit**: choose whenever you like. | Same. |
+| **+ menu → Add files or photos / Add folder** | The system picker opens. There is **no time limit**: choose whenever you like. On a phone or another device, that device's own picker opens ([see below](#adding-files-from-a-phone-or-another-computer)). | Same. |
 | **Drag from the file manager** | Any file and any folder. | Any file and any folder. The IDE hands over the real path. |
 | **Paste** (copy a file in the file manager, press paste) | Any file. | Any file and any folder. The IDE reads the real path off the clipboard, the same path a drop carries. |
 
 Pictures of the kinds **png, jpeg, gif and webp** that you drop or paste, up to **10 MB**, are still attached **inline**, as before: Claude receives the picture itself. A picture over 10 MB shows "File too large", and every other kind (svg, heic, bmp and so on) becomes an ordinary file chip.
+
+### Adding files from a phone or another computer
+
+When you open the chat on **another device** than the computer the app runs on (a phone over a remote tunnel, for example), **Add files or photos** and **Add folder** open the picker **of the device in your hand**, not one on the computer. What you pick is sent to the computer:
+
+- A **png, jpeg, gif or webp** picture up to **10 MB** is attached **inline**, like a pasted one.
+- Anything else, and a larger picture, is **saved as a copy** on the computer, as described under [Why a browser makes a copy](#why-a-browser-makes-a-copy).
+- **Add folder** depends on the browser. One that cannot pick a folder lets you pick a file instead. Empty folders inside the one you pick are left out.
 
 ### Pasting a picture that cannot be read
 

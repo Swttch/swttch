@@ -232,6 +232,7 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
     isDragOver,
     handlePaste,
     handleDrop,
+    attachPickedFiles,
     setIsDragOver,
     addNativeDropEntries,
   } = useAttachments({ workingDirectory });
@@ -1651,6 +1652,7 @@ export function NextGenChatInput({ cardWaiting = false, onQuestionReplied }: Cha
               followUp
               addFileAttachment={addFileAttachment}
               addFolderAttachment={addFolderAttachment}
+              attachPickedFiles={attachPickedFiles}
               onSlashCommand={palette.handleSlashButtonClick}
             />
           </div>

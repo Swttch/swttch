@@ -31,7 +31,7 @@ const STEER = 'chatInput.followUpMenu.steer';
 async function openMenu(followUp: boolean) {
   const user = userEvent.setup();
   render(
-    <AttachMenu followUp={followUp} addFileAttachment={vi.fn()} addFolderAttachment={vi.fn()} onSlashCommand={vi.fn()} />,
+    <AttachMenu followUp={followUp} addFileAttachment={vi.fn()} addFolderAttachment={vi.fn()} attachPickedFiles={vi.fn()} onSlashCommand={vi.fn()} />,
   );
   await user.hover(screen.getByRole('button'));
   await screen.findByRole('button', { name: 'chatInput.attachMenu.slashCommands' });

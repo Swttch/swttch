@@ -74,6 +74,8 @@ The bottom-left of the message box has a single **+** button where the attach an
 
 In the Normal, Thinking and Verbose views the menu also holds [**While Claude is working**](../112-next_gen_composer/en.md#the--menu), the choice between queueing and steering.
 
+On **another device** than the computer the app runs on, such as a phone over a remote tunnel, the first two items open **that device's own picker**, and what you pick is sent to the computer. See [Adding files from a phone](../085-attach_any_file_type/en.md#adding-files-from-a-phone-or-another-computer).
+
 Photos you **paste or drop** into the message box still become inline image attachments, exactly as before. The command palette's **Attach file...** item also still opens the file picker directly.
 
 ## Limits

@@ -13,9 +13,9 @@ export enum AttachmentType {
  */
 export enum ImageAttachSource {
   /**
-   * A picker button that hands back an image `File`. The composer's "+" menu no
-   * longer uses it (it attaches picked photos by path), but the value stays so
-   * the wire contract and the reported history keep their meaning.
+   * A picker button that hands back an image `File`. The composer's "+" menu does
+   * so only on another device than the backend's (a phone over a tunnel); on the
+   * backend's own computer it attaches picked photos by path.
    */
   Button = 'button',
   /** Cmd/Ctrl+V with an image on the clipboard. */

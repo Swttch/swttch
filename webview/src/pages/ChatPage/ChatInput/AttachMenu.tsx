@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import Tippy from '@tippyjs/react/headless';
 import type { Instance } from 'tippy.js';
 import toast from 'react-hot-toast';
 import { useBridgeContext } from '@/contexts/BridgeContext';
+import { isRemoteBrowser } from '@/config/environment';
 import { basename } from './basename';
 import { MessageType } from '@/shared';
 import { useTranslation } from '@/i18n';
@@ -13,6 +14,8 @@ import { FollowUpSubmenu } from './FollowUpSubmenu';
 interface Props {
   addFileAttachment: (absolutePath: string, fileName: string, size?: number) => void;
   addFolderAttachment: (absolutePath: string, folderName: string) => void;
+  /** Files chosen in the browser's own picker, which tells no path: their bytes are attached. */
+  attachPickedFiles: (files: File[]) => Promise<void>;
   onSlashCommand: () => void;
   /** Offers the follow-up behavior (queue or steer) here, as the next-gen composer does. */
   followUp?: boolean;
@@ -94,19 +97,37 @@ function MenuItem({ icon, label, onClick, disabled }: ItemProps) {
  * Files and photos share one native picker. A picked photo is attached by path
  * like any other file; the CLI reads it from there. Photos that arrive by paste
  * or drop still become inline image attachments.
+ *
+ * That native picker opens on the backend's computer. On another device (a phone
+ * over a tunnel) the browser's own picker opens instead, and what is picked there
+ * is attached the way a drop in a browser is.
  */
 export function AttachMenu(props: Props) {
-  const { addFileAttachment, addFolderAttachment, onSlashCommand, followUp = false } = props;
+  const { addFileAttachment, addFolderAttachment, attachPickedFiles, onSlashCommand, followUp = false } = props;
 
   const { t } = useTranslation('chat');
   const bridge = useBridgeContext();
   const tippyRef = useRef<Instance | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
 
   const hide = useCallback(() => tippyRef.current?.hide(), []);
   const { canOpen: canOpenInDesktop, open: openInDesktop, dialog: openInDesktopDialog } = useOpenSessionInDesktop();
 
+  const handlePicked = (e: ChangeEvent<HTMLInputElement>) => {
+    // Copied before the reset below empties the live list. The reset lets the same file be picked again.
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length > 0) void attachPickedFiles(files);
+  };
+
   const pickFiles = useCallback(async () => {
+    // Before any await: a browser opens its picker only while it is handling the person's tap.
+    if (isRemoteBrowser()) {
+      fileInputRef.current?.click();
+      return;
+    }
     // A native dialog waits on the person, so the request has no clock: a pick
     // made after any delay still becomes a chip.
     const response = await bridge.send(MessageType.PICK_FILES, { mode: 'files', multiple: true }, { timeout: null }) as { paths?: string[]; error?: string } | null;
@@ -119,6 +140,10 @@ export function AttachMenu(props: Props) {
   }, [bridge, addFileAttachment]);
 
   const pickFolders = useCallback(async () => {
+    if (isRemoteBrowser()) {
+      folderInputRef.current?.click();
+      return;
+    }
     const response = await bridge.send(MessageType.PICK_FILES, { mode: 'folders', multiple: true }, { timeout: null }) as { paths?: string[]; error?: string } | null;
     if (response?.error) toast.error(response.error);
     if (!response?.paths) return;
@@ -191,6 +216,9 @@ export function AttachMenu(props: Props) {
         <PlusIcon />
       </button>
     </Tippy>
+    {/* Kept in the page: an input that is not in it can be dropped before it reports what was picked. */}
+    <input ref={fileInputRef} type="file" multiple className="hidden" data-testid="attach-file-input" onChange={handlePicked} />
+    <input ref={folderInputRef} type="file" {...{ webkitdirectory: '' }} className="hidden" data-testid="attach-folder-input" onChange={handlePicked} />
     {openInDesktopDialog}
     </>
   );
