@@ -12,6 +12,8 @@ export interface DroppedEntry {
   isDirectory: boolean;
   /** The folder's own listing, which is the only way to reach what is inside it. */
   directory: FileSystemDirectoryEntry | null;
+  /** What a folder chosen in the browser's own picker holds: that picker lists the files itself. */
+  contents?: FolderContents;
 }
 
 /**
@@ -70,6 +72,36 @@ export interface FolderContents {
   files: FolderFile[];
   /** Folders with nothing in them, as relative paths: no file's path would make them. */
   emptyFolders: string[];
+}
+
+/**
+ * What the browser's own file or folder picker handed over. A folder comes as a flat list whose files each name their
+ * place below it; a browser that cannot pick folders offers files instead, and those name no place.
+ */
+export function readPickedFiles(files: File[]): DroppedEntry[] {
+  const entries: DroppedEntry[] = [];
+  const folders = new Map<string, FolderFile[]>();
+  for (const file of files) {
+    const relativePath = file.webkitRelativePath;
+    if (!relativePath) {
+      entries.push({ file, isDirectory: false, directory: null });
+      continue;
+    }
+    const name = relativePath.split('/')[0];
+    let inFolder = folders.get(name);
+    if (!inFolder) {
+      inFolder = [];
+      folders.set(name, inFolder);
+      entries.push({
+        file: new File([], name),
+        isDirectory: true,
+        directory: null,
+        contents: { files: inFolder, emptyFolders: [] },
+      });
+    }
+    inFolder.push({ file, relativePath });
+  }
+  return entries;
 }
 
 /** Every file and every empty folder below a dropped folder, however deep. */

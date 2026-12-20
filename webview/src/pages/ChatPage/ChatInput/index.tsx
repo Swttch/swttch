@@ -217,6 +217,7 @@ export function ChatInput({ cardWaiting = false, onQuestionReplied }: ChatInputP
     isDragOver,
     handlePaste,
     handleDrop,
+    attachPickedFiles,
     setIsDragOver,
     addNativeDropEntries,
   } = useAttachments({ workingDirectory });
@@ -1655,6 +1656,7 @@ export function ChatInput({ cardWaiting = false, onQuestionReplied }: ChatInputP
             <AttachMenu
               addFileAttachment={addFileAttachment}
               addFolderAttachment={addFolderAttachment}
+              attachPickedFiles={attachPickedFiles}
               onSlashCommand={palette.handleSlashButtonClick}
             />
             {/* On mobile the wrapper drops `relative` so the panel anchors to the

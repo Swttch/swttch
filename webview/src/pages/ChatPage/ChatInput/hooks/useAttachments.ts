@@ -10,6 +10,7 @@ import { HOST_CLIPBOARD_TIMEOUT_MS } from '@/utils/hostPaste';
 import {
   collectFolderContents,
   readDroppedEntries,
+  readPickedFiles,
   totalBytesOf,
   uploadFile,
   uploadFolder,
@@ -129,6 +130,8 @@ export interface UseAttachmentsReturn {
   setIsDragOver: (v: boolean) => void;
   handlePaste: (e: React.ClipboardEvent<HTMLElement>) => Promise<void>;
   handleDrop: (e: React.DragEvent) => Promise<void>;
+  /** Attach what the browser's own picker handed over, on a device the backend's picker cannot show on. */
+  attachPickedFiles: (files: File[]) => Promise<void>;
   /**
    * Turn the paths the IDE reports for a drop into chips, leaving out the pictures that
    * drop already attached inline: the page and the IDE both see a dropped picture, and it
@@ -307,7 +310,9 @@ export function useAttachments(options?: {
    * different strings for the same file, so the dedup guard can't collapse them.
    */
   const attachEntries = useCallback(async (entries: DroppedEntry[], source: ImageAttachSource): Promise<string[]> => {
-    const isInline = ({ file, isDirectory }: DroppedEntry) => !isDirectory && isInlineImageType(file.type);
+    // A picked picture too big to go inline is uploaded like any other file: the picker has no size limit.
+    const isInline = ({ file, isDirectory }: DroppedEntry) => !isDirectory && isInlineImageType(file.type)
+      && !(source === ImageAttachSource.Button && file.size > ATTACHMENT_LIMITS.MAX_FILE_SIZE);
 
     // Every chip that will need an upload appears at once, so the person sees the
     // whole drop and not only the file being sent at the moment.
@@ -316,8 +321,8 @@ export function useAttachments(options?: {
       for (const entry of entries.filter((e) => !isInline(e))) {
         pending.set(entry, new PendingUpload({
           label: entry.directory?.name ?? entry.file.name,
-          isFolder: entry.directory !== null,
-          totalBytes: entry.directory ? 0 : entry.file.size,
+          isFolder: entry.isDirectory,
+          totalBytes: entry.isDirectory ? 0 : entry.file.size,
         }));
       }
       if (pending.size > 0) setUploads((prev) => [...prev, ...pending.values()]);
@@ -356,11 +361,11 @@ export function useAttachments(options?: {
       // chip points at the saved copy.
       try {
         if (control.isCancelled()) throw new UploadCancelledError();
-        if (entry.directory) {
-          const contents = await collectFolderContents(entry.directory);
+        const contents = entry.contents ?? (entry.directory ? await collectFolderContents(entry.directory) : null);
+        if (contents) {
           control.onProgress(0, totalBytesOf(contents.files));
           const savedPath = await uploadFolder(contents, request, control);
-          addFolderAttachment(savedPath, entry.directory.name);
+          addFolderAttachment(savedPath, upload.label);
         } else {
           const savedPath = await uploadFile(entry.file, request, control);
           addFileAttachment(savedPath, entry.file.name || basename(savedPath), entry.file.size);
@@ -416,6 +421,10 @@ export function useAttachments(options?: {
     await names;
   }, [attachEntries, setIsDragOver]);
 
+  const attachPickedFiles = useCallback(async (files: File[]) => {
+    await attachEntries(readPickedFiles(files), ImageAttachSource.Button);
+  }, [attachEntries]);
+
   const addNativeDropEntries = useCallback(async (entries: NativeDropEntry[]) => {
     const drop = lastInlineDrop.current;
     const inlineNames = drop && Date.now() - drop.at < NATIVE_DROP_MATCH_MS
@@ -449,6 +458,7 @@ export function useAttachments(options?: {
     setIsDragOver,
     handlePaste,
     handleDrop,
+    attachPickedFiles,
     addNativeDropEntries,
-  }), [attachments, uploads, addImageAttachment, addFileAttachment, addFolderAttachment, removeAttachment, reorderAttachments, cancelUpload, clearAttachments, restoreAttachments, replaceAttachments, error, isDragOver, setIsDragOver, handlePaste, handleDrop, addNativeDropEntries]);
+  }), [attachments, uploads, addImageAttachment, addFileAttachment, addFolderAttachment, removeAttachment, reorderAttachments, cancelUpload, clearAttachments, restoreAttachments, replaceAttachments, error, isDragOver, setIsDragOver, handlePaste, handleDrop, attachPickedFiles, addNativeDropEntries]);
 }
