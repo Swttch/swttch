@@ -1,3 +1,6 @@
+import { existsSync } from 'fs';
+import { isAbsolute } from 'path';
+
 /**
  * Pick the launcher cmd.exe would ACTUALLY execute from the output of
  * `where <cmd>` on win32.
@@ -45,4 +48,60 @@ export function pickWin32Launcher(
   });
 
   return withExt ?? lines[0];
+}
+
+/**
+ * Whether [command] is an explicit file path rather than a bare name to look up
+ * on PATH. `where` / `which` only search PATH and do not accept a path as their
+ * pattern: win32 `where` exits 2 with `ERROR: Invalid pattern is specified in
+ * "path:pattern"`, and POSIX `which` exits 1. So any path handed to them comes
+ * back "not found".
+ */
+export function isExplicitPath(command: string): boolean {
+  return isAbsolute(command) || /[\\/]/.test(command);
+}
+
+export interface ResolveExplicitLauncherOptions {
+  platform?: NodeJS.Platform;
+  pathext?: string;
+  exists?: (candidate: string) => boolean;
+}
+
+/**
+ * Resolve an explicit launcher path (a configured `cliPath`, typically
+ * absolute) by checking it on disk instead of asking `where` / `which`.
+ *
+ * This is the other half of {@link pickWin32Launcher}: a path that reaches
+ * cmd.exe goes through PATHEXT too. Given `C:\npm\claude` next to `claude.cmd`,
+ * cmd.exe runs `claude.cmd`, never the extension-less MSYS script — so the
+ * extension-appended candidates are tried first and the exact path is only the
+ * fallback. POSIX has no PATHEXT; the path is used as given.
+ *
+ * Returns null for a non-path (PATH lookup is the caller's job) and when no
+ * candidate exists on disk.
+ */
+export function resolveExplicitLauncher(
+  command: string,
+  options: ResolveExplicitLauncherOptions = {},
+): string | null {
+  if (!isExplicitPath(command)) return null;
+
+  const platform = options.platform ?? process.platform;
+  const exists = options.exists ?? existsSync;
+  const candidates: string[] = [command];
+
+  if (platform === 'win32') {
+    const exts = (options.pathext ?? process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD')
+      .split(';')
+      .map((e) => e.trim())
+      .filter((e) => e.length > 0);
+    const lower = command.toLowerCase();
+    const alreadyHasExt = exts.some((ext) => lower.endsWith(ext.toLowerCase()));
+    if (!alreadyHasExt) {
+      // PATHEXT matches win over an extension-less file of the same basename.
+      candidates.unshift(...exts.map((ext) => `${command}${ext}`));
+    }
+  }
+
+  return candidates.find((candidate) => exists(candidate)) ?? null;
 }

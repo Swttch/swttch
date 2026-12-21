@@ -8,7 +8,11 @@ import { augmentedEnv } from './augmented-path';
 import { resolveWslCwd } from './wsl-path';
 import { execViaCmdArgv, isDirectlyExecutable } from './win-exec';
 import { consoleSafeExecOptions } from './console-safe';
-import { pickWin32Launcher } from './which-launcher';
+import {
+  isExplicitPath,
+  pickWin32Launcher,
+  resolveExplicitLauncher,
+} from './which-launcher';
 import { execInOwnSession } from './own-session-exec';
 
 /**
@@ -160,6 +164,10 @@ export class Command {
    * match cmd.exe resolves. Returns null when the binary is not found.
    */
   which(): Promise<string | null> {
+    // `where` / `which` only search PATH and reject an explicit path as a pattern.
+    if (isExplicitPath(this.bin)) {
+      return Promise.resolve(resolveExplicitLauncher(this.bin));
+    }
     const finder = process.platform === 'win32' ? 'where' : 'which';
     return new Promise((resolve) => {
       cpExecFile(finder, [this.bin], consoleSafeExecOptions({ env: this.env(), timeout: 5_000 }), (err, stdout) => {

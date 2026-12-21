@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickWin32Launcher } from '../which-launcher';
+import { isExplicitPath, pickWin32Launcher, resolveExplicitLauncher } from '../which-launcher';
 
 // A representative PATHEXT (Windows default order).
 const PATHEXT = '.COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC';
@@ -44,5 +44,92 @@ describe('pickWin32Launcher', () => {
   it('returns null for empty or whitespace-only output', () => {
     expect(pickWin32Launcher('', PATHEXT)).toBeNull();
     expect(pickWin32Launcher('   \r\n  ', PATHEXT)).toBeNull();
+  });
+});
+
+describe('isExplicitPath', () => {
+  it('is false for a bare command name', () => {
+    expect(isExplicitPath('claude')).toBe(false);
+    expect(isExplicitPath('claude.cmd')).toBe(false);
+  });
+
+  it('is true for absolute paths and paths carrying a separator', () => {
+    expect(isExplicitPath('C:\\Users\\me\\claude.exe')).toBe(true);
+    expect(isExplicitPath('/usr/local/bin/claude')).toBe(true);
+    expect(isExplicitPath('./claude')).toBe(true);
+    expect(isExplicitPath('tools\\claude.cmd')).toBe(true);
+  });
+});
+
+describe('resolveExplicitLauncher', () => {
+  const WIN_PATHEXT = '.COM;.EXE;.BAT;.CMD';
+
+  it('returns an existing absolute path as-is', () => {
+    const exists = (p: string) => p === 'C:\\tools\\claude.exe';
+    expect(
+      resolveExplicitLauncher('C:\\tools\\claude.exe', {
+        platform: 'win32',
+        pathext: WIN_PATHEXT,
+        exists,
+      }),
+    ).toBe('C:\\tools\\claude.exe');
+  });
+
+  it('returns null when the explicit path does not exist', () => {
+    expect(
+      resolveExplicitLauncher('C:\\tools\\claude.exe', {
+        platform: 'win32',
+        pathext: WIN_PATHEXT,
+        exists: () => false,
+      }),
+    ).toBeNull();
+  });
+
+  it('win32: prefers the PATHEXT sibling over an extension-less file, as cmd.exe does', () => {
+    // Windows paths are case-insensitive; the stub matches like the real fs does.
+    const onDisk = new Set(['c:\\npm\\claude', 'c:\\npm\\claude.cmd']);
+    expect(
+      resolveExplicitLauncher('C:\\npm\\claude', {
+        platform: 'win32',
+        pathext: WIN_PATHEXT,
+        exists: (p) => onDisk.has(p.toLowerCase()),
+      }),
+    ).toBe('C:\\npm\\claude.CMD');
+  });
+
+  it('win32: falls back to the extension-less path when no PATHEXT sibling exists', () => {
+    expect(
+      resolveExplicitLauncher('C:\\weird\\claude', {
+        platform: 'win32',
+        pathext: WIN_PATHEXT,
+        exists: (p) => p === 'C:\\weird\\claude',
+      }),
+    ).toBe('C:\\weird\\claude');
+  });
+
+  it('posix: returns the path when it exists and null otherwise', () => {
+    const onDisk = new Set(['/usr/local/bin/claude']);
+    expect(
+      resolveExplicitLauncher('/usr/local/bin/claude', {
+        platform: 'linux',
+        exists: (p) => onDisk.has(p),
+      }),
+    ).toBe('/usr/local/bin/claude');
+    expect(
+      resolveExplicitLauncher('/usr/local/bin/claude', {
+        platform: 'linux',
+        exists: () => false,
+      }),
+    ).toBeNull();
+  });
+
+  it('returns null for a bare command name (PATH lookup is not its job)', () => {
+    expect(
+      resolveExplicitLauncher('claude', {
+        platform: 'win32',
+        pathext: WIN_PATHEXT,
+        exists: () => true,
+      }),
+    ).toBeNull();
   });
 });

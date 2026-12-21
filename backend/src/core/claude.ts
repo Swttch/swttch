@@ -18,7 +18,7 @@ import { attachMcpContainerReclaim } from './mcp-container-reclaimer';
 import { resolveWslCwd } from './wsl-path';
 import { execViaCmdArgv } from './win-exec';
 import { consoleSafeExecOptions } from './console-safe';
-import { pickWin32Launcher } from './which-launcher';
+import { isExplicitPath, pickWin32Launcher, resolveExplicitLauncher } from './which-launcher';
 import { spawnWin32JobCli, utf8BashEnv } from './win-job';
 import { decodeConsoleOutput } from './console-encoding';
 import { logDebug } from '../logging/log-level';
@@ -445,6 +445,17 @@ export class Claude {
   static which(): Promise<string | null> {
     if (process.platform === 'win32' && Claude.resolvedWin32Path) {
       return Promise.resolve(Claude.resolvedWin32Path);
+    }
+    // A configured cliPath is an explicit path, and `where` / `which` only search
+    // PATH — handing them the full path made them fail, so detection reported
+    // "Claude Code not found" even while the configured binary ran fine. Resolve
+    // an explicit path on disk instead.
+    if (isExplicitPath(Claude.command)) {
+      const resolved = resolveExplicitLauncher(Claude.command);
+      if (process.platform === 'win32' && resolved) {
+        Claude.resolvedWin32Path = resolved;
+      }
+      return Promise.resolve(resolved);
     }
     const cmd = process.platform === 'win32' ? 'where' : 'which';
     // encoding:'buffer' — `where` prints the launcher path in the console's legacy OEM

@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ExecFileException } from 'child_process';
+import { mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 // Mock child_process so we can inspect HOW Command invokes processes without
 // spawning anything. execFileSync is stubbed because augmented-path may probe for
@@ -56,6 +59,15 @@ describe('Command', () => {
     it('returns null when the finder errors (binary not found)', async () => {
       mockExecFile.mockImplementation(fakeExecFile({ err: new Error('not found') }));
       expect(await new Command('nope').which()).toBeNull();
+    });
+
+    it('resolves an explicit path on disk without invoking where/which', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'ccg-command-which-'));
+      const bin = join(dir, isWin ? 'ccb.exe' : 'ccb');
+      writeFileSync(bin, '');
+
+      expect(await new Command(bin).which()).toBe(bin);
+      expect(mockExecFile).not.toHaveBeenCalled();
     });
   });
 
