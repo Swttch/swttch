@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
-import { mkdtempSync } from 'fs';
+import { mkdtempSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
+import { join } from 'path';
 
 // Point Claude's config dir at an empty temp dir for the whole suite. Claude.exec
 // now consults the user's MCP configuration (to reclaim the docker containers a
@@ -340,6 +341,45 @@ describe('console output decoding on win32 paths', () => {
     }) as unknown as typeof cpExecFile);
 
     expect(await Claude.which()).toBe(FAKE_CLAUDE_CMD);
+  });
+});
+
+// `where` / `which` only search PATH. A configured cliPath is an explicit path
+// (typically absolute), which win32 `where` rejects as an invalid pattern and
+// POSIX `which` cannot find, so detection reported "Claude Code not found" even
+// though the configured binary ran fine.
+describe('Claude.which() with an explicit cliPath', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ccg-which-explicit-'));
+  const cli = join(dir, process.platform === 'win32' ? 'claude.exe' : 'claude');
+  writeFileSync(cli, '');
+
+  async function useCliPath(cliPath: string | null, dirName: string): Promise<void> {
+    const { readMergedSettings } = await import('../features/settings');
+    vi.mocked(readMergedSettings).mockResolvedValue({ settings: { cliPath }, overrides: [] });
+    await Claude.applyConfigDir(`/which-explicit/${dirName}`);
+    vi.clearAllMocks();
+  }
+
+  afterEach(async () => {
+    await useCliPath(null, 'reset');
+    vi.clearAllMocks();
+  });
+
+  it('returns the configured absolute path without asking where/which', async () => {
+    await useCliPath(cli, 'existing');
+
+    expect(await Claude.which()).toBe(cli);
+    expect(vi.mocked(cpExecFile)).not.toHaveBeenCalled();
+  });
+
+  it('returns null for a configured path that does not exist, without asking where/which', async () => {
+    await useCliPath(
+      join(dir, process.platform === 'win32' ? 'missing.exe' : 'missing'),
+      'missing',
+    );
+
+    expect(await Claude.which()).toBeNull();
+    expect(vi.mocked(cpExecFile)).not.toHaveBeenCalled();
   });
 });
 
