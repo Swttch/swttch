@@ -334,10 +334,15 @@ export function modelChangeTarget(
   return { value: info ? info.value : raw, label: toDisplayLabel(raw) };
 }
 
-/** The model token inside a CLI `/model` echo line, or null if it isn't one. */
+/**
+ * The model token inside a CLI `/model` echo line, or null if it isn't one.
+ *
+ * Newer CLIs wrap the name in backticks, the whole "<alias> (<id>)" inside one pair (measured on
+ * CLI 2.1.353: "Set model to `opus (claude-opus-5-5)`"). They are formatting, not part of the name.
+ */
 function modelChangeToken(text: string): string | null {
   const match = text.match(/Set model to (.+?)(?:\s*[(<]|$)/);
-  return match ? match[1].trim() : null;
+  return match ? match[1].replace(/`/g, '').trim() : null;
 }
 
 /**
