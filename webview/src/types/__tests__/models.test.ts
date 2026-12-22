@@ -361,6 +361,17 @@ describe('modelChangeTarget', () => {
     // is that same token spelled out.
     expect(modelChangeTarget('Set model to mystery', [])).toEqual({ value: 'mystery', label: 'Mystery' });
   });
+
+  it('reads the name inside the backticks newer CLIs put around it (#840)', () => {
+    // Measured on CLI 2.1.353: the whole "<alias> (<id>)" sits inside one pair of backticks.
+    expect(
+      modelChangeTarget('<local-command-stdout>Set model to `sonnet (claude-sonnet-4-6)`</local-command-stdout>', models),
+    ).toEqual({ value: 'sonnet', label: 'Sonnet' });
+    expect(
+      modelChangeTarget('<local-command-stdout>Set model to `claude-opus-4-8[1m]`</local-command-stdout>', models)?.label,
+    ).toBe('Opus 4.8 (1M)');
+    expect(isModelChangeFor('Set model to `my-proxy-model`', 'my-proxy-model', [])).toBe(true);
+  });
 });
 
 describe('isModelChangeFor', () => {
