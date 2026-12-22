@@ -470,12 +470,20 @@ export function ChatStreamProvider(props: ChatStreamProviderProps) {
   // - model: 카탈로그에서 식별되면 원본 그대로 채택한다(원본 보존). 식별하지 못하면
   //   기존 선택을 덮어쓰지 않는다 — "못 알아봤다"를 "기본값이다"로 해석하면 사용자가
   //   고른 모델이 조용히 버려진다(#217). 판단은 reconcileSessionModel이 담당.
+  //
+  //   Each report is judged once, with a model list in hand (#840). The list is fetched again every time the
+  //   slash panel opens, and judging the same report again then would put the model this report named back
+  //   over one the user picked since: the slot showed the old model, and a CLI started afterwards ran it.
+  //   A report that arrives before the list is still judged when the list arrives.
+  const judgedModelInitRef = useRef<unknown>(null);
   useEffect(() => {
     if (!chatStream.systemInit) return;
+    if (judgedModelInitRef.current === chatStream.systemInit) return;
     const init = chatStream.systemInit as Record<string, unknown>;
 
     const rawModel = (init.model as string | null) ?? null;
     const catalog = controlResponse?.response?.response?.models ?? [];
+    if (catalog.length > 0) judgedModelInitRef.current = chatStream.systemInit;
     setSessionModel((prev) => reconcileSessionModel(rawModel, prev, catalog));
   }, [chatStream.systemInit, controlResponse]);
 
