@@ -27,7 +27,7 @@ import { readLastRecordedSend } from './features/lastRecordedSend';
 import { readLastRecordedEffort } from './features/lastRecordedEffort';
 import { cliTakesEffortFlag, cliTakesPromptSuggestionsFlag } from './features/cli-flag-support';
 import { findLiveCliForSession, isValidSessionId, killRegisteredCli, registerCliProcess, unregisterCliProcess } from './cli-registry';
-import { settleControlResponse } from './control-response-waiter';
+import { nextControlRequestId, settleControlResponse, waitForControlResponse } from './control-response-waiter';
 import { isDebugEnabled, logDebug } from '../logging/log-level';
 import { readRegistry } from './features/account-store';
 import { getProjectSessionsPath } from './features/getProjectSessionsPath';
@@ -1013,7 +1013,23 @@ export async function ensureClaudeProcess(
       connections.getAccountSpawnKey(targetSessionId) !== accountSpawnKey(workingDir) &&
       connections.isSafeToRestart(targetSessionId) &&
       !peekWorkflowTracker()?.hasRunning(targetSessionId);
-    if (!modeChanged && !effortChanged && !thinkingDisplayChanged && !promptSuggestionChanged && !accountChanged) {
+    // A model picked mid-chat is told to the running CLI (sendSetModelToProcess), which may still be checking
+    // it. Wait for that answer: when the CLI refused the pick, it would otherwise run this message on the old
+    // model (#840). A refused pick is honoured by a restart with `--model`, at a moment nothing is cut off.
+    await connections.getModelSwitch(targetSessionId);
+    const modelChanged =
+      model !== undefined &&
+      connections.isModelUndelivered(targetSessionId) &&
+      connections.isSafeToRestart(targetSessionId) &&
+      !peekWorkflowTracker()?.hasRunning(targetSessionId);
+    if (
+      !modeChanged &&
+      !effortChanged &&
+      !thinkingDisplayChanged &&
+      !promptSuggestionChanged &&
+      !accountChanged &&
+      !modelChanged
+    ) {
       logDebug(
         '[node-backend]',
         `Reusing existing process for session ${targetSessionId} (PID: ${existingSession.process.pid})`,
@@ -1028,6 +1044,7 @@ export async function ensureClaudeProcess(
       effortChanged && `effort level (${liveEffort} -> ${effortLevel ?? null})`,
       thinkingDisplayChanged && `thinking display (${liveThinkingDisplay} -> ${thinkingDisplay ?? null})`,
       accountChanged && 'account',
+      modelChanged && `model (refused by the CLI -> ${model})`,
       promptSuggestionChanged && `prompt suggestions (${!promptSuggestionEnabled} -> ${promptSuggestionEnabled})`,
     ].filter(Boolean);
     console.error(
@@ -1499,8 +1516,23 @@ export function sendToolResultToProcess(
 }
 
 /**
- * set_model control_request를 CLI stdin에 전송한다.
- * 세션 레벨 모델 변경용 (프로세스 라이프사이클 동안만 유효).
+ * How long to wait for the CLI to answer a model switch. Longer than the other control requests: before
+ * switching to a model it does not know, the CLI sends that model a small request through the network and
+ * answers only when the request comes back.
+ */
+const SET_MODEL_TIMEOUT_MS = 30_000;
+
+/**
+ * Tell the session's LIVE CLI to switch models (`control_request{subtype:"set_model"}`), and read its answer.
+ *
+ * Writing the request is not the switch. The CLI checks a model it does not know with a small request first,
+ * and when that request fails (measured on CLI 2.1.353 with a model out of quota: `API error: 429 ... · model
+ * not changed`) it keeps the model it had. Nothing told the user, so the next message ran on the old model
+ * while the picker named the new one (#840). An answer other than success, or no answer, marks the session,
+ * and the next message restarts the CLI with `--model` set to the pick: the official flag, and the CLI does
+ * not check a model it is started with. A model that really is out of quota then says so as its own answer.
+ *
+ * Returns whether the request was written. The answer arrives later; [ensureClaudeProcess] waits for it.
  */
 export function sendSetModelToProcess(
   connections: ConnectionManager,
@@ -1508,20 +1540,38 @@ export function sendSetModelToProcess(
   model: string,
 ): boolean {
   const session = connections.getSession(sessionId);
-  if (!session?.process?.stdin?.writable) {
+  const proc = session?.process;
+  if (!proc?.stdin?.writable) {
     console.error('[node-backend]', `No writable stdin for session: ${sessionId}`);
     return false;
   }
 
+  const requestId = nextControlRequestId('set_model');
+  const waiting = waitForControlResponse<unknown>(requestId, SET_MODEL_TIMEOUT_MS);
+  const stillThisProcess = () => connections.getProcess(sessionId) === proc;
+  const settled: Promise<void> = waiting.then(
+    () => {
+      if (stillThisProcess()) connections.setModelUndelivered(sessionId, false);
+    },
+    (err: unknown) => {
+      const reason = err instanceof Error ? err.message : String(err);
+      console.error('[node-backend]', `The CLI did not switch to model "${model}"; the next message restarts it with --model: ${reason}`);
+      if (stillThisProcess()) connections.setModelUndelivered(sessionId, true);
+    },
+  ).finally(() => {
+    if (connections.getModelSwitch(sessionId) === settled) connections.setModelSwitch(sessionId, null);
+  });
+  connections.setModelSwitch(sessionId, settled);
+
   const stdinMessage =
     JSON.stringify({
       type: 'control_request',
-      request_id: `set_model_${Date.now()}`,
+      request_id: requestId,
       request: { subtype: 'set_model', model },
     }) + '\n';
 
   logDebug('[node-backend]', `Sending set_model "${model}" to stdin`);
-  session.process.stdin.write(stdinMessage);
+  proc.stdin.write(stdinMessage);
   return true;
 }
 

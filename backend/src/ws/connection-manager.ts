@@ -142,6 +142,16 @@ interface SessionRecord {
   /** The account the live CLI's env was given (`accountSpawnKey`), '' for the CLI's own login. */
   accountSpawnKey: string;
   /**
+   * True when the LIVE CLI refused (or never answered) the last model the user picked mid-chat, so it is
+   * still running the model it had before. The CLI checks a model it does not know with a small request
+   * before switching, and when that request fails (a model out of quota, say) it answers
+   * `model not changed` and keeps the old one (#840). The next message then restarts the CLI with
+   * `--model` set to the pick. Cleared with the process, and by a later pick the CLI accepts.
+   */
+  modelUndelivered: boolean;
+  /** Settles once the CLI has answered the model switch in flight, or null when none is. */
+  modelSwitch: Promise<void> | null;
+  /**
    * Saved account the LIVE process authenticated as. Credentials are read at spawn
    * from one shared slot, so a switch made for ANOTHER session does not reach this
    * one: the process keeps running as whoever it started as until it is restarted.
@@ -1482,6 +1492,8 @@ export class ConnectionManager {
         thinkingDisplay: null,
         promptSuggestionEnabled: true,
         accountSpawnKey: '',
+        modelUndelivered: false,
+        modelSwitch: null,
         accountId: null,
         openRequests: new Map(),
         promptSuggestion: null,
@@ -1515,6 +1527,11 @@ export class ConnectionManager {
     if (!proc) session.thinkingDisplay = null;
     if (!proc) session.promptSuggestionEnabled = true;
     if (!proc) session.accountSpawnKey = '';
+    // A pick the old process refused is the next spawn's `--model`, so nothing is left undelivered.
+    if (!proc) {
+      session.modelUndelivered = false;
+      session.modelSwitch = null;
+    }
     // Same for the account: no process means nothing is authenticated as anyone.
     if (!proc) session.accountId = null;
   }
@@ -1597,6 +1614,28 @@ export class ConnectionManager {
 
   getAccountSpawnKey(sessionId: string): string {
     return this.sessionRegistry.get(sessionId)?.accountSpawnKey ?? '';
+  }
+
+  /** Record whether the live CLI is still on a model other than the one the user last picked. See `modelUndelivered`. */
+  setModelUndelivered(sessionId: string, undelivered: boolean): void {
+    const session = this.sessionRegistry.get(sessionId);
+    if (session) session.modelUndelivered = undelivered;
+  }
+
+  /** Whether the live CLI refused the model the user last picked. */
+  isModelUndelivered(sessionId: string): boolean {
+    return this.sessionRegistry.get(sessionId)?.modelUndelivered ?? false;
+  }
+
+  /** Record the model switch in flight, or null once it has settled. */
+  setModelSwitch(sessionId: string, settled: Promise<void> | null): void {
+    const session = this.sessionRegistry.get(sessionId);
+    if (session) session.modelSwitch = settled;
+  }
+
+  /** The model switch in flight, if any. Never rejects. */
+  getModelSwitch(sessionId: string): Promise<void> | null {
+    return this.sessionRegistry.get(sessionId)?.modelSwitch ?? null;
   }
 
   /** Record the `promptSuggestionEnabled` setting the session's live CLI process was started under. */
