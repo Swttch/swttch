@@ -49,6 +49,15 @@ describe('MessageBubble', () => {
     expect(screen.getByTestId('system-renderer')).toBeInTheDocument();
   });
 
+  it('shows why a hook blocked the prompt', () => {
+    const message = createMessage(LoadedMessageType.System);
+    message.subtype = 'informational';
+    message.content = 'UserPromptSubmit operation blocked by hook:\nblock reason\n\nOriginal prompt: hi';
+    render(<MessageBubble message={message} />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByText(/block reason/)).toBeInTheDocument();
+  });
+
   it('renders SummaryMessageRenderer for summary type', () => {
     render(<MessageBubble message={createMessage(LoadedMessageType.Summary)} />);
     expect(screen.getByTestId('summary-renderer')).toBeInTheDocument();
