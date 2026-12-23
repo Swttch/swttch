@@ -101,11 +101,14 @@ export function hideCompactOutput(messages: LoadedMessageDto[]): LoadedMessageDt
 /** The events a hook runs for, as a notice's wording begins ("Stop says: …", "PreToolUse:Bash says: …"). */
 const HOOK_SAYS = /^(SessionStart|UserPromptSubmit|PreToolUse|PostToolUse|Stop|SubagentStart|SubagentStop|PreCompact|PostCompact|Notification|SessionEnd|PermissionRequest)(:\S+)? says: /;
 
+/** How the CLI's notice about a prompt one of the user's hooks blocked begins; the hook's reason follows (#844). */
+const HOOK_BLOCKED_PROMPT = 'UserPromptSubmit operation blocked by hook:';
+
 /**
  * A notice that carries what one of the user's hooks said, saved or live. The classic chat draws these and no other
  * notice of the CLI (#808).
  */
 export function isHookNotice(message: LoadedMessageDto): boolean {
   const text = cliNoticeText(message);
-  return text !== null && ((message.type as string) === 'attachment' || HOOK_SAYS.test(text));
+  return text !== null && ((message.type as string) === 'attachment' || HOOK_SAYS.test(text) || text.startsWith(HOOK_BLOCKED_PROMPT));
 }

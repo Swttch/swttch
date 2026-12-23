@@ -110,6 +110,13 @@ describe('what a compaction leaves in the record', () => {
     expect(isHookNotice(entry({ type: 'attachment', attachment: { type: 'hook_system_message', hookName: 'Stop', content: 'x' } }))).toBe(true);
   });
 
+  it("counts a prompt a hook blocked as the hook's notice", () => {
+    const blocked = (reason: string) =>
+      entry({ type: 'system', subtype: 'informational', content: `UserPromptSubmit operation blocked by hook:\n${reason}\n\nOriginal prompt: hi` });
+    expect(isHookNotice(blocked('[python3 hook.py]: stderr text\n'))).toBe(true);
+    expect(isHookNotice(blocked('block reason'))).toBe(true);
+  });
+
   it("knows a hook's message in a saved session, worded as the terminal words it", () => {
     const saved = (attachment: Record<string, unknown>) => entry({ type: 'attachment', attachment } as never);
     const notice = saved({ type: 'hook_system_message', hookName: 'SessionStart:startup', content: 'two\nlines' });
