@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { StreamingMessage } from '../../pages/ChatPage/StreamingMessage';
 
 /**
@@ -125,5 +125,66 @@ describe('mermaid diagrams in a reply (issue #556)', () => {
       (b) => `${b.getAttribute('title') ?? ''} ${b.getAttribute('aria-label') ?? ''}`.toLowerCase(),
     );
     expect(labels.some((l) => l.includes('download'))).toBe(false);
+  });
+});
+
+describe('the wheel over a mermaid diagram', () => {
+  const drawingOf = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('[data-testid="mermaid-svg"]')!;
+
+  const zoomLevels = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>('[role="application"]')].map((el) => el.style.transform);
+
+  function wheel(target: Element, init: WheelEventInit = {}): WheelEvent {
+    const event = new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true, ...init });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+    return event;
+  }
+
+  it('leaves the zoom alone and lets the browser scroll the chat', async () => {
+    const { container } = await renderReply();
+    const before = zoomLevels(container);
+    expect(before.length).toBeGreaterThan(0);
+
+    const event = wheel(drawingOf(container));
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(zoomLevels(container)).toEqual(before);
+  });
+
+  it('still reaches the chat, which cancels it when it scrolls at its own speed', async () => {
+    const { container } = await renderReply();
+    const onChatWheel = vi.fn((e: WheelEvent) => e.preventDefault());
+    container.addEventListener('wheel', onChatWheel, { passive: false });
+
+    const event = wheel(drawingOf(container), { deltaY: 42 });
+
+    expect(onChatWheel).toHaveBeenCalledTimes(1);
+    expect(onChatWheel.mock.calls[0][0].deltaY).toBe(42);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it.each(['ctrlKey', 'metaKey'] as const)('still zooms with %s, which is also how a pinch arrives', async (key) => {
+    const { container } = await renderReply();
+    const before = zoomLevels(container);
+
+    const event = wheel(drawingOf(container), { [key]: true });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(zoomLevels(container)).not.toEqual(before);
+  });
+
+  it('still zooms in fullscreen, where there is no chat to scroll', async () => {
+    const { container } = await renderReply();
+    fireEvent.click(container.querySelector('button[title="View fullscreen"]')!);
+    const drawing = await waitFor(() => {
+      const found = container.querySelector<HTMLElement>('.fixed [data-testid="mermaid-svg"]');
+      expect(found).toBeTruthy();
+      return found!;
+    });
+
+    expect(wheel(drawing).defaultPrevented).toBe(true);
   });
 });
