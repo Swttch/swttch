@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import type { MermaidConfig } from 'mermaid';
 import type { DiagramPlugin, MermaidOptions } from 'streamdown';
+import { keepWheelScrollingOverDiagrams } from './diagramWheel';
 
 // Streamdown draws a ```mermaid fence through this plugin (issue #556). It
 // ships the diagram component and its controls, but not mermaid itself.
@@ -51,6 +52,7 @@ export const mermaid: DiagramPlugin = {
         // through `getMermaid` and is applied on every render below.
         initialize: () => {},
         render: async (id: string, source: string) => {
+            keepWheelScrollingOverDiagrams();
             const instance = await loadMermaid();
             // `initialize` is global to mermaid, and the theme can change between
             // two diagrams, so it is set again right before each one is drawn.
